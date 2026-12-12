@@ -1,0 +1,1 @@
+{"name": "34_candelabra", "seed": 0, "final_pruned": ["m0"], "pruned": [], "iou": 0.9318, "pass": true, "failures": [], "parts": 13, "evals": 5027, "budget": 8000, "clock": [], "seconds": 495.9, "final_prune": {"evals": 15, "seconds": 2.06, "iou_lost": 0.0}, "part_ratio": 1.444, "identified": true, "runner_up": "39_warrior_statue", "margin": 0.6151}

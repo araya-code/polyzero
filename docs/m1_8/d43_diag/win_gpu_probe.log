@@ -1,0 +1,10 @@
+# python 3.12.10  torch 2.15.0+rocm10.2.0 threads 16 cuda True  Windows-11-10.0.26300-SP0
+# commit b43f43d1d531d75ddde1fcd11458a4b4c1a1ca45
+43_burger    s0 IoU 0.944 PASS parts  6 faces  255 evals  3298/4000  386.1s  merges [] pruned 0+0 added 1  D 1.023  cIoU 0.417 (worst 0.000) part ratio 1.00  [start:1 refine:1800 prune:12 additions:668 final:810 final_prune:7  start dropped 3  refine passed True repaired False]
+12_satellite_dish s0 IoU 0.889 PASS parts 11 faces  165 evals  3927/4000  389.2s  merges [] pruned 0+1 added 3  D 1.019  cIoU 0.572 (worst 0.000) part ratio 2.20  [start:1 refine:1800 prune:25 additions:402 final:1686 final_prune:13  CLOCK final(E-cap)  start kept ['floating_part']  refine passed True repaired False]
+34_candelabra s0 IoU 0.930 PASS parts 14 faces  130 evals  4520/8000  396.9s  merges ['mirror', 'mirror', 'mirror', 'mirror'] pruned 0+0 added 0  D 1.017  cIoU 0.846 (worst 0.717) part ratio 1.56  [start:6 refine:2636 prune:33 additions:0 final:1830 final_prune:15  refine passed True repaired False]
+  43_burger    min 0.944 mean 0.944
+  12_satellite_dish min 0.889 mean 0.889
+  34_candelabra min 0.930 mean 0.930
+quality (not gated): 2/3 >= 0.90, 0/3 >= 0.95
+GATE 3/3 pass (IoU >= T = 0.85 and every full gate)
