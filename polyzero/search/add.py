@@ -397,16 +397,20 @@ def build_from_target(blind, judge, cfg, seed=0):
     # 7 builder-only prune (M1.8 plan step 5, D42(6)): after the final refine, smallest part first; a part
     # goes when the IoU loss < prune_iou, the search-fitness drop <= prune_fit and the full gates still pass,
     # with the total IoU loss of the build <= prune_iou_total. The Judge is unchanged (no economy term, A6).
-    if b["final_prune"]:
-        prog = final_prune(prog, judge, b, pal, tier, report, stage)
+    # Runs outside `total` like stage E (D42(6) note): at most parts + 1 objective evals; gate calls not counted.
+    prog = final_prune(prog, judge, b, pal, tier, report, stage)
     report.update(evals=judge.evals, seconds=time.perf_counter() - began, budget=total, share=share)
     return prog, report
 
 
 def final_prune(prog, judge, b, pal, tier, report, stage):
     """Builder-only prune after the final refine (D42(6)). Only a program that passes the full gates is
-    pruned, and every accepted removal must still pass them. -> the (possibly smaller) program."""
-    e0 = judge.evals
+    pruned, and every accepted removal must still pass them. `build.final_prune` false: no prune, no stage.
+    Records report["final_prune"] = {evals, seconds, iou_lost} (bench rows, D42(5) visibility).
+    -> the (possibly smaller) program."""
+    if not b["final_prune"]:
+        return prog
+    e0, t0 = judge.evals, time.perf_counter()
     cur = judge.evaluate(prog)
     s0 = judge.full(prog)
     lost = 0.0
@@ -428,4 +432,6 @@ def final_prune(prog, judge, b, pal, tier, report, stage):
             lost += max(loss, 0.0)
             report["final_pruned"].append(p["name"])
     stage("final_prune", e0, {"parts": len(prog.parts), "iou": cur.iou if cur else None, "iou_lost": round(lost, 5)})
+    report["final_prune"] = {"evals": judge.evals - e0, "seconds": round(time.perf_counter() - t0, 2),
+                             "iou_lost": round(lost, 5)}
     return prog

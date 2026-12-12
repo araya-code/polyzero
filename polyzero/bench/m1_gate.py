@@ -17,6 +17,7 @@ import json
 import math
 import platform
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -95,6 +96,26 @@ def config_changes(tag):
     return sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
 
 
+def blender_version():
+    """D43(1): the Blender build used for the export condition (None if not found)."""
+    try:
+        from ..blender.run import blender_path
+        out = subprocess.run([str(blender_path(load_config())), "-b", "--factory-startup", "--version"],
+                             capture_output=True, text=True, timeout=120).stdout
+        return out.splitlines()[0].strip() if out else None
+    except (OSError, subprocess.SubprocessError, IndexError):
+        return None
+
+
+def lift_clocks(cfg):
+    """D43(6)/3(c): lift the three wall-clock backstops (s_per_eval clock, refine.final_max_seconds,
+    refine.enum.max_seconds) so only the eval budgets end the build. Same lifts as scripts/build_nocaps.py."""
+    cfg["build"]["s_per_eval_cpu4"] = 1000.0
+    cfg["refine"]["final_max_seconds"] = {k: 1.0e6 for k in cfg["refine"]["final_max_seconds"]}
+    cfg["refine"]["enum"]["max_seconds"] = {k: 1.0e6 for k in cfg["refine"]["enum"]["max_seconds"]}
+    return cfg
+
+
 def machine():
     """D37: results must state the hardware."""
     cpu = platform.processor()
@@ -103,14 +124,24 @@ def machine():
                    if line.startswith("model name"))
     except (OSError, StopIteration):
         pass
-    gpu = None
+    if platform.system() == "Windows":  # D43(1): the CPU name, not "AMD64 Family 25 ..."
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as k:
+                cpu = winreg.QueryValueEx(k, "ProcessorNameString")[0].strip()
+        except OSError:
+            pass
+    gpu = hip = None
     try:
         import torch
+        hip = getattr(torch.version, "hip", None)
         if torch.cuda.is_available():
             gpu = torch.cuda.get_device_name(0)
     except ImportError:
         pass
-    return {"env": environment(), "cpu": cpu, "gpu": gpu, "commit": _git("rev-parse", "HEAD"),
+    import polyzero
+    return {"env": environment(), "cpu": cpu, "gpu": gpu, "hip": hip, "python": sys.executable,
+            "polyzero": polyzero.__file__, "blender": blender_version(), "commit": _git("rev-parse", "HEAD"),
             "dirty": bool(_git("status", "--porcelain", "--untracked-files=no")),
             "config_sha256": hashlib.sha256(CONFIG.read_bytes()).hexdigest(),
             "code_changed_since_gate_tag": _git("diff", "--name-only", "m1.7-gate", "--", "polyzero").split(),
@@ -142,6 +173,9 @@ def _row(name, tier, prog, s, report, ident, cfg, seen, ident_own=None, truth=No
             "d_ratio": report.get("d_ratio"), "seen_in_smoke": name in seen,
             "start_kept": report.get("start_kept", []), "start_dropped": report.get("start_dropped", 0),
             "final_pruned": len(report.get("final_pruned", [])),
+            "final_prune_evals": (report.get("final_prune") or {}).get("evals"),
+            "final_prune_seconds": (report.get("final_prune") or {}).get("seconds"),
+            "final_prune_iou_lost": (report.get("final_prune") or {}).get("iou_lost"),
             "start_refine_passed": next((x.get("passed") for x in report.get("stages", []) if x["stage"] == "refine"), None),
             "start_refine_repaired": next((x.get("repaired") for x in report.get("stages", []) if x["stage"] == "refine"), None),
             **({} if ident_own is None else {"identified_own_set": bool(ident_own[0]), "runner_up_own_set": ident_own[2],
@@ -169,11 +203,17 @@ def main(argv=None):
     ap.add_argument("--rescore", action="store_true", help="score + identify the saved programs only")
     ap.add_argument("--export", action="store_true", help="Blender .glb + .blend per prop (gate condition)")
     ap.add_argument("--allow-dirty", action="store_true", help="dry runs on --set examples only")
+    ap.add_argument("--lift-clocks", action="store_true",
+                    help="D43: rebuild --names with the wall-clock backstops lifted (rows get clocks_lifted)")
     args = ap.parse_args(argv)
     if args.threads:
         import torch
         torch.set_num_threads(args.threads)
     cfg = load_config()
+    if args.lift_clocks:
+        if not args.names:
+            raise SystemExit("refusing: --lift-clocks needs --names (D43: rebuilds of named props only)")
+        lift_clocks(cfg)
     m = cfg["m1"]
     T = m["threshold"]
     folder = ROOT / {"m1v2": "targets/m1v2", "h1": "targets/h1", "examples": "examples"}[args.set]
@@ -229,6 +269,8 @@ def main(argv=None):
             except Exception as e:  # noqa: BLE001  (any export failure fails the gate; the text is kept)
                 r["export_ok"], r["export_error"] = False, str(e)[-300:]
         r["commit"] = env["commit"]
+        if args.lift_clocks:
+            r["clocks_lifted"] = True
         with log.open("a") as f:
             f.write(json.dumps(r) + "\n")
         rows.append(r)

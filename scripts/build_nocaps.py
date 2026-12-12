@@ -1,4 +1,4 @@
-"""Blind build with the time backstop off (budget-limited = the gate machine's result). Usage: noclock.py SET NAME SEED OUT"""
+"""Blind build with the time backstops off (s_per_eval, final refine, stage E) (budget-limited = the gate machine's result). Usage: noclock.py SET NAME SEED OUT"""
 import os, sys, json
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
 import torch; torch.set_num_threads(4)
@@ -10,8 +10,8 @@ from polyzero.render import triangle_soup
 from polyzero.kernel import build
 setname, name, seed, out = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
 cfg = load_config()
-cfg["build"]["s_per_eval_cpu4"] = 1000.0
-cfg["refine"]["final_max_seconds"] = {k: 1.0e6 for k in cfg["refine"]["final_max_seconds"]}
+from polyzero.bench.m1_gate import lift_clocks
+lift_clocks(cfg)  # s_per_eval clock, final refine cap, stage-E cap (D43)
 folder = ROOT / ("targets/m1v2" if setname == "m1v2" else "examples")
 truth = ir.load(folder / f"{name}.yaml")
 prog, report, s = blind_build(truth, cfg, seed)
@@ -19,6 +19,7 @@ clock = [x["stage"] for x in report.get("stages", []) if x.get("clock_out") or x
 row = {"name": name, "seed": seed, "final_pruned": report.get("final_pruned"), "pruned": report.get("pruned"), "iou": round(s["iou_orbit"], 4), "pass": s["iou_orbit"] >= cfg["m1"]["threshold"] and not s["failures"],
        "failures": [f.code for f in s["failures"]], "parts": len(prog.parts), "evals": report["evals"], "budget": report["budget"],
        "clock": clock, "seconds": round(report["seconds"], 1)}
+row["final_prune"] = report.get("final_prune")
 row["part_ratio"] = round(len(prog.parts) / len(truth.parts), 3)
 if setname == "m1v2":
     from polyzero.bench.m1_targets import gallery, identify

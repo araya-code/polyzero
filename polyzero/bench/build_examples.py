@@ -45,6 +45,8 @@ def main():
         import torch
         torch.set_num_threads(args.threads)
     print(environment(), flush=True)
+    from .m1_gate import _git  # D43: logs carry the commit
+    print(f"# commit {_git('rev-parse', 'HEAD')}{' DIRTY' if _git('status', '--porcelain', '--untracked-files=no') else ''}", flush=True)
     cfg = load_config()
     folder = ROOT / "examples"
     names = args.names or sorted(p.stem for p in folder.glob("*.yaml"))
