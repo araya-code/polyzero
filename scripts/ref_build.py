@@ -68,7 +68,8 @@ def main():
     if dirty:
         problems.append(f"polyzero/targets/examples not clean: {dirty.splitlines()[:5]}")
     for (n, s), r in {**m, **e}.items():
-        if r.get("threads") != 16 or r.get("cuda") is not False or f"commit {commit[:10]}" not in r.get("env", ""):
+        if (r.get("threads") != 16 or r.get("cuda") is not False or "threads 16 cuda False" not in r.get("env", "")
+                or f"commit {commit[:10]}" not in r.get("env", "")):
             problems.append(f"{n} s{s}: not CPU-16 on {commit[:10]} ({r.get('threads')}, cuda {r.get('cuda')}, {r.get('env')})")
     dest = ROOT / a.dest
     (dest / "progs").mkdir(parents=True, exist_ok=True)
