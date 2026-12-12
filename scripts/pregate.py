@@ -10,8 +10,10 @@ Steps (each skips or resumes when its output is already complete; re-running aft
   gate45         the 45 s0 + Blender export (m1_gate --set m1v2 --export --resume)                [Windows only]
   examples_gate  the 7 examples s0-2, programs saved                                              [Windows only]
   rebuild3       D43 3(c): pregate_common.rebuild3_names rebuilt with --lift-clocks               [Windows only]
-  examples_cpu4  the 7 examples CPU-4 s0, programs saved                                          [not Windows]
-  cpu4_slow6     CPU-4 rerun of the 6 slowest gate45 props with the real caps (needs all 45 rows) [not Windows]
+  examples_cpu4  3(b2): the 7 examples CPU-4 s0, real caps, programs saved                        [not Windows]
+  cpu4_slow6     rule 7: CPU-4 rerun of the 6 slowest gate45 props, real caps (needs all 45 rows)  [not Windows]
+  examples_wsl16 3(b1): the 7 examples s0 on WSL CPU-16, clocks lifted (scripts/lifted_build.py)    [not Windows]
+  t_diag         (T): WSL CPU-16 clocks-lifted rebuild of every slow-6 prop whose CPU-4 row differs  [not Windows]
   check          scripts/pregate_check.py (exit 1 = NOT READY)
 Split host (D43 plan step 7): after the Windows steps copy OUT/gate_s0/{results.jsonl,results.json,progs/}, OUT/*.log,
 OUT/examples_gate/ and OUT/rebuild3/ into the WSL tag worktree's OUT, run the WSL steps there, copy their outputs back
@@ -37,9 +39,11 @@ import polyzero  # noqa: E402
 
 from pregate_common import rebuild3_names  # noqa: E402
 
-STEPS = ["gate45", "examples_gate", "rebuild3", "examples_cpu4", "cpu4_slow6", "check"]
+STEPS = ["gate45", "examples_gate", "rebuild3", "examples_cpu4", "cpu4_slow6", "examples_wsl16", "t_diag", "check"]
 GATE_STEPS = {"gate45", "examples_gate", "rebuild3"}
 CPU4_STEPS = {"examples_cpu4", "cpu4_slow6"}
+WSL16_STEPS = {"examples_wsl16", "t_diag"}
+WSL_STEPS = CPU4_STEPS | WSL16_STEPS
 
 
 def git(*args):
@@ -100,8 +104,8 @@ def main():
     if Path(polyzero.__file__).resolve().parents[1] != ROOT:
         raise SystemExit(f"refusing: polyzero imports from {polyzero.__file__}, not this checkout {ROOT}")
     windows = platform.system() == "Windows"
-    if windows and CPU4_STEPS & set(a.steps):
-        raise SystemExit("refusing: CPU-4 steps run in WSL, not on Windows (D43(7))")
+    if windows and WSL_STEPS & set(a.steps):
+        raise SystemExit("refusing: CPU-4 and WSL CPU-16 steps run in WSL, not on Windows (D43(7), amendment 2)")
     if not windows and GATE_STEPS & set(a.steps):
         raise SystemExit("refusing: gate steps run on the Windows gate machine (D43(1))")
     gate = GATE_STEPS & set(a.steps)
@@ -109,7 +113,7 @@ def main():
         raise SystemExit(f"refusing: the gate device runs {GATE_THREADS} threads (D43 amendment 1), not {a.threads}")
     out = ROOT / a.out
     out.mkdir(parents=True, exist_ok=True)
-    if (GATE_STEPS | CPU4_STEPS) & set(a.steps):
+    if (GATE_STEPS | WSL_STEPS) & set(a.steps):
         if not a.idle:
             raise SystemExit("refusing: timing steps need --idle '<note>' (D43(4))")
         if git("status", "--porcelain", "--untracked-files=no"):
@@ -121,12 +125,13 @@ def main():
         raise SystemExit("refusing: device cpu but torch still sees a GPU")
     if DEVICE == "gpu" and gate and not torch.cuda.is_available():
         raise SystemExit("refusing: device gpu but torch sees no GPU")
-    threads = a.threads if gate else 4
-    head = make_header(a, threads)
+    head = make_header(a, a.threads if gate else 4)
+    head16 = make_header(a, GATE_THREADS) if WSL16_STEPS & set(a.steps) else head
     print(head, end="", flush=True)
     py = sys.executable
     gate_env = {"OMP_NUM_THREADS": str(a.threads)}
     cpu4_env = {"CUDA_VISIBLE_DEVICES": "-1", "HIP_VISIBLE_DEVICES": "-1", "OMP_NUM_THREADS": "4"}
+    cpu16_env = {"CUDA_VISIBLE_DEVICES": "-1", "HIP_VISIBLE_DEVICES": "-1", "OMP_NUM_THREADS": str(GATE_THREADS)}
     if "gate45" in a.steps:  # export preflight: fail now, not per prop hours later
         from polyzero.blender.run import blender_path
         from polyzero.config import load_config
@@ -158,6 +163,24 @@ def main():
             slow = sorted(rows, key=lambda n: -rows[n]["seconds"])[:6]
             run([py, "-m", "polyzero.bench.m1_gate", "--set", "m1v2", "--names", *slow, "--threads", "4",
                  "--out", f"{a.out}/cpu4_slow6", "--resume"], out / "cpu4_slow6.log", head, cpu4_env, append=True)
+        elif step == "examples_wsl16":
+            run([py, str(ROOT / "scripts" / "lifted_build.py"), "--set", "examples", "--seeds", "0", "--threads",
+                 str(GATE_THREADS), "--out", f"{a.out}/examples_wsl16"], out / "examples_wsl16.log", head16, cpu16_env,
+                append=True)
+        elif step == "t_diag":
+            rows, slow = gate_rows(out), {}
+            path = out / "cpu4_slow6" / "results.jsonl"
+            for line in (path.read_text(encoding="utf-8").splitlines() if path.exists() else []):
+                if line.strip():
+                    r = json.loads(line)
+                    slow[r["name"]] = r
+            names = [n for n, r in slow.items() if not r["clock"] and n in rows and (
+                r["reach"] != rows[n]["reach"] or r["identified"] != rows[n]["identified"]
+                or abs(r["iou"] - rows[n]["iou"]) > 0.005 + 1e-9)]
+            print("t_diag props:", names or "none", flush=True)
+            if names:
+                run([py, str(ROOT / "scripts" / "lifted_build.py"), "--set", "m1v2", "--seeds", "0", "--threads",
+                     str(GATE_THREADS), "--out", f"{a.out}/t_diag", *names], out / "t_diag.log", head16, cpu16_env, append=True)
         elif step == "check":
             r = subprocess.run([py, str(ROOT / "scripts" / "pregate_check.py"), a.out, "--tag", a.tag], cwd=ROOT,
                                env=dict(os.environ, PYTHONUTF8="1", PYTHONPATH=str(ROOT)),

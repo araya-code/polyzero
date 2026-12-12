@@ -57,3 +57,34 @@ def test_pregate_gate_device_threads_are_fixed():
         return  # the thread rule is checked where gate steps may run
     r = _pregate("--idle", "yes", "--steps", "gate45", "--threads", "8")
     assert r.returncode and "16 threads" in r.stderr
+
+
+def _check(tmp_path, ref):
+    import subprocess
+    root = Path(__file__).resolve().parents[1]
+    return subprocess.run([sys.executable, str(root / "scripts" / "pregate_check.py"), str(tmp_path / "out"), "--ref", str(ref),
+                           "--tag", "no-such-tag-xyz"], cwd=root, capture_output=True, text=True)
+
+
+def _ref(tmp_path, tamper=False):
+    import hashlib
+    ref = tmp_path / "ref"
+    (ref / "progs").mkdir(parents=True)
+    (ref / "progs" / "a_s0.yaml").write_bytes(b"parts: []\n")
+    (ref / "bar.txt").write_text("REFERENCE OK\n")
+    files = ["progs/a_s0.yaml", "bar.txt"]
+    (ref / "SHA256SUMS").write_text("".join(f"{hashlib.sha256((ref / f).read_bytes()).hexdigest()}  {f}\n" for f in files))
+    if tamper:
+        (ref / "progs" / "a_s0.yaml").write_bytes(b"parts: [x]\n")
+    return ref
+
+
+def test_check_verifies_reference_sums(tmp_path):
+    r = _check(tmp_path, _ref(tmp_path))
+    assert "ok    SHA256SUMS verified (2 files)" in r.stdout, r.stdout + r.stderr
+
+
+def test_check_fails_on_tampered_reference_and_missing_outputs(tmp_path):
+    r = _check(tmp_path, _ref(tmp_path, tamper=True))
+    assert r.returncode == 1 and "FAIL  SHA256SUMS verified" in r.stdout and "progs/a_s0.yaml" in r.stdout
+    assert "FAIL  all 45 built (0)" in r.stdout and "NOT READY" in r.stdout

@@ -1,0 +1,127 @@
+"""D43 amendment 2 (R): assemble the CPU-16 clocks-lifted reference and re-evaluate the D42(6) bar on it.
+
+  python scripts/ref_build.py --m1v2 out/d43/cpu_lifted --examples out/d43/cpu_lifted_ex --commit <sha> [--dest docs/m1_8/ref_cpu16]
+
+Requires 66 clean rows (the 45 s0 + the 7 s0-2) built at 16 threads with no GPU on `--commit`. Writes DEST/rows.jsonl
+(the builder rows + tier, reach, identified (45-prop gallery, D39(2)), part_ratio, floor), DEST/progs/NAME_sSEED.yaml
+(LF), DEST/meta.json (commit, polyzero/ tree hash, builder script sha256, env), DEST/bar.txt (the D42(6) bar on the
+reference) and DEST/SHA256SUMS (every file above). Exit 1 if the reference is incomplete/unclean or the bar fails.
+"""
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import yaml  # noqa: E402
+
+from polyzero import ir  # noqa: E402
+from polyzero.bench.m1_targets import gallery, identify  # noqa: E402
+from polyzero.config import load_config  # noqa: E402
+from polyzero.kernel import build  # noqa: E402
+from polyzero.render import triangle_soup  # noqa: E402
+
+
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+
+
+def load_rows(folder):
+    rows = {}
+    for line in (ROOT / folder / "rows.jsonl").read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            r = json.loads(line)
+            rows[(r["name"], r["seed"])] = r
+    return rows
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--m1v2", required=True)
+    ap.add_argument("--examples", required=True)
+    ap.add_argument("--commit", required=True, help="the commit the reference was built on (its header)")
+    ap.add_argument("--dest", default="docs/m1_8/ref_cpu16")
+    a = ap.parse_args()
+    cfg = load_config()
+    T = cfg["m1"]["threshold"]
+    problems = []
+    m = load_rows(a.m1v2)
+    e = load_rows(a.examples)
+    folder = ROOT / "targets" / "m1v2"
+    tiers = yaml.safe_load((folder / "difficulty.yaml").read_text(encoding="utf-8"))
+    ex_names = sorted(p.stem for p in (ROOT / "examples").glob("*.yaml"))
+    want = {(n, 0) for n in tiers} | {(n, s) for n in ex_names for s in (0, 1, 2)}
+    have = set(m) | set(e)
+    if have != want:
+        problems.append(f"rows: missing {sorted(want - have)[:8]}, extra {sorted(have - want)[:8]}")
+    commit = git("rev-parse", a.commit)
+    for (n, s), r in {**m, **e}.items():
+        if r.get("threads") != 16 or r.get("cuda") is not False or f"commit {commit[:10]}" not in r.get("env", ""):
+            problems.append(f"{n} s{s}: not CPU-16 on {commit[:10]} ({r.get('threads')}, cuda {r.get('cuda')}, {r.get('env')})")
+    dest = ROOT / a.dest
+    (dest / "progs").mkdir(parents=True, exist_ok=True)
+    gal = gallery(cfg, folder)
+    floors = cfg["build"]["floors"]
+    out_rows = []
+    for (n, s), r in sorted({**m, **e}.items()):
+        src = ROOT / (a.m1v2 if (n, s) in m else a.examples) / "progs" / f"{n}_s{s}.yaml"
+        data = src.read_bytes().replace(b"\r\n", b"\n")
+        (dest / "progs" / f"{n}_s{s}.yaml").write_bytes(data)
+        row = dict(r)
+        row["reach"] = r["iou"] >= T and not r["failures"]
+        if (n, s) in m:
+            prog = ir.load(dest / "progs" / f"{n}_s{s}.yaml")
+            ok, _, runner, margin = identify(triangle_soup(build(prog, cfg)), gal, n, cfg)
+            truth = ir.load(folder / f"{n}.yaml")
+            row.update(tier=tiers[n], identified=bool(ok), runner_up=runner, margin=round(margin, 4),
+                       part_ratio=round(r["parts"] / len(truth.parts), 3))
+        else:
+            row.update(floor=floors.get(n), below_floor=r["iou"] < floors.get(n, 0))
+        out_rows.append(row)
+    (dest / "rows.jsonl").write_text("".join(json.dumps(r) + "\n" for r in out_rows), encoding="utf-8")
+    builder = (ROOT / "scripts" / "lifted_build.py").read_bytes().replace(b"\r\n", b"\n")
+    meta = {"commit": commit, "polyzero_tree": git("rev-parse", f"{commit}:polyzero"),
+            "builder_sha256": hashlib.sha256(builder).hexdigest(), "env": sorted({r.get("env") for r in out_rows}),
+            "rows": len(out_rows), "note": "D43 amendment 2 (R): Windows CPU-16, GPU hidden, clocks lifted"}
+    (dest / "meta.json").write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8")
+
+    # the D42(6) bar on the reference (amendment 2)
+    m17 = {r["name"]: r for r in json.loads((ROOT / "docs/m1_gate/gpu_s0.json").read_text(encoding="utf-8"))["props"]}
+    p45 = [r for r in out_rows if "tier" in r]
+    t12 = [r for r in p45 if r["tier"] <= 2]
+    ex = [r for r in out_rows if "tier" not in r]
+    lines = []
+
+    def bar(ok, text):
+        lines.append(("  ok    " if ok else "  FAIL  ") + text)
+        if not ok:
+            problems.append("bar: " + text)
+
+    below = [(r["name"], r["seed"], r["iou"]) for r in ex if r["below_floor"]]
+    bar(len(ex) == 21 and not below, f"the 7 keep their floors on s0-2: {21 - len(below)}/21 {below}")
+    reach = sum(r["reach"] for r in t12)
+    bar(reach >= 30, f"t1+2 reach {reach}/{len(t12)} (>= 30, pre-prune)")
+    ident = sum(r["identified"] for r in t12)
+    bar(ident == len(t12) == 32, f"t1+2 identified {ident}/{len(t12)} (32/32)")
+    drops = {r["name"]: round(r["iou"] - m17[r["name"]]["iou"], 4) for r in p45 if r["iou"] - m17[r["name"]]["iou"] < -0.03 - 1e-9}
+    bar(not drops, f"no prop drops > .03 vs M1.7: {drops}")
+    mean = sum(r["iou"] for r in p45) / max(len(p45), 1)
+    bar(mean >= 0.891, f"mean IoU {mean:.4f} (>= .891)")
+    ratio = sum(r["part_ratio"] for r in p45) / max(len(p45), 1)
+    lines.append(f"        mean part ratio {ratio:.3f} (report; CPU-4 dev 1.548, pre-prune 1.658)")
+    lines.append(f"        failures: {[(r['name'], r['seed'], r['failures']) for r in out_rows if r['failures']]}")
+    text = "D42(6) bar on the CPU-16 reference (D43 amendment 2)\n" + "\n".join(lines) + "\n" + \
+        ("\nreference problems:\n" + "\n".join("  " + p for p in problems) + "\n" if problems else "\nREFERENCE OK\n")
+    (dest / "bar.txt").write_text(text, encoding="utf-8")
+    files = sorted(p for p in dest.rglob("*") if p.is_file() and p.name != "SHA256SUMS")
+    (dest / "SHA256SUMS").write_text("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(dest).as_posix()}\n"
+                                             for p in files), encoding="utf-8")
+    print(text)
+    sys.exit(1 if problems else 0)
+
+
+if __name__ == "__main__":
+    main()
