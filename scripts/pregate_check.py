@@ -90,28 +90,40 @@ sums = read(REF / "SHA256SUMS")
 bad_sum = [f for h, f in (l.split("  ", 1) for l in sums.splitlines() if l.strip())
            if not (REF / f).exists() or hashlib.sha256((REF / f).read_bytes()).hexdigest() != h]
 check(bool(sums) and not bad_sum, f"SHA256SUMS verified ({len(sums.splitlines())} files); bad: {bad_sum[:5]}")
+ref_posix = Path(a.ref).as_posix()
+committed = git("show", f"{a.tag}:{ref_posix}/SHA256SUMS") if tag_sha else ""
+check(bool(sums) and committed.replace("\r\n", "\n").strip() == sums.replace("\r\n", "\n").strip(),
+      f"reference SHA256SUMS = the one committed in tag {a.tag}")
+listed = sorted(l.split("  ", 1)[1] for l in sums.splitlines() if l.strip())
+progs = [f for f in listed if f.startswith("progs/") and f.endswith(".yaml")]
+check(len(progs) == 66 and sorted(set(listed) - set(progs)) == ["bar.txt", "meta.json", "rows.jsonl"],
+      f"SHA256SUMS lists exactly rows.jsonl, meta.json, bar.txt + 66 programs ({len(progs)} programs, others "
+      f"{sorted(set(listed) - set(progs))})")
 meta = json.loads(read(REF / "meta.json") or "{}")
 ref = jsonl(REF / "rows.jsonl", key=lambda r: (r["name"], r["seed"]))
 check(len(ref) == 66 and "REFERENCE OK" in read(REF / "bar.txt"), f"66 reference rows ({len(ref)}) and its D42(6) bar OK (bar.txt)")
-tag_tree = git("rev-parse", f"{a.tag}:polyzero") if tag_sha else ""
-if meta.get("polyzero_tree") and meta.get("polyzero_tree") == tag_tree:
-    check(True, f"reference polyzero/ tree = the tag's ({tag_tree[:10]})")
-else:
-    changed = git("diff", "--name-only", meta.get("commit", "HEAD"), a.tag, "--", "polyzero").split() if tag_sha else ["no tag"]
-    keys = []
-    if changed == ["polyzero/configs/default.yaml"]:
-        import yaml
+print(f"        reference builder {meta.get('builder')} sha256 {str(meta.get('builder_sha256'))[:16]}, idle {meta.get('idle')!r}, "
+      f"clean inputs {meta.get('clean_polyzero_targets_examples')}")
+INPUT_DIRS = ("polyzero", "targets/m1v2", "examples")
+changed = git("diff", "--name-only", meta.get("commit", "HEAD"), a.tag, "--", *INPUT_DIRS).split() \
+    if tag_sha and meta.get("commit") else ["no tag or no reference commit"]
+keys, lowered = [], []
+if changed == ["polyzero/configs/default.yaml"]:
+    import yaml
 
-        def flat(d, pre=""):
-            o = {}
-            for k, v in (d or {}).items():
-                o.update(flat(v, f"{pre}{k}.") if isinstance(v, dict) else {f"{pre}{k}": v})
-            return o
-        x = flat(yaml.safe_load(git("show", f"{meta['commit']}:polyzero/configs/default.yaml")))
-        y = flat(yaml.safe_load(git("show", f"{a.tag}:polyzero/configs/default.yaml")))
-        keys = sorted(k for k in set(x) | set(y) if x.get(k) != y.get(k))
-    ok = changed == ["polyzero/configs/default.yaml"] and keys and all(k.startswith(CAP_KEYS) for k in keys)
-    check(ok, f"reference tree vs tag: only cap keys may differ; files {changed}, keys {keys}")
+    def flat(d, pre=""):
+        o = {}
+        for k, v in (d or {}).items():
+            o.update(flat(v, f"{pre}{k}.") if isinstance(v, dict) else {f"{pre}{k}": v})
+        return o
+    x = flat(yaml.safe_load(git("show", f"{meta['commit']}:polyzero/configs/default.yaml")))
+    y = flat(yaml.safe_load(git("show", f"{a.tag}:polyzero/configs/default.yaml")))
+    keys = sorted(k for k in set(x) | set(y) if x.get(k) != y.get(k))
+    lowered = [k for k in keys if not isinstance(x.get(k), (int, float)) or not isinstance(y.get(k), (int, float)) or y[k] < x[k]]
+ok = not changed or (changed == ["polyzero/configs/default.yaml"] and keys and all(k.startswith(CAP_KEYS) for k in keys)
+                     and not lowered)
+check(ok, f"reference commit vs tag on {INPUT_DIRS}: identical, or only cap keys raised; files {changed}, keys {keys}, "
+          f"lowered/non-numeric {lowered}")
 
 # ---------------------------------------------------------------- the 45, gate device s0
 gate = jsonl(OUT / "gate_s0/results.jsonl")
@@ -187,15 +199,18 @@ LINE = re.compile(r"^(\w+)\s+s(\d) IoU ([\d.]+) (PASS|FAIL)(.*?) parts\s+(\d+).*
 
 
 def examples(path):
-    d, head = {}, ""
+    d, head, seen = {}, "", []
     for line in read(path).splitlines():
         if line.startswith("# python"):
             head = line
         m = LINE.match(line)
         if m:
+            seen.append((m[1], int(m[2])))
             d[(m[1], int(m[2]))] = {"iou": float(m[3]), "pass": m[4] == "PASS", "below": "BELOW-FLOOR" in line,
                                     "clock": "CLOCK" in line, "parts": int(m[6]), "evals": int(m[7]),
                                     "bad_start": "start kept" in line and "refine passed False" in line}
+    reruns = sorted({k for k in seen if seen.count(k) > 1})
+    print(f"        {path.name}: reruns (latest line counts): {reruns or 'none'}")
     return d, head
 
 
@@ -222,17 +237,20 @@ check(len(w16) == 7, f"7 builds ({len(w16)})")
 headers("examples_wsl16.log", "wsl16")
 for k, r in sorted(w16.items()):
     check(r.get("threads") == 16 and r.get("cuda") is False and "microsoft" in r.get("env", "").lower()
-          and f"commit {tag_sha[:10]}" in r.get("env", "")
+          and "threads 16 cuda False" in r.get("env", "") and bool(tag_sha) and f"commit {tag_sha[:10]}" in r.get("env", "")
           and same_prog(OUT / "examples_wsl16/progs" / f"{k[0]}_s0.yaml", REF / "progs" / f"{k[0]}_s0.yaml")
           and r["evals"] == ref.get(k, {}).get("evals") and r["parts"] == ref.get(k, {}).get("parts"),
           f"{k[0]}: WSL CPU-16 on tag, byte-identical to the reference, evals {r['evals']}")
 
 
-def t_diag(prog_16, gate_prog, label):
-    """(T): a clock-free CPU-4 mismatch counts as thread-count variance only if the WSL CPU-16 lifted program equals
-    the gate program byte for byte."""
-    ok = same_prog(prog_16, gate_prog)
-    check(ok, f"(T) {label}: WSL CPU-16 lifted program {'=' if ok else '!='} gate program")
+def t_diag(prog_16, gate_prog, label, row16=None, gate_evals=None):
+    """(T): a clock-free CPU-4 mismatch counts as thread-count variance only if the WSL CPU-16 lifted rebuild (on the
+    tag, 16 threads measured in the build, no GPU) gives the gate program byte for byte with the gate's evals."""
+    r = row16 or {}
+    ok = (same_prog(prog_16, gate_prog) and r.get("threads") == 16 and r.get("cuda") is False
+          and "threads 16 cuda False" in r.get("env", "") and "microsoft" in r.get("env", "").lower()
+          and bool(tag_sha) and f"commit {tag_sha[:10]}" in r.get("env", "") and r.get("evals") == gate_evals)
+    check(ok, f"(T) {label}: WSL CPU-16 lifted rebuild on tag = gate program, evals {r.get('evals')} vs {gate_evals}")
     if ok:
         notes.append(f"thread-count variance (recorded, not a stop): {label}")
 
@@ -253,11 +271,15 @@ for k, r in sorted(ec.items()):
         print(f"  ok    {k[0]}: CPU-4 {r['iou']:.3f} vs gate {g.get('iou')} (byte-identical "
               f"{same_prog(OUT / 'examples_cpu4' / f'{k[0]}_s0.yaml', OUT / 'examples_gate' / f'{k[0]}_s0.yaml')})")
     else:
-        t_diag(OUT / "examples_wsl16/progs" / f"{k[0]}_s0.yaml", OUT / "examples_gate" / f"{k[0]}_s0.yaml", f"{k[0]} s0")
+        t_diag(OUT / "examples_wsl16/progs" / f"{k[0]}_s0.yaml", OUT / "examples_gate" / f"{k[0]}_s0.yaml", f"{k[0]} s0",
+               w16.get(k), g.get("evals"))
 
 # ---------------------------------------------------------------- rule 7: CPU-4 slow-6, real caps
 cs = jsonl(OUT / "cpu4_slow6/results.jsonl")
+td = jsonl(OUT / "t_diag/rows.jsonl", key=lambda r: (r["name"], r["seed"]))
 cres = json.loads(read(OUT / "cpu4_slow6/results.json") or "{}").get("machine", {})
+reruns = sorted(n for n in cs if sum(json.loads(l)["name"] == n for l in read(OUT / "cpu4_slow6/results.jsonl").splitlines() if l.strip()) > 1)
+print(f"        rule 7 reruns (latest row counts): {reruns or 'none'}")
 slow6 = sorted(gate, key=lambda n: -gate[n]["seconds"])[:6] if len(gate) == 45 else []
 print(f"== rule 7: WSL CPU-4 rerun of the 6 slowest, real caps ({len(cs)}/6) ==")
 check(len(cs) == 6 and set(cs) == set(slow6), f"the 6 slowest gate props {slow6} = {sorted(cs)}")
@@ -273,7 +295,7 @@ for n, r in sorted(cs.items()):
         print(f"  ok    {n}: CPU-4 {r['iou']:.4f} vs gate {g.get('iou')} (byte-identical "
               f"{same_prog(OUT / 'cpu4_slow6/progs' / f'{n}.yaml', OUT / 'gate_s0/progs' / f'{n}.yaml')})")
     else:
-        t_diag(OUT / "t_diag/progs" / f"{n}_s0.yaml", OUT / "gate_s0/progs" / f"{n}.yaml", n)
+        t_diag(OUT / "t_diag/progs" / f"{n}_s0.yaml", OUT / "gate_s0/progs" / f"{n}.yaml", n, td.get((n, 0)), g.get("evals"))
 if read(OUT / "t_diag.log"):
     headers("t_diag.log", "wsl16")
 

@@ -1,11 +1,15 @@
 """D43 amendment 2 (R): assemble the CPU-16 clocks-lifted reference and re-evaluate the D42(6) bar on it.
 
-  python scripts/ref_build.py --m1v2 out/d43/cpu_lifted --examples out/d43/cpu_lifted_ex --commit <sha> [--dest docs/m1_8/ref_cpu16]
+  python scripts/ref_build.py --m1v2 out/d43/cpu_lifted --examples out/d43/cpu_lifted_ex --commit <sha> --builder PATH
+                               --idle "NOTE" [--dest docs/m1_8/ref_cpu16]
 
 Requires 66 clean rows (the 45 s0 + the 7 s0-2) built at 16 threads with no GPU on `--commit`. Writes DEST/rows.jsonl
 (the builder rows + tier, reach, identified (45-prop gallery, D39(2)), part_ratio, floor), DEST/progs/NAME_sSEED.yaml
-(LF), DEST/meta.json (commit, polyzero/ tree hash, builder script sha256, env), DEST/bar.txt (the D42(6) bar on the
-reference) and DEST/SHA256SUMS (every file above). Exit 1 if the reference is incomplete/unclean or the bar fails.
+(LF), DEST/meta.json (commit, polyzero/ tree hash, sha256 of the builder script that actually ran (--builder), the idle
+note (amendment 2: timing evidence only if idle), env, clean polyzero/targets/examples), DEST/bar.txt (the D42(6) bar on
+the reference + the D40(1) cap evidence: per budget tier max stage-E / final() seconds and the proposal
+max(current, ceil5(2 x max)), max refine/final seconds per eval vs s_per_eval_cpu4 x clock_factor) and DEST/SHA256SUMS
+(every file above). Exit 1 if the reference is incomplete/unclean or the bar fails. Caps are proposals: advisor first.
 """
 import argparse
 import hashlib
@@ -43,6 +47,8 @@ def main():
     ap.add_argument("--m1v2", required=True)
     ap.add_argument("--examples", required=True)
     ap.add_argument("--commit", required=True, help="the commit the reference was built on (its header)")
+    ap.add_argument("--builder", required=True, help="the build script that produced the rows (hashed into meta.json)")
+    ap.add_argument("--idle", required=True, help="Arjun's idle note for the run (amendment 2), e.g. 'yes: 13 Dec night' or 'no'")
     ap.add_argument("--dest", default="docs/m1_8/ref_cpu16")
     a = ap.parse_args()
     cfg = load_config()
@@ -58,6 +64,9 @@ def main():
     if have != want:
         problems.append(f"rows: missing {sorted(want - have)[:8]}, extra {sorted(have - want)[:8]}")
     commit = git("rev-parse", a.commit)
+    dirty = git("status", "--porcelain", "--", "polyzero", "targets", "examples")
+    if dirty:
+        problems.append(f"polyzero/targets/examples not clean: {dirty.splitlines()[:5]}")
     for (n, s), r in {**m, **e}.items():
         if r.get("threads") != 16 or r.get("cuda") is not False or f"commit {commit[:10]}" not in r.get("env", ""):
             problems.append(f"{n} s{s}: not CPU-16 on {commit[:10]} ({r.get('threads')}, cuda {r.get('cuda')}, {r.get('env')})")
@@ -82,9 +91,10 @@ def main():
             row.update(floor=floors.get(n), below_floor=r["iou"] < floors.get(n, 0))
         out_rows.append(row)
     (dest / "rows.jsonl").write_text("".join(json.dumps(r) + "\n" for r in out_rows), encoding="utf-8")
-    builder = (ROOT / "scripts" / "lifted_build.py").read_bytes().replace(b"\r\n", b"\n")
+    builder = Path(a.builder).read_bytes().replace(b"\r\n", b"\n")
     meta = {"commit": commit, "polyzero_tree": git("rev-parse", f"{commit}:polyzero"),
-            "builder_sha256": hashlib.sha256(builder).hexdigest(), "env": sorted({r.get("env") for r in out_rows}),
+            "builder": Path(a.builder).name, "builder_sha256": hashlib.sha256(builder).hexdigest(), "idle": a.idle,
+            "clean_polyzero_targets_examples": not dirty, "env": sorted({r.get("env") for r in out_rows}),
             "rows": len(out_rows), "note": "D43 amendment 2 (R): Windows CPU-16, GPU hidden, clocks lifted"}
     (dest / "meta.json").write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8")
 
@@ -101,7 +111,7 @@ def main():
             problems.append("bar: " + text)
 
     below = [(r["name"], r["seed"], r["iou"]) for r in ex if r["below_floor"]]
-    bar(len(ex) == 21 and not below, f"the 7 keep their floors on s0-2: {21 - len(below)}/21 {below}")
+    bar(len(ex) == 21 and not below, f"the 7 keep their floors on s0-2: {len(ex) - len(below)}/{len(ex)} (need 21/21) {below}")
     reach = sum(r["reach"] for r in t12)
     bar(reach >= 30, f"t1+2 reach {reach}/{len(t12)} (>= 30, pre-prune)")
     ident = sum(r["identified"] for r in t12)
@@ -113,6 +123,32 @@ def main():
     ratio = sum(r["part_ratio"] for r in p45) / max(len(p45), 1)
     lines.append(f"        mean part ratio {ratio:.3f} (report; CPU-4 dev 1.548, pre-prune 1.658)")
     lines.append(f"        failures: {[(r['name'], r['seed'], r['failures']) for r in out_rows if r['failures']]}")
+
+    # D40(1) cap evidence (a proposal; the advisor rules before any config change)
+    rf = cfg["refine"]
+    lines.append(f"\nD40(1) cap evidence (idle: {a.idle}; timing evidence only if idle)")
+    for key, calls, cur in (("refine.enum.max_seconds", "enum_calls", rf["enum"]["max_seconds"]),
+                            ("refine.final_max_seconds", "final_calls", rf["final_max_seconds"])):
+        for tier in cur:
+            sec = [(c["seconds"], r["name"], r["seed"]) for r in out_rows for c in r[calls] if c["budget"] == tier]
+            if not sec:
+                lines.append(f"        {key}.{tier}: no calls (current {cur[tier]})")
+                continue
+            top = max(sec)
+            prop = max(cur[tier], 5 * -(-2 * top[0] // 5))
+            lines.append(f"        {key}.{tier}: max {top[0]} s ({top[1]} s{top[2]}), current {cur[tier]}, "
+                         f"proposed {prop:g}{'  RAISE' if prop > cur[tier] else ''}")
+    limit = cfg["build"]["s_per_eval_cpu4"] * cfg["build"]["clock_factor"]
+    spe = []
+    for r in out_rows:
+        prev = 0.0
+        for st in r["stages"]:
+            if st["stage"] in ("refine", "final") and st["evals"]:
+                spe.append((round((st["seconds"] - prev) / st["evals"], 3), r["name"], r["seed"], st["stage"]))
+            prev = st["seconds"]
+    worst = sorted(spe, reverse=True)[:5]
+    lines.append(f"        refine/final stage s/eval max {worst} vs s_per_eval_cpu4 x clock_factor = {limit:g}"
+                 f"{'  OVER' if worst and worst[0][0] > limit else ''} (final includes stage E and final(); report)")
     text = "D42(6) bar on the CPU-16 reference (D43 amendment 2)\n" + "\n".join(lines) + "\n" + \
         ("\nreference problems:\n" + "\n".join("  " + p for p in problems) + "\n" if problems else "\nREFERENCE OK\n")
     (dest / "bar.txt").write_text(text, encoding="utf-8")

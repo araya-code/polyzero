@@ -29,6 +29,7 @@ ap.add_argument("--seeds", type=int, nargs="+", default=[0])
 ap.add_argument("--threads", type=int, default=16)
 a = ap.parse_args()
 torch.set_num_threads(a.threads)
+assert torch.get_num_threads() == a.threads, (torch.get_num_threads(), a.threads)
 out = ROOT / a.out
 (out / "progs").mkdir(parents=True, exist_ok=True)
 head = f"{environment()}  commit {_git('rev-parse', 'HEAD')[:10]}"
@@ -73,7 +74,7 @@ for seed in a.seeds:
                "parts": len(prog.parts), "evals": rep["evals"], "failures": [f.code for f in s["failures"]],
                "wall": round(time.perf_counter() - t, 1), "enum_calls": enum_calls[:], "final_calls": final_calls[:],
                "stages": [{k: x.get(k) for k in ("stage", "evals", "seconds")} for x in rep["stages"]],
-               "threads": a.threads, "cuda": torch.cuda.is_available(), "env": head}
+               "threads": torch.get_num_threads(), "cuda": torch.cuda.is_available(), "env": head}
         print(json.dumps({k: row[k] for k in ("name", "seed", "iou", "parts", "evals", "wall")})
               + f" enum {[c['seconds'] for c in enum_calls]} final {[c['seconds'] for c in final_calls]}", flush=True)
         with rows_path.open("a") as f:
