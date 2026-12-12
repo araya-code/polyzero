@@ -2,15 +2,16 @@
 
   python scripts/pregate_check.py [OUT] [--tag m1.8-gate]      (default out/m18_pregate; exit 1 = NOT READY)
 
-Conditions: D42(3) guard on the 45 GPU s0 vs M1.7 docs/m1_gate/gpu_s0.json (no prop drops > .03, mean >= .891,
-t1+2 reach >= 26); no CLOCK; every gate + export; t1+2 wall <= 450 s (else fix speed first, D42(7));
-D42(5) no kept start with start-refine passed=False (the 45 and the 7); the 7 examples GPU s0-2 all PASS, no
-BELOW-FLOOR, no CLOCK; CPU-4 s0 = GPU s0 on the 7 (IoU +-.001, same evals); CPU-4 rerun of the 6 slowest with the
-real caps: same reach/ID, IoU +-.005, no CLOCK. D43: provenance (every row on the tag's commit, clean tree, RX 9060 XT,
-GPU logs cuda True threads 16, CPU logs cuda False threads 4); 3(a) Windows GPU = the WSL CPU-4 dev rows
-(docs/m1_8/prune_cpu4.jsonl) on every dev row without CLOCK (same evals and parts, IoU +-.0005); 3(c) the rebuild3
-programs byte-identical to gpu45's with the same evals. Reported: byte-identity CPU-4 vs GPU, max tris (> 500 is
-outside the s_per_eval_cpu4 range, D40(1)), ms/eval per prop (flag > 2x its tier median: load), input sha256.
+Gate device = Windows CPU, GPU hidden, 16 threads (D43 amendment 1). Conditions: D42(3) guard on the 45 gate s0 vs
+M1.7 docs/m1_gate/gpu_s0.json (no prop drops > .03, mean >= .891, t1+2 reach >= 26); no CLOCK; every gate + export;
+t1+2 wall <= 450 s (else stop, D42(7) / D43 amendment 1 (iv)); D42(5) no kept start with start-refine passed=False
+(the 45 and the 7); the 7 examples s0-2 on the gate device all PASS, no BELOW-FLOOR, no CLOCK; 3(b) WSL CPU-4 s0 =
+gate s0 on the 7 (IoU +-.001, same evals and parts); CPU-4 rerun of the 6 slowest with the real caps: same reach/ID,
+IoU +-.005, no CLOCK. D43 provenance: every row on the tag's commit, clean tree, gate logs Windows + cuda False +
+threads 16 + device=cpu, CPU-4 logs WSL + cuda False + threads 4, every pregate header on the tag, clean, idle=yes.
+3(a) gate device = the WSL CPU-4 dev rows (docs/m1_8/prune_cpu4.jsonl) on every clock-free dev row (same evals and
+parts, IoU +-.0005); 3(c) rebuild3 programs byte-identical to gate45's with the same evals. Reported: byte-identity
+CPU-4 vs gate, tris > 500 (outside the s_per_eval_cpu4 range, D40(1)), ms/eval (> 2x tier median: load), input sha256.
 """
 import argparse
 import hashlib
@@ -62,7 +63,8 @@ def headers(log, windows):
     an idle note starting with 'yes' and the right host (Windows for GPU steps, WSL for CPU-4 steps)."""
     hs = [l for l in read(OUT / log).splitlines() if l.startswith("# pregate ")]
     bad = [h[:200] for h in hs if f"tag={a.tag} " not in h or "dirty=False" not in h or " idle=yes" not in h
-           or (("host=Windows" not in h) if windows else ("microsoft" not in h.lower()))]
+           or (("host=Windows" not in h or "device=cpu threads=16 cuda=False" not in h) if windows
+               else ("microsoft" not in h.lower() or "threads=4 cuda=False" not in h))]
     check(bool(hs) and not bad, f"{log}: {len(hs)} pregate header(s) on tag, clean, idle=yes, "
                                 f"{'Windows' if windows else 'WSL'} host; bad: {bad}")
 
@@ -79,72 +81,72 @@ for line in read(ROOT / "docs/m1_8/prune_cpu4.jsonl").splitlines():
     r = json.loads(line)
     dev[(r["name"], r["seed"])] = r
 
-# ---------------------------------------------------------------- the 45, Windows GPU s0
-gpu = rows(OUT / "gpu_s0/results.jsonl")
-print(f"== the 45, GPU s0 ({len(gpu)}/45 rows) ==")
-check(len(gpu) == 45, f"all 45 built ({len(gpu)})")
-res = json.loads(read(OUT / "gpu_s0/results.json") or "{}")
+# ---------------------------------------------------------------- the 45, gate device s0
+gate = rows(OUT / "gate_s0/results.jsonl")
+print(f"== the 45, gate device s0 ({len(gate)}/45 rows) ==")
+check(len(gate) == 45, f"all 45 built ({len(gate)})")
+res = json.loads(read(OUT / "gate_s0/results.json") or "{}")
 mach = res.get("machine", {})
-check(bool(tag_sha) and all(r.get("commit") == tag_sha for r in gpu.values()),
-      f"every row on tag {a.tag} ({tag_sha[:10]}): {sorted({(r.get('commit') or '')[:10] for r in gpu.values()})}")
-check(mach.get("dirty") is False and "9060" in str(mach.get("gpu")), f"results.json: clean tree, RX 9060 XT ({mach.get('gpu')}, dirty {mach.get('dirty')})")
+check(bool(tag_sha) and all(r.get("commit") == tag_sha for r in gate.values()),
+      f"every row on tag {a.tag} ({tag_sha[:10]}): {sorted({(r.get('commit') or '')[:10] for r in gate.values()})}")
+check(mach.get("dirty") is False and mach.get("gpu") is None, f"results.json: clean tree, no GPU visible (gpu {mach.get('gpu')}, dirty {mach.get('dirty')})")
 env45 = str(mach.get("env"))
-check("Windows" in env45 and "cuda True" in env45 and "threads 16" in env45, f"gpu45 env Windows, cuda True, threads 16: {env45}")
-headers("gpu_s0.log", windows=True)
-t12 = [n for n in gpu if gpu[n]["tier"] <= 2]
-reach = sum(gpu[n]["reach"] and not gpu[n]["failures"] for n in t12)
-ident = sum(gpu[n]["identified"] for n in t12)
-mean = sum(r["iou"] for r in gpu.values()) / max(len(gpu), 1)
-drops = {n: round(gpu[n]["iou"] - m17[n]["iou"], 4) for n in gpu if gpu[n]["iou"] - m17[n]["iou"] < -0.03 - EPS}
+check("Windows" in env45 and "cuda False" in env45 and "threads 16" in env45, f"gate45 env Windows, cuda False, threads 16: {env45}")
+headers("gate_s0.log", windows=True)
+t12 = [n for n in gate if gate[n]["tier"] <= 2]
+reach = sum(gate[n]["reach"] and not gate[n]["failures"] for n in t12)
+ident = sum(gate[n]["identified"] for n in t12)
+mean = sum(r["iou"] for r in gate.values()) / max(len(gate), 1)
+drops = {n: round(gate[n]["iou"] - m17[n]["iou"], 4) for n in gate if gate[n]["iou"] - m17[n]["iou"] < -0.03 - EPS}
 check(reach >= 26, f"t1+2 reach {reach}/{len(t12)} (>= 26; the CPU-4 dev run had 30)")
 print(f"        t1+2 identified {ident}/{len(t12)} (dev run 32)")
 check(mean >= 0.891, f"mean IoU {mean:.4f} (>= .891)")
 check(not drops, f"no prop drops > .03 vs M1.7: {drops}")
-check(not any(r["failures"] for r in gpu.values()), f"every full gate: {[n for n, r in gpu.items() if r['failures']]}")
-check(all(r.get("export_ok") is True for r in gpu.values()), f"every Blender export ok: {[n for n, r in gpu.items() if r.get('export_ok') is not True]}")
-check(not any(r["clock"] for r in gpu.values()), f"no CLOCK: {({n: r['clock'] for n, r in gpu.items() if r['clock']})}")
-slow = {n: gpu[n]["seconds"] for n in t12 if gpu[n]["seconds"] > 450}
-check(not slow, f"t1+2 max wall {max((gpu[n]['seconds'] for n in t12), default=0):.0f} s; > 450 s: {slow}")
-bad = [n for n, r in gpu.items() if r.get("start_kept") and r.get("start_refine_passed") is False]
+check(not any(r["failures"] for r in gate.values()), f"every full gate: {[n for n, r in gate.items() if r['failures']]}")
+check(all(r.get("export_ok") is True for r in gate.values()), f"every Blender export ok: {[n for n, r in gate.items() if r.get('export_ok') is not True]}")
+check(not any(r["clock"] for r in gate.values()), f"no CLOCK: {({n: r['clock'] for n, r in gate.items() if r['clock']})}")
+slow = {n: gate[n]["seconds"] for n in t12 if gate[n]["seconds"] > 450}
+check(not slow, f"t1+2 max wall {max((gate[n]['seconds'] for n in t12), default=0):.0f} s; > 450 s: {slow}")
+bad = [n for n, r in gate.items() if r.get("start_kept") and r.get("start_refine_passed") is False]
 check(not bad, f"no kept start ends its start refine with passed=False: {bad}")
-# D43 3(a): Windows GPU = WSL CPU-4 dev rows (no dev CLOCK)
+# D43 3(a): gate device = WSL CPU-4 dev rows (no dev CLOCK)
 mism, n_cmp = {}, 0
-for n, r in gpu.items():
+for n, r in gate.items():
     d = dev.get((n, 0))
     if d is None or d["clock"]:
         continue
     n_cmp += 1
     if d["evals"] != r["evals"] or d["parts"] != r["parts"] or abs(d["iou"] - r["iou"]) > 0.0005 + EPS:
         mism[n] = (r["iou"], d["iou"], r["evals"], d["evals"], r["parts"], d["parts"])
-check(n_cmp == 37 and not mism, f"D43 3(a) GPU = WSL CPU-4 dev rows on {n_cmp} clock-free props (iou, dev, evals, dev, parts, dev): {mism}")
-tris = {n: r["tris"] for n, r in gpu.items() if r.get("tris", 0) > 500}
+check(n_cmp == 37 and not mism, f"D43 3(a) gate = WSL CPU-4 dev rows on {n_cmp} clock-free props (iou, dev, evals, dev, parts, dev): {mism}")
+tris = {n: r["tris"] for n, r in gate.items() if r.get("tris", 0) > 500}
 print(f"        tris > 500 (outside the s_per_eval_cpu4 range, D40(1); report): {tris}")
 by_tier = {}
-for n, r in gpu.items():
+for n, r in gate.items():
     by_tier.setdefault(r["tier"], []).append(1000 * r["seconds"] / max(r["evals"], 1))
 med = {t: statistics.median(v) for t, v in by_tier.items()}
-load = {n: round(1000 * r["seconds"] / max(r["evals"], 1)) for n, r in gpu.items()
+load = {n: round(1000 * r["seconds"] / max(r["evals"], 1)) for n, r in gate.items()
         if 1000 * r["seconds"] / max(r["evals"], 1) > 2 * med[r["tier"]]}
 print(f"        ms/eval median by tier {({t: round(v) for t, v in med.items()})}; > 2x median (load?): {load}")
-ratio = [r["part_ratio"] for r in gpu.values() if "part_ratio" in r]
+ratio = [r["part_ratio"] for r in gate.values() if "part_ratio" in r]
 print(f"        mean part ratio {sum(ratio) / max(len(ratio), 1):.3f} (dev run 1.548); pruned parts "
-      f"{sum(r.get('final_pruned', 0) for r in gpu.values())}; prune evals max "
-      f"{max((r.get('final_prune_evals') or 0 for r in gpu.values()), default=0)}, prune seconds max "
-      f"{max((r.get('final_prune_seconds') or 0 for r in gpu.values()), default=0)}")
+      f"{sum(r.get('final_pruned', 0) for r in gate.values())}; prune evals max "
+      f"{max((r.get('final_prune_evals') or 0 for r in gate.values()), default=0)}, prune seconds max "
+      f"{max((r.get('final_prune_seconds') or 0 for r in gate.values()), default=0)}")
 
 # ---------------------------------------------------------------- D43 3(c) rebuild with clocks lifted
 rb = rows(OUT / "rebuild3/results.jsonl")
-want = rebuild3_names(gpu) if len(gpu) == 45 else []
+want = rebuild3_names(gate) if len(gate) == 45 else []
 print(f"== D43 3(c) rebuild3, clocks lifted ({len(rb)}/3) ==")
 check(bool(want) and set(rb) == set(want), f"rebuilds {sorted(rb)} = expected {want}")
 renv = str(json.loads(read(OUT / "rebuild3/results.json") or "{}").get("machine", {}).get("env"))
-check("Windows" in renv and "cuda True" in renv and "threads 16" in renv, f"rebuild3 env Windows, cuda True, threads 16: {renv}")
+check("Windows" in renv and "cuda False" in renv and "threads 16" in renv, f"rebuild3 env Windows, cuda False, threads 16: {renv}")
 headers("rebuild3.log", windows=True)
 for n, r in rb.items():
     check(r.get("clocks_lifted") is True and not r["clock"] and r.get("commit") == tag_sha
-          and r["evals"] == gpu.get(n, {}).get("evals")
-          and same_prog(OUT / "rebuild3/progs" / f"{n}.yaml", OUT / "gpu_s0/progs" / f"{n}.yaml"),
-          f"{n}: clocks lifted, on tag, byte-identical program, evals {r['evals']} vs {gpu.get(n, {}).get('evals')}")
+          and r["evals"] == gate.get(n, {}).get("evals")
+          and same_prog(OUT / "rebuild3/progs" / f"{n}.yaml", OUT / "gate_s0/progs" / f"{n}.yaml"),
+          f"{n}: clocks lifted, on tag, byte-identical program, evals {r['evals']} vs {gate.get(n, {}).get('evals')}")
 
 # ---------------------------------------------------------------- the 7 examples
 LINE = re.compile(r"^(\w+)\s+s(\d) IoU ([\d.]+) (PASS|FAIL)(.*?) parts\s+(\d+).*?evals\s+(\d+)/")
@@ -163,21 +165,21 @@ def examples(path):
     return d, head
 
 
-eg, head_g = examples(OUT / "examples_gpu_s012.log")
-print(f"== the 7 examples, GPU s0-2 ({len(eg)}/21) ==")
+eg, head_g = examples(OUT / "examples_gate_s012.log")
+print(f"== the 7 examples, gate device s0-2 ({len(eg)}/21) ==")
 check(len(eg) == 21, f"21 builds ({len(eg)})")
-check("Windows" in head_g and "cuda True" in head_g and "threads 16" in head_g, f"GPU header: {head_g.strip()}")
-commit_line("examples_gpu_s012.log")
-headers("examples_gpu_s012.log", windows=True)
+check("Windows" in head_g and "cuda False" in head_g and "threads 16" in head_g, f"gate header: {head_g.strip()}")
+commit_line("examples_gate_s012.log")
+headers("examples_gate_s012.log", windows=True)
 check(all(r["pass"] for r in eg.values()), f"all PASS: {[k for k, r in eg.items() if not r['pass']]}")
 check(not any(r["below"] for r in eg.values()), f"no BELOW-FLOOR: {[k for k, r in eg.items() if r['below']]}")
 check(not any(r["clock"] for r in eg.values()), f"no CLOCK: {[k for k, r in eg.items() if r['clock']]}")
 check(not any(r["bad_start"] for r in eg.values()), f"D42(5) no kept start with refine passed False: {[k for k, r in eg.items() if r['bad_start']]}")
 mism = {k: (r["iou"], dev[k]["iou"], r["evals"], dev[k]["evals"]) for k, r in eg.items() if k in dev and not dev[k]["clock"]
         and (dev[k]["evals"] != r["evals"] or dev[k]["parts"] != r["parts"] or abs(dev[k]["iou"] - r["iou"]) > 0.0005 + EPS)}
-check(not mism, f"D43 3(a) GPU = WSL CPU-4 dev rows on the 7 (printed IoU to 3 decimals): {mism}")
+check(not mism, f"D43 3(a) gate = WSL CPU-4 dev rows on the 7 (printed IoU to 3 decimals): {mism}")
 ec, head_c = examples(OUT / "examples_cpu4_s0.log")
-print(f"== CPU-4 s0 = GPU s0 on the 7 ({len(ec)}/7) ==")
+print(f"== 3(b) WSL CPU-4 s0 = gate s0 on the 7 ({len(ec)}/7) ==")
 check(len(ec) == 7, f"7 builds ({len(ec)})")
 check("microsoft" in head_c.lower() and "cuda False" in head_c and "threads 4" in head_c, f"CPU header (WSL): {head_c.strip()}")
 commit_line("examples_cpu4_s0.log")
@@ -187,8 +189,8 @@ diff = {k: (r["iou"], eg.get(k, {}).get("iou"), r["evals"], eg.get(k, {}).get("e
         or r["evals"] != eg[k]["evals"] or r["parts"] != eg[k]["parts"]}
 check(not diff, f"same IoU (+-.001), evals and parts: {diff}")
 check(not any(r["clock"] for r in ec.values()), f"no CLOCK: {[k for k, r in ec.items() if r['clock']]}")
-same = [k[0] for k in ec if same_prog(OUT / "examples_cpu4" / f"{k[0]}_s0.yaml", OUT / "examples_gpu" / f"{k[0]}_s0.yaml")]
-print(f"        byte-identical CPU-4 vs GPU programs (report): {len(same)}/{len(ec)}")
+same = [k[0] for k in ec if same_prog(OUT / "examples_cpu4" / f"{k[0]}_s0.yaml", OUT / "examples_gate" / f"{k[0]}_s0.yaml")]
+print(f"        byte-identical CPU-4 vs gate programs (report): {len(same)}/{len(ec)}")
 
 # ---------------------------------------------------------------- CPU-4 rerun of the 6 slowest, real caps
 cs = rows(OUT / "cpu4_slow6/results.jsonl")
@@ -199,11 +201,11 @@ check("microsoft" in str(cres.get("env")).lower() and "cuda False" in str(cres.g
       f"CPU header (WSL): {cres.get('env')}")
 headers("cpu4_slow6.log", windows=False)
 for n, r in cs.items():
-    g = gpu.get(n, {})
+    g = gate.get(n, {})
     check(r["reach"] == g.get("reach") and r["identified"] == g.get("identified")
           and abs(r["iou"] - g.get("iou", -1)) <= 0.005 + EPS and not r["clock"] and r.get("commit") == tag_sha,
-          f"{n}: CPU-4 {r['iou']:.4f} {r['seconds']:.0f}s clock {r['clock']} vs GPU {g.get('iou')}"
-          f" (byte-identical {same_prog(OUT / 'cpu4_slow6/progs' / f'{n}.yaml', OUT / 'gpu_s0/progs' / f'{n}.yaml')})")
+          f"{n}: CPU-4 {r['iou']:.4f} {r['seconds']:.0f}s clock {r['clock']} vs gate {g.get('iou')}"
+          f" (byte-identical {same_prog(OUT / 'cpu4_slow6/progs' / f'{n}.yaml', OUT / 'gate_s0/progs' / f'{n}.yaml')})")
 
 print("\ninputs (sha256[:16]):")
 for k, v in sorted(inputs.items()):

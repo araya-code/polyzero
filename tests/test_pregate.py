@@ -31,3 +31,29 @@ def test_same_prog_ignores_line_endings(tmp_path):
     b.write_bytes(b"parts:\r\n- x\r\n")
     c.write_bytes(b"parts:\n- y\n")
     assert same_prog(a, b) and not same_prog(a, c) and not same_prog(a, tmp_path / "missing.yaml")
+
+
+def _pregate(*args):
+    import os
+    import subprocess
+    root = Path(__file__).resolve().parents[1]
+    return subprocess.run([sys.executable, str(root / "scripts" / "pregate.py"), *args], cwd=root, capture_output=True,
+                          text=True, env=dict(os.environ, PYTHONPATH=str(root)))
+
+
+def test_pregate_enforces_the_host_split():
+    import platform
+    if platform.system() == "Windows":
+        r = _pregate("--idle", "yes", "--steps", "examples_cpu4")
+        assert r.returncode and "CPU-4 steps run in WSL" in r.stderr
+    else:
+        r = _pregate("--idle", "yes", "--steps", "gate45")
+        assert r.returncode and "gate steps run on the Windows gate machine" in r.stderr
+
+
+def test_pregate_gate_device_threads_are_fixed():
+    import platform
+    if platform.system() != "Windows":
+        return  # the thread rule is checked where gate steps may run
+    r = _pregate("--idle", "yes", "--steps", "gate45", "--threads", "8")
+    assert r.returncode and "16 threads" in r.stderr
