@@ -1,15 +1,19 @@
 # Character layer v0: spec on paper (M2 step 7; D34 §3.1, §3.3, §3.7, §5)
 
-**Status:** DRAFT, 13 Dec 2026, for advisor review at an M2 stop point. Nothing here is code. Track C builds it after the
+**Status:** DRAFT v0.1, 13 Dec 2026; advisor APPROVE WITH CHANGES (13 Dec, applied below). Nothing here is code. Track C builds it after the
 M3 pass (C-a → C-e); M2 only fixes the language so that the props work (generators, actions_v1, store, Judge) does not
 paint characters into a corner. Numbers are proposals; they go to `default.yaml` when Track C starts.
 
 ## 0. What M2 must keep open (the only constraints on M2 code)
 1. **PolyIR stays one language.** A character is a `Program` with `kind: character` and two new top-level blocks,
    `skeleton` and `body`; rigid parts stay ordinary `parts` with an `attach` binding. `polyir_version` 2 adds them;
-   version-1 programs load unchanged.
+   version-1 programs load unchanged. **The validator must accept versions 1 and 2** (today it wants an exact match,
+   `ir/validator.py`), the canonical hash includes the version, and the top-level keys `kind` and `style` (D35) are
+   reserved now.
 2. **actions_v1 reserves token types** `BONE`, `RING`, `LIMB`, `MEMBRANE`, `ATTACH` (no bins yet), so the policy's
    token-type head and the store schema do not change shape when Track C starts. PART/PRIM/OP stay as they are.
+   The welded body is **tokenised as its rings and bones**, not as one D30 part token. PolyBrain keeps **spare
+   token-kind slots** and its **pointer ranges over entities** (parts now, bones later: `attach` targets a bone).
 3. **The store's program record** gets an optional `rig` array group (per-vertex bone ids + weights, uint8/uint16)
    under the same record id; schema_version bumps then, the reader refuses unknown versions (already the rule).
 4. **Judge versions:** character gates are a separate `judge.character` version; prop scores never change because of
@@ -23,7 +27,7 @@ skeleton:
   legs: 2                    # multileg only: 4..12, paired
   bones:                     # only overrides; everything else comes from the template's rest values
     spine:      {length: 0.32}
-    upper_arm_l: {length: 0.26, rest: [0, 0, -70]}   # degrees, parent frame
+    upper_arm_l: {length: 0.26, rest: [0, 0, -70]}  # degrees, parent frame
     tail_*:     {count: 6, taper: 0.8}               # chains: count + length taper
   pose: {}                   # bone -> euler degrees; search-time only (fits posed images); output is rest pose
 ```
@@ -96,7 +100,7 @@ parts:
   | tier   | bones max | influences | typical            |
   |--------|-----------|------------|--------------------|
   | tiny   | 24        | 2          | slime, snake       |
-  | small  | 40        | 4          | humanoid (Humanoid set + twists = 26) |
+  | small  | 40        | 4          | humanoid (Humanoid set + twists = 28) |
   | medium | 64        | 4          | quadruped, winged  |
   | large  | 96        | 4          | dragon, multileg   |
   | huge   | 128       | 4          | centipede, hydra   |
@@ -104,13 +108,17 @@ parts:
 ## 5. Character gates (judge.character v0)
 Run in rest pose (all prop gates) and through the template's clip set at 8 sampled frames per clip:
 1. **Clip self-intersection with a volume tolerance:** intersecting volume / body volume ≤ 1 % per frame (LBS always
-   clips a little at extremes). Measured by voxelising both sides of each crossing pair at 128³.
+   clips a little at extremes) **and, per member pair, ≤ 10 % of the smaller member's volume** (so a hand cannot pass
+   through the torso). Measured by voxelising both sides of each crossing pair at 128³: **full check only** (never in
+   the search's inner loop), with a stated CPU-4 time budget per character set when C-c starts.
 2. **Joint volume:** volume of the joint band in any frame ≥ 70 % of rest (catches candy-wrapper and collapse);
    twist bands get the same rule.
 3. **Edge loops at bending joints:** every joint with a limit range > 30° has ≥ 2 loops inside its band.
-4. **Silhouette at game distance:** at 64 px height, front and side silhouettes keep every limb separable
-   (connected-component count of the limb masks = the template's limb count) in the rest pose.
-5. **Rig sanity:** every vertex has 1–4 weights summing to 1 (±1/255), every bone in the budget, no orphan bones,
+4. **Silhouette at game distance:** at 64 px height in the rest pose, every limb keeps a visible share of its own
+   pixels, counted per limb in the id-buffer (not by connected components): **front view for L/R pairs, side view
+   for front/hind limbs** (L/R limbs always overlap in side view).
+5. **Rig sanity:** every vertex has 1 up to the tier's influence limit (2 for tiny, else 4) weights summing to 1
+   (±1/255), every bone in the budget, no orphan bones,
    standard names present for the template.
 Foot contact is not a gate: the IK gait generator guarantees it.
 
@@ -128,10 +136,11 @@ glb export with armature, skin (≤ 4 influences) and clips. Clips with a licenc
   vertex; budgets refuse; the five gates each have a passing and a failing hand-made case (as test_checks does for props).
 
 ## 8. The C-b kill gate (from D34 §5, made concrete)
-- Held-out set: Quaternius + Kenney CC0 characters (rest pose, ≤ 5k tris), frozen by sha256 like D26, written into
-  `targets/c1` by a fresh subagent; Claude sees only aggregates (the H2 rule).
+- Held-out set: Quaternius + Kenney CC0 characters (rest pose, ≤ 5k tris), **selected** (not written) by a fresh
+  subagent and **pinned by sha256** like D26 into `targets/c1`; Claude sees only aggregates (the H2 rule).
 - Pass: search-only rebuild IoU ≥ T_c on ≥ 60 % with all gates passing; T_c = max(0.80, max cross-IoU + 0.05).
-  Baseline: Meshy/Tripo auto-rigged humanoids scored by the same Judge (report).
+  Baseline: Meshy/Tripo auto-rigged humanoids scored by the same Judge (report), after a D14 terms check of their
+  output licences.
 - Fail = redesign the character layer (loft + extrusion) before C-c.
 
 ## 9. Open questions for the advisor
