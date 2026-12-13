@@ -1,0 +1,9 @@
+# python 3.12.10  torch 2.15.0+rocm10.2.0 threads 16 cuda False  Windows-11-10.0.26300-SP0  commit d6c33ca256
+{"name": "barrel", "seed": 0, "iou": 0.979, "parts": 7, "evals": 2475, "wall": 418.0} enum [1.45] final [2.59, 2.4]
+{"name": "crate", "seed": 0, "iou": 0.9979, "parts": 4, "evals": 2745, "wall": 169.7} enum [0.03] final [0.83, 0.8]
+{"name": "street_lamp", "seed": 0, "iou": 0.9493, "parts": 6, "evals": 3253, "wall": 233.6} enum [8.4] final [1.55, 0.0]
+{"name": "sword", "seed": 0, "iou": 0.9742, "parts": 8, "evals": 2779, "wall": 171.2} enum [0.15] final [0.29, 0.28]
+{"name": "table", "seed": 0, "iou": 0.9818, "parts": 6, "evals": 2901, "wall": 231.8} enum [0.04] final [0.98, 0.0]
+{"name": "watchtower", "seed": 0, "iou": 0.9749, "parts": 5, "evals": 5668, "wall": 331.7} enum [14.62] final [0.7, 0.67]
+{"name": "well", "seed": 0, "iou": 0.9179, "parts": 15, "evals": 4324, "wall": 498.3} enum [6.98] final [1.27, 2.53]
+{"name": "barrel", "seed": 1, "iou": 0.979, "parts": 7, "evals": 2547, "wall": 353.6} enum [1.09] final [2.15, 2.12]
