@@ -5,6 +5,10 @@ import torch
 from polyzero.render.rig import project
 
 
+def device(prefer="cuda"):
+    return torch.device(prefer if prefer == "cpu" or torch.cuda.is_available() else "cpu")
+
+
 def rasterise(soup, views, res, cfg, dev=None):
     """-> depth (V,res,res) float32 (inf = empty), tri (V,res,res) int64 (-1 = empty), on `dev`.
 

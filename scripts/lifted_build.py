@@ -7,6 +7,7 @@ Rows append to OUT/rows.jsonl (resumable: (name, seed) already there is skipped)
 Device: whatever torch sees (hide HIP/CUDA in the env for the CPU gate device)."""
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -32,6 +33,8 @@ torch.set_num_threads(a.threads)
 assert torch.get_num_threads() == a.threads, (torch.get_num_threads(), a.threads)
 out = ROOT / a.out
 (out / "progs").mkdir(parents=True, exist_ok=True)
+if os.environ.get("PYTHONHASHSEED") != "0":  # D44(11): reference builds are pinned (set before the interpreter starts)
+    raise SystemExit("refusing: run with PYTHONHASHSEED=0 (D44(11))")
 head = f"{environment()}  commit {_git('rev-parse', 'HEAD')[:10]}"
 print(head, flush=True)
 enum_calls, final_calls = [], []
@@ -73,6 +76,7 @@ for seed in a.seeds:
         row = {"name": name, "seed": seed, "set": a.set, "budget": truth.budget, "iou": round(s["iou_orbit"], 4),
                "parts": len(prog.parts), "evals": rep["evals"], "failures": [f.code for f in s["failures"]],
                "wall": round(time.perf_counter() - t, 1), "enum_calls": enum_calls[:], "final_calls": final_calls[:],
+               "snap_ties": sum(x.get("snap_ties", 0) for x in rep["stages"]),  # D44(11)
                "stages": [{k: x.get(k) for k in ("stage", "evals", "seconds")} for x in rep["stages"]],
                "threads": torch.get_num_threads(), "cuda": torch.cuda.is_available(), "env": head}
         print(json.dumps({k: row[k] for k in ("name", "seed", "iou", "parts", "evals", "wall")})

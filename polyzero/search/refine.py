@@ -87,6 +87,7 @@ class Result:
     final_out_of_time: bool = False  # the final cap (refine.final_max_seconds) was hit
     search_overrun: float = 0.0  # search seconds past its cap (repair/rollback now stop at it)
     out_of_evals: bool = False   # the eval budget (refine(max_evals=...), M1.6) ended the search
+    snap_ties: int = 0           # D44(11): snap choices between equal gaps (name tie-break), report only
 
 
 class _Search:
@@ -116,6 +117,7 @@ class _Search:
         self.safe, self.trail, self.banned = None, [], set()
         self.checked_iou, self.rollbacks, self.repaired = 0.0, 0, False
         self.watch, self.repairs, self.chamfer = {}, 0, None  # watched part -> visibility floor
+        self.snap_ties = 0  # D44(11): snap choices decided by the name tie-break
         self.unrepairable = set()  # hidden parts a repair already failed on (not tried again)
         self.last_visible = {}
 
@@ -520,7 +522,9 @@ class _Search:
         """Move the floating part nearest to the main group onto it (or, if that part has no
         pose, move the part it should touch the other way)."""
         found = gaps(parts, floating)
-        name = min(found, key=lambda n: found[n][0])
+        name = min(found, key=lambda n: (found[n][0], n))  # D44(11): an exact tie goes to the lower name
+        if sum(1 for n in found if found[n][0] == found[name][0]) > 1:
+            self.snap_ties += 1  # observe only (D44(11)): rows with ties are the ones a hash seed could flip
         _, v, anchor = found[name]
         if v is None:
             return None
@@ -637,4 +641,5 @@ def refine(program, target, cfg, seed=0, max_evals=None, p_evals=None, seconds=N
                   time.perf_counter() - search.clock, search.stages, feasible, search.repaired,
                   search.rollbacks, final_seconds, search.repairs, search.repair_seconds,
                   pre_iou, report["accepts"], report["seconds"], report, search.final_checks,
-                  search.final_skipped, search.final_out_of_time, overrun, search.out_of_evals)
+                  search.final_skipped, search.final_out_of_time, overrun, search.out_of_evals,
+                  search.snap_ties)

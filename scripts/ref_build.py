@@ -122,8 +122,9 @@ def main():
         problems.append(f"polyzero/targets/examples not clean: {dirty.splitlines()[:5]}")
     for (n, s), r in {**m, **e}.items():
         if (r.get("threads") != 16 or r.get("cuda") is not False or "threads 16 cuda False" not in r.get("env", "")
-                or f"commit {commit[:10]}" not in r.get("env", "")):
-            problems.append(f"{n} s{s}: not CPU-16 on {commit[:10]} ({r.get('threads')}, cuda {r.get('cuda')}, {r.get('env')})")
+                or f"commit {commit[:10]}" not in r.get("env", "") or "hashseed 0" not in r.get("env", "")):
+            problems.append(f"{n} s{s}: not CPU-16 / hashseed 0 on {commit[:10]} ({r.get('threads')}, cuda {r.get('cuda')}, "
+                            f"{r.get('env')})")  # D44(11): the reference is built with PYTHONHASHSEED=0
     envs = sorted({r.get("env") for r in {**m, **e}.values()})
     if len(envs) != 1:
         problems.append(f"rows built in {len(envs)} environments (D44: one): {envs}")

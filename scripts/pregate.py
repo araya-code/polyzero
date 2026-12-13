@@ -61,11 +61,12 @@ def make_header(a, threads):
             f"device={DEVICE} threads={threads} cuda={torch.cuda.is_available()} torch={torch.__version__} "
             f"load={'/'.join(f'{x:.2f}' for x in os.getloadavg())} cpu={m['cpu']} gpu={m['gpu']} "
             f"hip={m['hip'] if DEVICE == 'gpu' else 'n/a'} blender={m['blender']} py={sys.executable} "
-            f"polyzero={polyzero.__file__} idle={a.idle}\n")
+            f"polyzero={polyzero.__file__} hashseed=0 idle={a.idle}\n")  # D44(11): every step runs with PYTHONHASHSEED=0
 
 
 def run(cmd, log, head, env_extra=None, append=False):
-    env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONUTF8="1", PYTHONPATH=str(ROOT), **(env_extra or {}))
+    env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONUTF8="1", PYTHONPATH=str(ROOT), PYTHONHASHSEED="0",  # D44(11)
+               **(env_extra or {}))
     print(">>", " ".join(cmd), "|", log, flush=True)
     with open(log, "a" if append else "w", encoding="utf-8") as f:
         f.write(head)
