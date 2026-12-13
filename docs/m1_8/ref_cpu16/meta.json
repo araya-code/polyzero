@@ -1,15 +1,15 @@
 {
- "commit": "00ff733505806577c75a30f31121db8284e48630",
- "polyzero_tree": "1623945c3888482b26ecbc0de090274d7e17bfba",
+ "commit": "70a2809410059cd3cc523b51a95a302b293938d5",
+ "polyzero_tree": "92332fb2212e5173ddc99d07db3f5067677b8909",
  "builder": "lifted_build.py",
- "builder_sha256": "2ce60170646778996f9c1731a0703ef1bbe07077ebd1c24d32f1873858d528c8",
- "idle": "yes: Arjun 13 Dec 08:17 'Yes, PC is free' (and 12:10 'Yes, keep running'); load in docs/m1_8/ref_cpu16_run/uptime.log",
+ "builder_sha256": "862b3f2cf14de79bb57d40442d2191a395f92e7acba72d9930b6ef3e6ffd70a0",
+ "idle": "yes: Arjun 13 Dec ~20:31 'yes pc is free until tomorrow'; load in out/linux16_ref3/uptime.log; builder = git show 70a2809:scripts/lifted_build.py",
  "clean_polyzero_targets_examples": true,
  "env": [
-  "# python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  commit 00ff733505"
+  "# python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0  commit 70a2809410"
  ],
  "rows": 66,
- "note": "D44 (R): native Linux CPU-16, GPU hidden, clocks lifted",
+ "note": "D44(11) (R): C1b reference, native Linux CPU-16, GPU hidden, clocks lifted, PYTHONHASHSEED=0",
  "cross_os": {
   "against": "docs/m1_8/d43_ref_partial",
   "rule": "D44(8)",
