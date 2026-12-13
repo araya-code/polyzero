@@ -1,0 +1,47 @@
+object: log_pile
+polyir_version: 1
+palette: ["#7A5230", "#D9B77E", "#A9714B", "#8D99AE"]
+budget: small
+parts:
+  - name: logs_bottom
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 10, size: [0.3, 0.3, 1.2]}
+      - extrude: {faces: top, distance: -0.015, inset: 0.05}
+      - extrude: {faces: bottom, distance: -0.015, inset: 0.05}
+      - xform: {rotate: [90, 0, 0], translate: [-0.31, 0.6, 0.15]}
+      - array: {mode: linear, count: 3, offset: [0.31, 0, 0]}
+  - name: logs_middle
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 10, size: [0.3, 0.3, 1.1]}
+      - extrude: {faces: top, distance: -0.015, inset: 0.05}
+      - extrude: {faces: bottom, distance: -0.015, inset: 0.05}
+      - xform: {rotate: [90, 0, 0], translate: [-0.155, 0.55, 0.4]}
+      - array: {mode: linear, count: 2, offset: [0.31, 0, 0]}
+  - name: log_top
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 10, size: [0.3, 0.3, 1.0]}
+      - extrude: {faces: top, distance: -0.015, inset: 0.05}
+      - extrude: {faces: bottom, distance: -0.015, inset: 0.05}
+      - xform: {rotate: [90, 0, 0], translate: [0, 0.5, 0.65]}
+  - name: chopping_block
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 12, size: [0.5, 0.5, 0.45]}
+      - extrude: {faces: top, distance: -0.01, inset: 0.04}
+      - xform: {translate: [0.7, -0.3, 0]}
+  - name: axe_handle
+    parent: chopping_block
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 6, size: [0.055, 0.055, 0.55]}
+      - xform: {translate: [0.05, 0, 0.42]}
+  - name: axe_head
+    parent: axe_handle
+    color: 2
+    ops:
+      - prim: {type: box, size: [0.2, 0.055, 0.14]}
+      - taper: {axis: x, factor: 0.5}
+      - xform: {translate: [-0.08, 0, 0.0]}

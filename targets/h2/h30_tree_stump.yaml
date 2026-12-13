@@ -1,0 +1,36 @@
+object: tree_stump
+polyir_version: 1
+palette: ["#7A5230", "#D9B77E", "#3A3F4B", "#A9714B"]
+budget: tiny
+parts:
+  - name: stump
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 10, size: [0.6, 0.6, 0.4]}
+      - taper: {axis: z, factor: 0.9}
+  - name: rings
+    parent: stump
+    color: 1
+    ops:
+      - prim: {type: cyl, segments: 10, size: [0.5, 0.5, 0.03]}
+      - xform: {translate: [0, 0, 0.4]}
+  - name: roots
+    parent: stump
+    color: 0
+    ops:
+      - prim: {type: wedge, size: [0.14, 0.3, 0.16]}
+      - xform: {translate: [0, -0.4, 0]}
+      - array: {mode: radial, count: 5, axis: z, angle: 360}
+  - name: axe_handle
+    parent: rings
+    color: 3
+    ops:
+      - prim: {type: cyl, segments: 6, size: [0.04, 0.04, 0.5]}
+      - xform: {rotate: [0, 30, 0], translate: [0.02, 0, 0.0]}
+  - name: axe_head
+    parent: rings
+    color: 2
+    ops:
+      - prim: {type: box, size: [0.16, 0.03, 0.12]}
+      - taper: {axis: x, factor: 0.5}
+      - xform: {translate: [-0.06, 0, -0.06]}

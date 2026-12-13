@@ -1,0 +1,35 @@
+object: energy_pylon
+polyir_version: 1
+palette: ["#5C6378", "#B0B7BF", "#4FC3F7"]
+budget: tiny
+parts:
+  - name: legs
+    color: 0
+    ops:
+      - prim: {type: box, size: [0.06, 0.06, 1.0]}
+      - xform: {rotate: [0, -15, 0], translate: [0.35, 0, 0.008]}
+      - array: {mode: radial, count: 3, axis: z, angle: 360}
+  - name: collar
+    color: 1
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.28, 0.28, 0.12]}
+      - xform: {translate: [0, 0, 0.86]}
+  - name: mast
+    parent: collar
+    color: 1
+    ops:
+      - prim: {type: cyl, segments: 6, size: [0.08, 0.08, 1.1]}
+      - xform: {translate: [0, 0, 0.06]}
+  - name: emitter
+    parent: mast
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.4, 0.4, 0.05]}
+      - taper: {axis: z, factor: 0.6}
+      - xform: {translate: [0, 0, 1.0]}
+  - name: orb
+    parent: emitter
+    color: 2
+    ops:
+      - prim: {type: icosphere, subdiv: 1, size: [0.24, 0.24, 0.24]}
+      - xform: {translate: [0, 0, 0.03]}

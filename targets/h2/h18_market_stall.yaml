@@ -1,0 +1,72 @@
+object: market_stall
+polyir_version: 1
+palette: ["#A9714B", "#6B4226", "#D64545", "#F2F2EE", "#E8A33D", "#C0392B"]
+budget: small
+parts:
+  - name: counter
+    color: 0
+    ops:
+      - prim: {type: box, size: [1.3, 0.7, 0.9]}
+      - loopcut: {axis: x, position: 0.333}
+      - loopcut: {axis: x, position: 0.667}
+      - extrude: {faces: side_-y, distance: -0.03, inset: 0.05, mode: individual}
+  - name: counter_top
+    parent: counter
+    color: 1
+    ops:
+      - prim: {type: box, size: [1.96, 0.8, 0.05]}
+      - bevel: {edges: top_ring, width: 0.015, segments: 1}
+      - xform: {translate: [0, 0, 0.9]}
+  - name: post
+    color: 1
+    mirror: x
+    ops:
+      - prim: {type: box, size: [0.08, 0.08, 2.2]}
+      - xform: {translate: [0.96, 0.36, 0]}
+  - name: backboard
+    parent: counter
+    color: 1
+    ops:
+      - prim: {type: box, size: [1.88, 0.05, 1.25]}
+      - xform: {translate: [0, 0.36, 0.95]}
+  - name: canopy
+    color: 2
+    ops:
+      - prim: {type: box, size: [2.1, 1.1, 0.06]}
+      - xform: {translate: [0, 0, 2.2]}
+  - name: stripes
+    parent: canopy
+    color: 3
+    ops:
+      - prim: {type: box, size: [0.21, 1.1, 0.02]}
+      - xform: {translate: [-0.84, 0, 0.06]}
+      - array: {mode: linear, count: 5, offset: [0.42, 0, 0]}
+  - name: valance
+    parent: canopy
+    color: 2
+    ops:
+      - prim: {type: cone, segments: 4, size: [0.21, 0.06, 0.16]}
+      - xform: {rotate: [180, 0, 0], translate: [-0.945, -0.52, 0]}
+      - array: {mode: linear, count: 10, offset: [0.21, 0, 0]}
+  - name: oranges
+    parent: counter_top
+    color: 4
+    ops:
+      - prim: {type: uvsphere, segments: 8, rings: 4, size: [0.14, 0.14, 0.14]}
+      - xform: {translate: [-0.5, -0.15, 0.05]}
+      - array: {mode: linear, count: 5, offset: [0.16, 0, 0]}
+  - name: apples
+    parent: counter_top
+    color: 5
+    ops:
+      - prim: {type: uvsphere, segments: 8, rings: 4, size: [0.13, 0.13, 0.13]}
+      - xform: {translate: [0.12, -0.15, 0.05]}
+      - array: {mode: linear, count: 4, offset: [0.15, 0, 0]}
+  - name: basket
+    parent: counter_top
+    color: 1
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.3, 0.3, 0.14]}
+      - extrude: {faces: top, distance: -0.08, inset: 0.03}
+      - taper: {axis: z, factor: 1.25}
+      - xform: {translate: [-0.1, 0.2, 0.05]}

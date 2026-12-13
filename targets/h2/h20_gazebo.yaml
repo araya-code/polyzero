@@ -1,0 +1,59 @@
+object: gazebo
+polyir_version: 1
+palette: ["#B5B0A6", "#F2F2EE", "#3E7C6B", "#6B4226"]
+budget: medium
+parts:
+  - name: floor
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 8, size: [3.0, 3.0, 0.3]}
+      - extrude: {faces: side, distance: 0.02, inset: 0.03, mode: individual}
+  - name: step
+    parent: floor
+    color: 0
+    ops:
+      - prim: {type: box, size: [0.9, 0.4, 0.15]}
+      - xform: {translate: [0, -1.55, 0]}
+  - name: posts
+    parent: floor
+    color: 1
+    ops:
+      - prim: {type: cyl, segments: 16, size: [0.16, 0.16, 2.2]}
+      - loopcut: {axis: z, position: 0.08}
+      - loopcut: {axis: z, position: 0.92}
+      - xform: {rotate: [0, 0, 22.5], translate: [1.25, 0, 0.3]}
+      - array: {mode: radial, count: 8, axis: z, angle: 360}
+  - name: balusters
+    parent: floor
+    color: 1
+    ops:
+      - prim: {type: box, size: [0.05, 0.05, 0.7]}
+      - xform: {translate: [1.24, 0.12, 0.3]}
+      - array: {mode: radial, count: 32, axis: z, angle: 360}
+  - name: rail
+    parent: floor
+    color: 1
+    ops:
+      - prim: {type: torus, segments: 16, minor_segments: 4, thickness: 0.06, size: [2.72, 2.72, 0.14]}
+      - xform: {translate: [0, 0, 1.0]}
+  - name: ring_beam
+    parent: floor
+    color: 1
+    ops:
+      - prim: {type: cyl, segments: 8, size: [2.85, 2.85, 0.2]}
+      - xform: {rotate: [0, 0, 22.5], translate: [0, 0, 2.5]}
+  - name: roof
+    parent: ring_beam
+    color: 2
+    ops:
+      - prim: {type: cone, segments: 16, size: [3.5, 3.5, 1.5]}
+      - loopcut: {axis: z, position: 0.3}
+      - loopcut: {axis: z, position: 0.6}
+      - extrude: {faces: side, distance: 0.02, inset: 0.03, mode: individual}
+      - xform: {translate: [0, 0, 0.2]}
+  - name: finial
+    parent: roof
+    color: 2
+    ops:
+      - prim: {type: uvsphere, segments: 16, rings: 8, size: [0.22, 0.22, 0.3]}
+      - xform: {translate: [0, 0, 1.4]}

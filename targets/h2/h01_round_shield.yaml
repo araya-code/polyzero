@@ -1,0 +1,25 @@
+object: round_shield
+polyir_version: 1
+palette: ["#3E5C8A", "#9AA3AD", "#B8892E"]
+budget: tiny
+parts:
+  - name: board
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 12, size: [0.8, 0.8, 0.06]}
+      - xform: {rotate: [90, 0, 0], translate: [0, 0.03, 0.42]}
+  - name: rim
+    color: 1
+    ops:
+      - prim: {type: torus, segments: 12, minor_segments: 4, thickness: 0.1, size: [0.86, 0.86, 0.09]}
+      - xform: {rotate: [90, 0, 0], translate: [0, 0.045, 0.43]}
+  - name: boss
+    color: 2
+    ops:
+      - prim: {type: uvsphere, segments: 8, rings: 4, size: [0.2, 0.2, 0.2]}
+      - xform: {rotate: [90, 0, 0], translate: [0, 0.04, 0.42]}
+  - name: band_h
+    color: 1
+    ops:
+      - prim: {type: box, size: [0.74, 0.03, 0.08]}
+      - xform: {translate: [0, -0.04, 0.38]}

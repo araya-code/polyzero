@@ -1,0 +1,80 @@
+object: windmill
+polyir_version: 1
+palette: ["#8D8478", "#E8DCC4", "#6B4226", "#F2F2EE", "#2B2D42"]
+budget: medium
+parts:
+  - name: plinth
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 16, size: [2.2, 2.2, 0.4]}
+      - extrude: {faces: side, distance: 0.03, inset: 0.04, mode: individual}
+  - name: tower
+    parent: plinth
+    color: 1
+    ops:
+      - prim: {type: cyl, segments: 16, size: [1.8, 1.8, 3.6]}
+      - loopcut: {axis: z, position: 0.15}
+      - loopcut: {axis: z, position: 0.3}
+      - loopcut: {axis: z, position: 0.45}
+      - loopcut: {axis: z, position: 0.6}
+      - loopcut: {axis: z, position: 0.75}
+      - loopcut: {axis: z, position: 0.9}
+      - taper: {axis: z, factor: 0.65}
+      - extrude: {faces: side, distance: 0.02, inset: 0.03, mode: individual}
+      - xform: {translate: [0, 0, 0.4]}
+  - name: cap
+    parent: tower
+    color: 2
+    ops:
+      - prim: {type: uvsphere, segments: 16, rings: 8, size: [1.3, 1.4, 1.0]}
+      - xform: {translate: [0, 0, 3.4]}
+  - name: hub
+    parent: cap
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.3, 0.3, 0.35]}
+      - xform: {rotate: [90, 0, 0], translate: [0, -0.55, 0.5]}
+  - name: sail_vertical
+    parent: hub
+    color: 3
+    ops:
+      - prim: {type: box, size: [0.5, 3.4, 0.06]}
+      - loopcut: {axis: y, position: 0.1}
+      - loopcut: {axis: y, position: 0.2}
+      - loopcut: {axis: y, position: 0.3}
+      - loopcut: {axis: y, position: 0.4}
+      - loopcut: {axis: y, position: 0.6}
+      - loopcut: {axis: y, position: 0.7}
+      - loopcut: {axis: y, position: 0.8}
+      - loopcut: {axis: y, position: 0.9}
+      - extrude: {faces: top, distance: -0.02, inset: 0.03, mode: individual}
+      - xform: {translate: [0, 0, 0.35]}
+  - name: sail_horizontal
+    parent: hub
+    color: 3
+    ops:
+      - prim: {type: box, size: [3.4, 0.5, 0.06]}
+      - loopcut: {axis: x, position: 0.1}
+      - loopcut: {axis: x, position: 0.2}
+      - loopcut: {axis: x, position: 0.3}
+      - loopcut: {axis: x, position: 0.4}
+      - loopcut: {axis: x, position: 0.6}
+      - loopcut: {axis: x, position: 0.7}
+      - loopcut: {axis: x, position: 0.8}
+      - loopcut: {axis: x, position: 0.9}
+      - extrude: {faces: top, distance: -0.02, inset: 0.03, mode: individual}
+      - xform: {translate: [0, 0, 0.41]}
+  - name: door
+    parent: tower
+    color: 2
+    ops:
+      - prim: {type: box, size: [0.5, 0.1, 0.9]}
+      - bevel: {edges: top_ring, width: 0.04, segments: 2}
+      - xform: {translate: [0, -0.88, 0]}
+  - name: windows
+    parent: tower
+    color: 2
+    ops:
+      - prim: {type: box, size: [0.22, 0.1, 0.3]}
+      - xform: {translate: [0, -0.73, 2.0]}
+      - array: {mode: radial, count: 3, axis: z, angle: 360}

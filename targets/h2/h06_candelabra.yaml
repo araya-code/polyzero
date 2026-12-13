@@ -1,0 +1,37 @@
+object: candelabra
+polyir_version: 1
+palette: ["#B8892E", "#F3E9D2", "#F28C28"]
+budget: tiny
+parts:
+  - name: base
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.3, 0.3, 0.05]}
+      - bevel: {edges: top_ring, width: 0.02, segments: 1}
+  - name: stem
+    parent: base
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 6, size: [0.05, 0.05, 0.38]}
+      - xform: {translate: [0, 0, 0.05]}
+  - name: arm
+    parent: stem
+    color: 0
+    ops:
+      - prim: {type: box, size: [0.44, 0.05, 0.04]}
+      - bevel: {edges: all, width: 0.008, segments: 1}
+      - xform: {translate: [0, 0, 0.37]}
+  - name: candles
+    parent: arm
+    color: 1
+    ops:
+      - prim: {type: cyl, segments: 6, size: [0.06, 0.06, 0.18]}
+      - xform: {translate: [-0.18, 0, 0.04]}
+      - array: {mode: linear, count: 3, offset: [0.18, 0, 0]}
+  - name: flames
+    parent: arm
+    color: 2
+    ops:
+      - prim: {type: cone, segments: 4, size: [0.035, 0.035, 0.07]}
+      - xform: {translate: [-0.18, 0, 0.22]}
+      - array: {mode: linear, count: 3, offset: [0.18, 0, 0]}

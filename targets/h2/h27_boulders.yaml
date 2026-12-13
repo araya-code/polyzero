@@ -1,0 +1,26 @@
+object: boulders
+polyir_version: 1
+palette: ["#7A7F87", "#5C6378", "#5E8C3A"]
+budget: tiny
+parts:
+  - name: rock_big
+    color: 0
+    ops:
+      - prim: {type: icosphere, subdiv: 1, size: [0.9, 0.7, 0.62]}
+      - xform: {rotate: [0, 12, 30], translate: [0, 0, 0.0]}
+  - name: rock_mid
+    color: 1
+    ops:
+      - prim: {type: icosphere, subdiv: 1, size: [0.5, 0.42, 0.4]}
+      - xform: {rotate: [14, 0, -20], translate: [0.42, 0.1, 0.0]}
+  - name: rock_small
+    color: 0
+    ops:
+      - prim: {type: icosphere, subdiv: 1, size: [0.3, 0.26, 0.22]}
+      - xform: {rotate: [0, -10, 0], translate: [-0.1, -0.31, 0.0]}
+  - name: grass
+    color: 2
+    ops:
+      - prim: {type: cone, segments: 3, size: [0.08, 0.08, 0.22]}
+      - xform: {translate: [0.05, -0.2, 0]}
+      - array: {mode: linear, count: 3, offset: [0.06, 0.07, 0]}

@@ -1,0 +1,36 @@
+object: outhouse
+polyir_version: 1
+palette: ["#8B5E3C", "#5C3D26", "#A9714B", "#2B2D42"]
+budget: tiny
+parts:
+  - name: sill
+    color: 1
+    ops:
+      - prim: {type: box, size: [1.0, 1.0, 0.08]}
+  - name: shed
+    parent: sill
+    color: 0
+    ops:
+      - prim: {type: box, size: [0.9, 0.9, 1.8]}
+      - bevel: {edges: all, width: 0.02, segments: 1}
+      - xform: {translate: [0, 0, 0.08]}
+  - name: roof
+    parent: shed
+    color: 1
+    mirror: x
+    ops:
+      - prim: {type: wedge, size: [1.2, 0.6, 0.45]}
+      - xform: {rotate: [0, 0, 90], translate: [0.3, 0, 1.8]}
+  - name: door
+    parent: shed
+    color: 2
+    ops:
+      - prim: {type: box, size: [0.6, 0.06, 1.5]}
+      - bevel: {edges: all, width: 0.012, segments: 1}
+      - xform: {translate: [0, -0.47, 0.05]}
+  - name: moon
+    parent: door
+    color: 3
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.16, 0.16, 0.05]}
+      - xform: {rotate: [90, 0, 0], translate: [0, -0.01, 1.25]}

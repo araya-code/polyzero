@@ -1,0 +1,62 @@
+object: space_fighter
+polyir_version: 1
+palette: ["#B0B7BF", "#3E5C8A", "#2B2D42", "#4FC3F7", "#E8A33D"]
+budget: small
+parts:
+  - name: gear
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 6, size: [0.06, 0.06, 0.42]}
+      - xform: {translate: [0, -0.95, 0]}
+  - name: gear_rear
+    color: 2
+    mirror: x
+    ops:
+      - prim: {type: cyl, segments: 6, size: [0.06, 0.06, 0.48]}
+      - xform: {translate: [0.45, 0.45, 0]}
+  - name: fuselage
+    color: 0
+    ops:
+      - prim: {type: box, size: [0.22, 2.2, 0.2]}
+      - loopcut: {axis: y, position: 0.5}
+      - taper: {axis: y, factor: 2.6}
+      - bevel: {edges: all, width: 0.02, segments: 1}
+      - xform: {translate: [0, 0, 0.4]}
+  - name: cockpit
+    parent: fuselage
+    color: 3
+    ops:
+      - prim: {type: uvsphere, segments: 12, rings: 6, size: [0.26, 0.7, 0.26]}
+      - xform: {translate: [0, -0.1, 0.12]}
+  - name: wing
+    parent: fuselage
+    color: 1
+    mirror: x
+    ops:
+      - prim: {type: box, size: [1.1, 0.8, 0.06]}
+      - taper: {axis: x, factor: 0.35}
+      - xform: {translate: [0.65, 0.45, 0.06]}
+  - name: engine
+    parent: fuselage
+    color: 0
+    mirror: x
+    ops:
+      - prim: {type: cyl, segments: 16, size: [0.26, 0.26, 0.8]}
+      - extrude: {faces: bottom, distance: -0.05, inset: 0.04}
+      - loopcut: {axis: z, position: 0.3}
+      - xform: {rotate: [90, 0, 0], translate: [0.3, 1.2, 0.1]}
+  - name: thruster
+    parent: fuselage
+    mirror: x
+    color: 4
+    ops:
+      - prim: {type: cyl, segments: 16, size: [0.18, 0.18, 0.06]}
+      - xform: {rotate: [90, 0, 0], translate: [0.3, 1.21, 0.1]}
+  - name: fin
+    parent: fuselage
+    color: 1
+    mirror: x
+    ops:
+      - prim: {type: box, size: [0.05, 0.45, 0.38]}
+      - taper: {axis: z, factor: 0.45}
+      - xform: {translate: [0.3, 0.95, 0.23]}

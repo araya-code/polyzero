@@ -1,0 +1,35 @@
+object: laser_turret
+polyir_version: 1
+palette: ["#5C6378", "#8D99AE", "#2B2D42", "#E84A3C"]
+budget: tiny
+parts:
+  - name: base
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.6, 0.6, 0.14]}
+      - bevel: {edges: top_ring, width: 0.03, segments: 1}
+  - name: pivot
+    parent: base
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.26, 0.26, 0.24]}
+      - xform: {translate: [0, 0, 0.14]}
+  - name: housing
+    parent: pivot
+    color: 1
+    ops:
+      - prim: {type: box, size: [0.36, 0.44, 0.26]}
+      - bevel: {edges: all, width: 0.03, segments: 1}
+      - xform: {translate: [0, 0, 0.22]}
+  - name: barrel
+    parent: housing
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.08, 0.08, 0.62]}
+      - xform: {rotate: [70, 0, 0], translate: [0, -0.1, 0.13]}
+  - name: muzzle
+    parent: housing
+    color: 3
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.11, 0.11, 0.07]}
+      - xform: {rotate: [70, 0, 0], translate: [0, -0.68, 0.34]}

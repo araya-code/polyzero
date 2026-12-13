@@ -1,0 +1,41 @@
+object: signpost
+polyir_version: 1
+palette: ["#7A7F87", "#8B5E3C", "#C9A26B"]
+budget: tiny
+parts:
+  - name: footing
+    color: 0
+    ops:
+      - prim: {type: box, size: [0.34, 0.34, 0.14]}
+      - bevel: {edges: top_ring, width: 0.03, segments: 1}
+  - name: post
+    parent: footing
+    color: 1
+    ops:
+      - prim: {type: box, size: [0.1, 0.1, 1.8]}
+      - bevel: {edges: top_ring, width: 0.015, segments: 1}
+      - xform: {translate: [0, 0, 0.14]}
+  - name: sign_right
+    parent: post
+    color: 2
+    ops:
+      - prim: {type: box, size: [0.62, 0.05, 0.16]}
+      - taper: {axis: x, factor: 0.45}
+      - bevel: {edges: all, width: 0.008, segments: 1}
+      - xform: {translate: [0.31, 0, 0]}
+      - xform: {rotate: [0, 0, 12], translate: [0, -0.05, 1.45]}
+  - name: sign_left
+    parent: post
+    color: 2
+    ops:
+      - prim: {type: box, size: [0.54, 0.05, 0.15]}
+      - taper: {axis: x, factor: 2.2}
+      - bevel: {edges: all, width: 0.008, segments: 1}
+      - xform: {translate: [-0.27, 0, 0]}
+      - xform: {rotate: [0, 0, -18], translate: [0, 0.05, 1.2]}
+  - name: cap
+    parent: post
+    color: 1
+    ops:
+      - prim: {type: cone, segments: 4, size: [0.16, 0.16, 0.12]}
+      - xform: {rotate: [0, 0, 45], translate: [0, 0, 1.8]}

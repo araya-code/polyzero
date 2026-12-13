@@ -1,0 +1,43 @@
+object: oak_tree
+polyir_version: 1
+palette: ["#6B4226", "#4E8B3A", "#3F7A33", "#C0392B"]
+budget: medium
+parts:
+  - name: roots
+    color: 0
+    ops:
+      - prim: {type: cone, segments: 10, size: [0.9, 0.9, 0.5]}
+  - name: trunk
+    parent: roots
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 10, size: [0.5, 0.5, 1.9]}
+      - loopcut: {axis: z, position: 0.5}
+      - taper: {axis: z, factor: 0.65}
+  - name: root_flares
+    parent: roots
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 6, size: [0.14, 0.14, 0.5]}
+      - xform: {rotate: [0, 120, 0], translate: [0.15, 0, 0.35]}
+      - xform: {rotate: [0, 0, 20]}
+      - array: {mode: radial, count: 4, axis: z, angle: 360}
+  - name: canopy
+    parent: trunk
+    color: 1
+    ops:
+      - prim: {type: icosphere, subdiv: 2, size: [1.7, 1.7, 1.4]}
+      - xform: {translate: [0, 0, 1.7]}
+  - name: clumps
+    parent: canopy
+    color: 2
+    ops:
+      - prim: {type: icosphere, subdiv: 2, size: [1.0, 1.0, 0.85]}
+      - xform: {translate: [1.1, 0, 0.25]}
+      - array: {mode: radial, count: 4, axis: z, angle: 360}
+  - name: crown_clump
+    parent: canopy
+    color: 2
+    ops:
+      - prim: {type: icosphere, subdiv: 2, size: [1.0, 1.0, 0.8]}
+      - xform: {translate: [0.1, 0.1, 1.15]}

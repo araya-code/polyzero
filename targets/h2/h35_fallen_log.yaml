@@ -1,0 +1,26 @@
+object: fallen_log
+polyir_version: 1
+palette: ["#6B4A2E", "#A9714B", "#5C3D26"]
+budget: small
+parts:
+  - name: log
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 12, size: [0.5, 0.5, 2.0]}
+      - loopcut: {axis: z, position: 0.25}
+      - loopcut: {axis: z, position: 0.5}
+      - loopcut: {axis: z, position: 0.75}
+      - extrude: {faces: side, distance: 0.015, inset: 0.03, mode: individual}
+      - xform: {rotate: [0, 90, 0], translate: [-1.0, 0, 0.265]}
+  - name: stub
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.12, 0.12, 0.5]}
+      - taper: {axis: z, factor: 0.6}
+      - xform: {rotate: [0, -30, 0], translate: [0.4, 0.05, 0.4]}
+  - name: leaning_log
+    color: 1
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.22, 0.22, 1.2]}
+      - extrude: {faces: top, distance: -0.015, inset: 0.03}
+      - xform: {rotate: [-60, 0, 0], translate: [-0.4, -0.9, 0.11]}

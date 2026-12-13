@@ -1,0 +1,37 @@
+object: hover_bike
+polyir_version: 1
+palette: ["#D64545", "#3A3F4B", "#4FC3F7", "#2B2D42"]
+budget: tiny
+parts:
+  - name: pods
+    color: 1
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.34, 0.34, 0.12]}
+      - xform: {translate: [0, -0.5, 0]}
+      - array: {mode: linear, count: 2, offset: [0, 1.0, 0]}
+  - name: hull
+    color: 0
+    ops:
+      - prim: {type: box, size: [0.26, 1.5, 0.24]}
+      - taper: {axis: y, factor: 1.7}
+      - bevel: {edges: all, width: 0.02, segments: 1}
+      - xform: {translate: [0, 0, 0.12]}
+  - name: seat
+    parent: hull
+    color: 3
+    ops:
+      - prim: {type: box, size: [0.26, 0.42, 0.08]}
+      - bevel: {edges: top_ring, width: 0.02, segments: 1}
+      - xform: {translate: [0, 0.3, 0.24]}
+  - name: windscreen
+    parent: hull
+    color: 2
+    ops:
+      - prim: {type: wedge, size: [0.24, 0.26, 0.2]}
+      - xform: {translate: [0, -0.42, 0.24]}
+  - name: handlebar
+    parent: hull
+    color: 1
+    ops:
+      - prim: {type: box, size: [0.56, 0.05, 0.05]}
+      - xform: {translate: [0, -0.24, 0.26]}

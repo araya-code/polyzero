@@ -1,0 +1,67 @@
+object: catapult
+polyir_version: 1
+palette: ["#8B5E3C", "#5C3D26", "#3A3F4B", "#8D99AE"]
+budget: small
+parts:
+  - name: rail
+    color: 0
+    mirror: x
+    ops:
+      - prim: {type: box, size: [0.12, 1.6, 0.12]}
+      - xform: {translate: [0.45, 0, 0.2]}
+  - name: crossbeam
+    color: 0
+    ops:
+      - prim: {type: box, size: [1.02, 0.12, 0.12]}
+      - xform: {translate: [0, -0.6, 0.2]}
+      - array: {mode: linear, count: 2, offset: [0, 1.2, 0]}
+  - name: wheel_front
+    color: 1
+    mirror: x
+    ops:
+      - prim: {type: cyl, segments: 12, size: [0.4, 0.4, 0.08]}
+      - extrude: {faces: top, distance: 0.03, inset: 0.12}
+      - xform: {rotate: [0, 90, 0], translate: [0.51, -0.55, 0.2]}
+  - name: wheel_back
+    parent: wheel_front
+    color: 1
+    ops:
+      - prim: {type: cyl, segments: 12, size: [0.4, 0.4, 0.08]}
+      - extrude: {faces: top, distance: 0.03, inset: 0.12}
+      - xform: {translate: [0, 1.1, 0]}
+  - name: upright
+    color: 0
+    mirror: x
+    ops:
+      - prim: {type: box, size: [0.1, 0.1, 0.8]}
+      - xform: {translate: [0.4, -0.1, 0.32]}
+  - name: brace
+    color: 0
+    mirror: x
+    ops:
+      - prim: {type: box, size: [0.08, 0.08, 0.78]}
+      - xform: {rotate: [-35, 0, 0], translate: [0.4, 0.38, 0.31]}
+  - name: axle
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.07, 0.07, 0.9]}
+      - xform: {rotate: [0, 90, 0], translate: [-0.45, -0.1, 1.0]}
+  - name: arm
+    color: 1
+    ops:
+      - prim: {type: box, size: [0.09, 1.0, 0.09]}
+      - xform: {translate: [0, 0, -0.045]}
+      - xform: {rotate: [-38, 0, 0], translate: [0, 0.2, 0.77]}
+  - name: bucket
+    parent: arm
+    color: 1
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.3, 0.3, 0.12]}
+      - extrude: {faces: top, distance: -0.06, inset: 0.04}
+      - xform: {translate: [0, 0.45, 0.0]}
+  - name: rock
+    parent: bucket
+    color: 3
+    ops:
+      - prim: {type: icosphere, subdiv: 1, size: [0.2, 0.2, 0.18]}
+      - xform: {translate: [0, 0, 0.07]}

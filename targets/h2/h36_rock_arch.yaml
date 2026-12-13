@@ -1,0 +1,45 @@
+object: rock_arch
+polyir_version: 1
+palette: ["#A8754F", "#8C5E3C", "#C49A6C", "#6E8B3D"]
+budget: medium
+parts:
+  - name: bedrock
+    color: 1
+    ops:
+      - prim: {type: icosphere, subdiv: 2, size: [3.2, 1.2, 0.36]}
+  - name: pillar_left_low
+    parent: bedrock
+    color: 0
+    ops:
+      - prim: {type: icosphere, subdiv: 2, size: [0.95, 0.85, 1.0]}
+      - xform: {translate: [-1.05, 0, 0.15]}
+  - name: pillar_left_high
+    parent: pillar_left_low
+    color: 2
+    ops:
+      - prim: {type: icosphere, subdiv: 2, size: [0.8, 0.7, 0.85]}
+      - xform: {translate: [0.05, 0.05, 0.8]}
+  - name: pillar_right_low
+    parent: bedrock
+    color: 0
+    ops:
+      - prim: {type: icosphere, subdiv: 2, size: [0.85, 0.8, 1.1]}
+      - xform: {translate: [1.1, 0.05, 0.15]}
+  - name: pillar_right_high
+    parent: pillar_right_low
+    color: 2
+    ops:
+      - prim: {type: icosphere, subdiv: 2, size: [0.75, 0.7, 0.8]}
+      - xform: {translate: [-0.05, -0.05, 0.9]}
+  - name: span
+    parent: bedrock
+    color: 0
+    ops:
+      - prim: {type: icosphere, subdiv: 2, size: [3.0, 0.85, 0.75]}
+      - xform: {translate: [0, 0, 1.72]}
+  - name: moss
+    parent: span
+    color: 3
+    ops:
+      - prim: {type: icosphere, subdiv: 1, size: [0.7, 0.5, 0.25]}
+      - xform: {translate: [-0.3, 0, 0.62]}
