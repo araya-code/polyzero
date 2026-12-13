@@ -1,0 +1,4 @@
+# python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  commit 19f7118d93
+{"name": "01_kite_shield_stand", "seed": 0, "iou": 0.9835, "parts": 4, "evals": 3037, "wall": 98.1} enum [0.01] final [0.48, 0.48]
+{"name": "12_satellite_dish", "seed": 0, "iou": 0.8882, "parts": 11, "evals": 3764, "wall": 359.5} enum [22.53] final [0.98, 1.4]
+{"name": "43_burger", "seed": 0, "iou": 0.9444, "parts": 6, "evals": 3298, "wall": 427.4} enum [0.59] final [19.51, 2.39]

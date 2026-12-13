@@ -207,6 +207,7 @@ M2 procedural generators (3 categories) + imitation policy · M3 MCTS + self-pla
 
 ---
 ## 9. Change log (what Claude changed)
+- 2026-12-13 (M1.8, D44): back on native Linux. Advisor re-plan: gate = Linux CPU-16, full 66-row reference rebuild, Windows partial = cross-OS check. Linux tooling in scripts/pregate*.py + ref_build.py (00ff733, tests 12 pass). Byte check: kite + burger identical to Windows, satellite dish differs (OS maths runtime; deterministic, invariant to torch/Python/numpy/threads on Linux; docs/m1_8/d44_diag). Reference run started 11:57 (out/linux16_ref). A stuck wait loop of mine (pgrep -f matched itself) cost ~3 h of idle machine time; now PID waits + 30-min heartbeat.
 - 2026-12-13 (D43, Windows-only gate machine, branch `wip/m1.8-prune`):
   - `m1_gate --lift-clocks` (`lift_clocks(cfg)`: s_per_eval clock, `refine.final_max_seconds`, `refine.enum.max_seconds`; needs `--names`; rows `clocks_lifted`), reused by `scripts/build_nocaps.py`; `machine()` adds Windows CPU name (registry), HIP version, python, `polyzero.__file__`, Blender version; `build_examples` prints the commit. Tests in `tests/test_m1_gate.py`.
   - `scripts/pregate.py` (D42(7)/D43 driver: gpu45, examples_gpu, rebuild3, examples_cpu4, cpu4_slow6, check; refuses dirty / off-tag / no `--idle` / no Blender / partial 45) and `scripts/pregate_check.py` (all conditions incl. D43 3(a) equality with the WSL dev rows and 3(c) byte-identity; exit 1 = NOT READY). `.gitignore` `tools/` -> `/tools` (the tools symlink). Blender 4.5.17 Windows installed outside the repo.
