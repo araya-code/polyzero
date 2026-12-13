@@ -71,6 +71,9 @@ def main(argv=None):
     ap.add_argument("--folder", default="targets/h1")
     ap.add_argument("--export", action="store_true", help="Blender .glb + .blend of every true program")
     ap.add_argument("--write", action="store_true", help="save features.json in the folder")
+    ap.add_argument("--extra", nargs="*", default=[], help="more frozen sets for the distinctness pool (e.g. targets/h1); "
+                    "their prop names are masked in the output so a set's writer never sees them")
+    ap.add_argument("--quotas", default="quotas", help="features.<key>: quotas (H1) or quotas_h2 (M2 H2)")
     args = ap.parse_args(argv)
     cfg = load_config()
     folder = ROOT / args.folder
@@ -80,6 +83,8 @@ def main(argv=None):
     ref = rows_for(ref_folder, cfg, tiers)
     own_gal = gallery(cfg, folder)
     others = {**gallery(cfg, ref_folder), **{f"ex_{k}": v for k, v in gallery(cfg, ROOT / "examples").items()}}
+    for i, extra in enumerate(args.extra):
+        others.update({f"extra{i}_{j:03d}": v for j, v in enumerate(gallery(cfg, ROOT / extra).values())})
     dist = distinctness(own_gal, others, cfg)
     ref_gal = gallery(cfg, ref_folder)
     for r in rows:
@@ -93,7 +98,7 @@ def main(argv=None):
               + f" | tilted {len(r['tilted'])} holes {r['hole_views']}v/{r['hole_px']}px small {r['small_colours']}"
               f" thin {len(r['thin'])} parts {r['parts']} tris {r['tris']} {r['budget']}"
               f" | box {r['box_baseline']:.3f} cross {r['cross_max']:.3f} ({r['closest']})", flush=True)
-    table = TF.quota_table(rows, ref, cfg)
+    table = TF.quota_table(rows, ref, cfg, args.quotas)
     print(f"\n{'quota':34s} {'tier':5s} {'set':>10s} {'45':>10s}  rule")
     for q in table:
         print(f"{q['quota']:34s} {str(q['tier']):5s} {str(q['value']):>10s} {str(q['ref']):>10s}  {q['rule']:24s} {'PASS' if q['ok'] else 'MISS'}")

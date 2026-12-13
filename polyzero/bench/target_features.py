@@ -134,9 +134,13 @@ def summary(rows, cfg):
                                   if rows and all("box_baseline" in r for r in rows) else None)}
 
 
-def quota_table(rows, ref, cfg):
-    """D40(2) quotas (advisor, 11 Dec): per tier, the set vs the reference (the 45) by the same code."""
-    q = cfg["features"]["quotas"]
+def quota_table(rows, ref, cfg, key="quotas"):
+    """D40(2) quotas (advisor, 11 Dec): per tier, the set vs the reference (the 45) by the same code.
+    key "quotas_h2" (M2 plan, advisor 13 Dec): a larger, mixed-budget set. Structure counts are compared as the
+    45's count scaled to the set's tier size (tolerance scaled too), parts/tris means over tiny props only, and
+    props per tier and budgets per set must equal the configured counts."""
+    q = cfg["features"][key]
+    scaled = bool(q.get("scale"))
     out = []
 
     def add(name, tier, value, refv, rule, ok):
@@ -145,10 +149,16 @@ def quota_table(rows, ref, cfg):
     for t in sorted({r["tier"] for r in ref}):
         s = summary([r for r in rows if r["tier"] == t], cfg)
         g = summary([r for r in ref if r["tier"] == t], cfg)
-        add("props", t, s["n"], g["n"], "equal", s["n"] == g["n"])
-        for key in ("tilted", "open_frame", "small_colour", "thin", "axisym"):
-            tol = q[key][str(t)] if isinstance(q[key], dict) else q[key]
-            add(key, t, s[key], g[key], f"45 +- {tol}", abs(s[key] - g[key]) <= tol)
+        f = s["n"] / g["n"] if scaled and g["n"] else 1.0
+        want_n = q["props"][str(t)] if scaled else g["n"]
+        add("props", t, s["n"], want_n, "equal", s["n"] == want_n)
+        for name in ("tilted", "open_frame", "small_colour", "thin", "axisym"):
+            tol = (q[name][str(t)] if isinstance(q[name], dict) else q[name]) * f
+            refv = round(g[name] * f, 2)
+            add(name, t, s[name], refv, f"45{'(scaled)' if scaled else ''} +- {tol:g}", abs(s[name] - refv) <= tol + 1e-9)
+        if scaled:  # parts/tris means compare like with like: tiny props only
+            s = {**s, **{k: v for k, v in summary([r for r in rows if r["tier"] == t and r["budget"] == "tiny"], cfg).items()
+                         if k in ("parts_mean", "tris_mean")}}
         if g["open_frame"]:
             lo, hi = q["open_frame_hole_px_ratio"]
             v, m = s["open_frame_hole_px_median"], g["open_frame_hole_px_median"]
@@ -167,6 +177,11 @@ def quota_table(rows, ref, cfg):
             add("box_baseline_mean", t, s["box_baseline_mean"], g["box_baseline_mean"],
                 f"45 +- {q['box_baseline_mean_tol']}",
                 abs(s["box_baseline_mean"] - g["box_baseline_mean"]) <= q["box_baseline_mean_tol"])
+    if scaled:
+        for b, want in q["budgets"].items():
+            n = sum(r["budget"] == b for r in rows)
+            add(f"budget_{b}", "all", n, want, "equal", n == want)
+        return out
     small = sum(r["budget"] != "tiny" for r in rows)
     add("small_budgets", "all", small, sum(r["budget"] != "tiny" for r in ref), f"<= {q['small_budgets_max']}",
         small <= q["small_budgets_max"])
