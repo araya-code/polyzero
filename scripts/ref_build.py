@@ -1,7 +1,7 @@
 """D43 amendment 2 (R): assemble the CPU-16 clocks-lifted reference and re-evaluate the D42(6) bar on it.
 
   python scripts/ref_build.py --m1v2 out/d43/cpu_lifted --examples out/d43/cpu_lifted_ex --commit <sha> --builder PATH
-                               --idle "NOTE" [--dest docs/m1_8/ref_cpu16]
+                               --idle "NOTE" [--note TEXT] [--cross docs/m1_8/d43_ref_partial] [--dest docs/m1_8/ref_cpu16]
 
 Requires 66 clean rows (the 45 s0 + the 7 s0-2) built at 16 threads with no GPU on `--commit`. Writes DEST/rows.jsonl
 (the builder rows + tier, reach, identified (45-prop gallery, D39(2)), part_ratio, floor), DEST/progs/NAME_sSEED.yaml
@@ -9,7 +9,10 @@ Requires 66 clean rows (the 45 s0 + the 7 s0-2) built at 16 threads with no GPU 
 note (amendment 2: timing evidence only if idle), env, clean polyzero/targets/examples), DEST/bar.txt (the D42(6) bar on
 the reference + the D40(1) cap evidence: per budget tier max stage-E / final() seconds and the proposal
 max(current, ceil5(2 x max)), max refine/final seconds per eval vs s_per_eval_cpu4 x clock_factor) and DEST/SHA256SUMS
-(every file above). Exit 1 if the reference is incomplete/unclean or the bar fails. Caps are proposals: advisor first.
+(every file above). Exit 1 if the reference is incomplete/unclean, built in more than one environment, the bar fails,
+or (D44 3(b1)) an overlapping row of --cross (an earlier reference on another OS, folders m1v2/ and examples/ with
+rows.jsonl + progs/) differs in program bytes (line endings normalised), evals, parts or IoU; the comparison goes into
+meta.json as cross_os. Caps are proposals: advisor first.
 """
 import argparse
 import hashlib
@@ -42,6 +45,31 @@ def load_rows(folder):
     return rows
 
 
+def cross_os(cross, rows, a):
+    """D44 3(b1): compare every row also present in an earlier reference (another OS): program bytes with line endings
+    normalised, evals, parts, IoU."""
+    n_cmp, mism = 0, []
+    for sub, mine in (("m1v2", a.m1v2), ("examples", a.examples)):
+        if not (cross / sub / "rows.jsonl").exists():
+            continue
+        for line in (cross / sub / "rows.jsonl").read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            o = json.loads(line)
+            k = (o["name"], o["seed"])
+            r = rows.get(k)
+            if r is None:
+                continue
+            n_cmp += 1
+            pa = (cross / sub / "progs" / f"{k[0]}_s{k[1]}.yaml").read_bytes().replace(b"\r\n", b"\n")
+            pb = (ROOT / mine / "progs" / f"{k[0]}_s{k[1]}.yaml").read_bytes().replace(b"\r\n", b"\n")
+            if pa != pb or (o["evals"], o["parts"], o["iou"]) != (r["evals"], r["parts"], r["iou"]):
+                mism.append({"name": k[0], "seed": k[1], "same_prog": pa == pb, "evals": [o["evals"], r["evals"]],
+                             "parts": [o["parts"], r["parts"]], "iou": [o["iou"], r["iou"]]})
+    return {"against": str(cross.relative_to(ROOT)) if cross.is_relative_to(ROOT) else str(cross), "n_cmp": n_cmp,
+            "n_identical": n_cmp - len(mism), "mismatches": mism}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--m1v2", required=True)
@@ -50,6 +78,8 @@ def main():
     ap.add_argument("--builder", required=True, help="the build script that produced the rows (hashed into meta.json)")
     ap.add_argument("--idle", required=True, help="Arjun's idle note for the run (amendment 2), e.g. 'yes: 13 Dec night' or 'no'")
     ap.add_argument("--dest", default="docs/m1_8/ref_cpu16")
+    ap.add_argument("--note", default="D44 (R): native Linux CPU-16, GPU hidden, clocks lifted")
+    ap.add_argument("--cross", help="D44 3(b1): an earlier reference (m1v2/, examples/) to compare overlapping rows with")
     a = ap.parse_args()
     cfg = load_config()
     T = cfg["m1"]["threshold"]
@@ -71,6 +101,9 @@ def main():
         if (r.get("threads") != 16 or r.get("cuda") is not False or "threads 16 cuda False" not in r.get("env", "")
                 or f"commit {commit[:10]}" not in r.get("env", "")):
             problems.append(f"{n} s{s}: not CPU-16 on {commit[:10]} ({r.get('threads')}, cuda {r.get('cuda')}, {r.get('env')})")
+    envs = sorted({r.get("env") for r in {**m, **e}.values()})
+    if len(envs) != 1:
+        problems.append(f"rows built in {len(envs)} environments (D44: one): {envs}")
     dest = ROOT / a.dest
     (dest / "progs").mkdir(parents=True, exist_ok=True)
     gal = gallery(cfg, folder)
@@ -96,7 +129,12 @@ def main():
     meta = {"commit": commit, "polyzero_tree": git("rev-parse", f"{commit}:polyzero"),
             "builder": Path(a.builder).name, "builder_sha256": hashlib.sha256(builder).hexdigest(), "idle": a.idle,
             "clean_polyzero_targets_examples": not dirty, "env": sorted({r.get("env") for r in out_rows}),
-            "rows": len(out_rows), "note": "D43 amendment 2 (R): Windows CPU-16, GPU hidden, clocks lifted"}
+            "rows": len(out_rows), "note": a.note}
+    if a.cross:
+        meta["cross_os"] = cross_os(ROOT / a.cross, {**m, **e}, a)
+        if meta["cross_os"]["mismatches"] or not meta["cross_os"]["n_cmp"]:
+            problems.append(f"3(b1) cross-OS: {meta['cross_os']['n_identical']}/{meta['cross_os']['n_cmp']} identical, "
+                            f"mismatches {meta['cross_os']['mismatches'][:5]}")
     (dest / "meta.json").write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8")
 
     # the D42(6) bar on the reference (amendment 2)
