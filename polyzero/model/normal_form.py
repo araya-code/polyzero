@@ -60,7 +60,7 @@ def rewrite(part, relaxed=False):
         rest[0] = Op("xform", dict(rest[0].params, scale=[1.0, 1.0, 1.0]))
     if any(op.kind == "xform" and op.params.get("scale", [1, 1, 1]) != [1, 1, 1] for op in rest):
         return None
-    cut = next((i for i, op in enumerate(rest) if op.kind == "mirror" or op.kind == "array"), len(rest))
+    cut = next((i for i, op in enumerate(rest) if op.kind == "mirror" or op.kind == "array"), 0)  # no pre without one
     pre, pose = np.eye(4), np.eye(4)
     for i, op in enumerate(rest):
         if op.kind == "xform":
@@ -96,30 +96,30 @@ def program_with(program, name, ops):
     return Program(program.object, program.polyir_version, program.palette, program.budget, parts)
 
 
+def normal_ops(program, part, cfg, ref=None):
+    """(status, ops): the ONE spelling of a part (strict if it builds the same, else relaxed), as `check` rates it;
+    ops is None when the part has none ('scale' or 'differs')."""
+    ref = build(program, cfg) if ref is None else ref
+    for relaxed in (False, True):
+        ops = rewrite(part, relaxed)
+        if ops is None:
+            return "scale", None
+        if [(o.kind, o.params) for o in ops] == [(o.kind, o.params) for o in part.ops]:
+            return ("relaxed" if relaxed else "already"), ops
+        try:
+            same = _same(ref, build(program_with(program, part.name, ops), cfg))
+        except Exception:  # noqa: BLE001  (a rewrite that no longer validates or builds is a failed rewrite)
+            same = False
+        if same:
+            return ("relaxed" if relaxed else "strict"), ops
+    return "differs", None
+
+
 def check(program, cfg):
     """Per part: 'already' (already in normal form), 'strict', 'relaxed' (only the relaxed form builds the same),
     or the reason it has none ('scale', 'differs'). Each part is rewritten alone, the others kept."""
     ref = build(program, cfg)
-    out = {}
-    for part in program.parts:
-        status = None
-        for relaxed in (False, True):
-            ops = rewrite(part, relaxed)
-            if ops is None:
-                status = "scale"
-                break
-            if [(o.kind, o.params) for o in ops] == [(o.kind, o.params) for o in part.ops]:
-                status = "already" if not relaxed else "relaxed"
-                break
-            try:
-                same = _same(ref, build(program_with(program, part.name, ops), cfg))
-            except Exception:  # noqa: BLE001  (a rewrite that no longer validates or builds is a failed rewrite)
-                same = False
-            if same:
-                status = "relaxed" if relaxed else "strict"
-                break
-        out[part.name] = status or "differs"
-    return out
+    return {part.name: normal_ops(program, part, cfg, ref)[0] for part in program.parts}
 
 
 def _content_hash(part):

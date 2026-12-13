@@ -1,0 +1,246 @@
+"""actions_v1 codec DRAFT (M2 plan step 5; STOP C decides the numbers in default.yaml model.actions_v1).
+
+A program in relaxed normal form (normal_form.py) becomes a flat list of tokens, parts in `part_order`:
+  PART(parent ptr, colour, role, part_mirror)  PRIM(type, segments.., size bins)  [PRE(translate, rotate)]
+  per detail op: OP(kind, categorical fields, number bins)   per array: ARRAY(..)   [MIRROR_OP(axis)]
+  POSE(world translate bins, world rotate classes)            ... END
+Every binned number carries its residual, so `decode(encode(p))` rebuilds p (to IR precision); `decode(...,
+residuals=False)` drops them, which is what a policy without a residual head would emit (the quantisation error).
+D = the program's built AABB diagonal (the "target scale" condition). Roles: "other" until the generators exist.
+"""
+import math
+
+import numpy as np
+
+from ..ir.schema import Op, Part, Program
+from ..ir.validator import analyse
+from ..kernel import build
+from ..kernel.ops import rotation
+from .normal_form import euler, normal_ops, part_order
+
+DEFAULTS = {
+    "size_bins": 64, "size_range": [0.005, 1.0],        # log bins x D (prim size, linear-array offset magnitude)
+    "translate_bins": 64, "translate_range": [-1.0, 1.0],  # linear bins x D, world (POSE) and local (PRE)
+    "rotate_step_deg": 7.5,                              # 48 classes per axis
+    "length_bins": 32, "length_range": [0.0005, 0.5],   # log bins x D: inset/bevel width, extrude distance, inset
+    "unit_bins": 32,                                     # (0, 1]: loopcut position, taper factor / taper max
+}
+
+
+def _rigid(t, r):
+    m = np.eye(4)
+    m[:3, :3] = rotation(r)
+    m[:3, 3] = t
+    return m
+
+
+class Q:
+    """The quantisers: value -> (bin, residual) and back."""
+
+    def __init__(self, d, c=None):
+        self.d, self.c = d, {**DEFAULTS, **(c or {})}
+
+    def log(self, v, bins, rng):
+        lo, hi = math.log(rng[0] * self.d), math.log(rng[1] * self.d)
+        step = (hi - lo) / (bins - 1)
+        k = min(bins - 1, max(0, round((math.log(v) - lo) / step)))
+        return k, math.log(v) - (lo + k * step)
+
+    def unlog(self, k, res, bins, rng):
+        lo, hi = math.log(rng[0] * self.d), math.log(rng[1] * self.d)
+        return math.exp(lo + k * (hi - lo) / (bins - 1) + res)
+
+    def lin(self, v, bins, rng):
+        lo, hi = rng[0] * self.d, rng[1] * self.d
+        step = (hi - lo) / (bins - 1)
+        k = min(bins - 1, max(0, round((v - lo) / step)))
+        return k, v - (lo + k * step)
+
+    def unlin(self, k, res, bins, rng):
+        lo, hi = rng[0] * self.d, rng[1] * self.d
+        return lo + k * (hi - lo) / (bins - 1) + res
+
+    def rot(self, a):
+        s = self.c["rotate_step_deg"]
+        k = round(a / s) % round(360 / s)
+        res = (a - k * s + 180) % 360 - 180
+        return k, res
+
+    def unrot(self, k, res):
+        return k * self.c["rotate_step_deg"] + res
+
+    # vectors
+    def vlog(self, v, key):
+        return [self.log(x, self.c[f"{key}_bins"], self.c[f"{key}_range"]) for x in v]
+
+    def vunlog(self, kr, key, residuals):
+        return [self.unlog(k, r if residuals else 0.0, self.c[f"{key}_bins"], self.c[f"{key}_range"]) for k, r in kr]
+
+    def vlin(self, v):
+        return [self.lin(x, self.c["translate_bins"], self.c["translate_range"]) for x in v]
+
+    def vunlin(self, kr, residuals):
+        return [self.unlin(k, r if residuals else 0.0, self.c["translate_bins"], self.c["translate_range"])
+                for k, r in kr]
+
+    def signed_len(self, v):
+        k, r = self.log(abs(v), self.c["length_bins"], self.c["length_range"])
+        return {"sign": 1 if v >= 0 else -1, "bin": (k, r)}
+
+    def unsigned_len(self, t, residuals):
+        k, r = t["bin"]
+        return t["sign"] * self.unlog(k, r if residuals else 0.0, self.c["length_bins"], self.c["length_range"])
+
+    def unit(self, v, top=1.0):
+        n = self.c["unit_bins"]
+        k = min(n - 1, max(0, round(v / top * n - 0.5)))
+        return k, v - (k + 0.5) * top / n
+
+    def ununit(self, kr, residuals, top=1.0):
+        k, r = kr
+        return (k + 0.5) * top / self.c["unit_bins"] + (r if residuals else 0.0)
+
+
+def scale_of(program, cfg):
+    v = np.concatenate([p.mesh.verts for p in build(program, cfg)])
+    return float(np.linalg.norm(v.max(0) - v.min(0)))
+
+
+def encode(program, cfg, c=None):
+    """Tokens of a program, or raise ValueError when a part has no relaxed normal form."""
+    errors, program = analyse(program, cfg)
+    if errors:
+        raise ValueError("; ".join(errors))
+    ref = build(program, cfg)
+    v = np.concatenate([p.mesh.verts for p in ref])
+    q = Q(float(np.linalg.norm(v.max(0) - v.min(0))), c)
+    taper_max = cfg["limits"]["taper_factor_max"]
+    by_name = {p.name: p for p in program.parts}
+    order = part_order(program, cfg)
+    index = {n: i for i, n in enumerate(order)}
+    frames = {}
+    tokens = [{"t": "BEGIN", "D": q.d, "palette": list(program.palette), "budget": program.budget}]
+    for name in order:
+        part = by_name[name]
+        status, ops = normal_ops(program, part, cfg, ref)
+        if ops is None:
+            raise ValueError(f"{name}: no normal form ({status})")
+        tokens.append({"t": "PART", "parent": index[part.parent] if part.parent else None, "colour": part.color,
+                       "role": "other", "mirror": part.mirror})
+        prim = ops[0].params
+        tokens.append({"t": "PRIM", "type": prim["type"],
+                       **{k: v for k, v in prim.items() if k not in ("type", "size")},
+                       "size": q.vlog(prim["size"], "size")})
+        rest = ops[1:]
+        pre = np.eye(4)
+        if rest and rest[0].kind == "xform" and any(o.kind in ("array", "mirror") for o in rest[1:]):
+            p = rest[0].params
+            pre = _rigid(p["translate"], p["rotate"])
+            tokens.append({"t": "PRE", "translate": q.vlin(p["translate"]), "rotate": [q.rot(a) for a in p["rotate"]]})
+            rest = rest[1:]
+        pose = np.eye(4)
+        if rest and rest[-1].kind == "xform":
+            p = rest[-1].params
+            pose = _rigid(p["translate"], p["rotate"])
+            rest = rest[:-1]
+        for op in rest:
+            p = op.params
+            if op.kind == "taper":
+                tokens.append({"t": "OP", "kind": "taper", "axis": p["axis"], "factor": q.unit(p["factor"], taper_max)})
+            elif op.kind == "loopcut":
+                tokens.append({"t": "OP", "kind": "loopcut", "axis": p["axis"], "position": q.unit(p["position"])})
+            elif op.kind == "inset":
+                tokens.append({"t": "OP", "kind": "inset", "faces": p["faces"], "width": q.signed_len(p["width"])})
+            elif op.kind == "extrude":
+                tokens.append({"t": "OP", "kind": "extrude", "faces": p["faces"], "mode": p["mode"],
+                               "distance": q.signed_len(p["distance"]),
+                               "inset": q.signed_len(p["inset"]) if p["inset"] > 0 else None})
+            elif op.kind == "bevel":
+                tokens.append({"t": "OP", "kind": "bevel", "edges": p["edges"], "segments": p["segments"],
+                               "width": q.signed_len(p["width"])})
+            elif op.kind == "array":
+                if p["mode"] == "radial":
+                    tokens.append({"t": "ARRAY", "mode": "radial", "count": p["count"], "axis": p["axis"],
+                                   "angle": p["angle"]})
+                else:
+                    tokens.append({"t": "ARRAY", "mode": "linear", "count": p["count"], "offset": q.vlin(p["offset"])})
+            elif op.kind == "mirror":
+                tokens.append({"t": "MIRROR_OP", "axis": p["axis"]})
+            else:
+                raise ValueError(f"{name}: unexpected {op.kind} in normal form")
+        outer = frames[part.parent] if part.parent else np.eye(4)
+        world = outer @ pose
+        frames[name] = world @ pre
+        tokens.append({"t": "POSE", "translate": q.vlin(world[:3, 3]),
+                       "rotate": [q.rot(a) for a in euler(world[:3, :3])]})
+    tokens.append({"t": "END"})
+    return tokens
+
+
+def _xop(t, r):
+    t = [round(float(v), 4) + 0.0 for v in t]
+    r = [round(float(v), 4) + 0.0 for v in r]
+    return Op("xform", {"translate": t, "rotate": r, "scale": [1.0, 1.0, 1.0]}) if any(t) or any(r) else None
+
+
+def decode(tokens, cfg, residuals=True, c=None):
+    head = tokens[0]
+    q = Q(head["D"], c)
+    taper_max = cfg["limits"]["taper_factor_max"]
+    parts, frames, names = [], [], []
+    i = 1
+    while tokens[i]["t"] != "END":
+        pt = tokens[i]
+        prim = tokens[i + 1]
+        i += 2
+        p = {k: v for k, v in prim.items() if k not in ("t", "size")}
+        p["size"] = [round(v, 4) for v in q.vunlog(prim["size"], "size", residuals)]
+        ops = [Op("prim", p)]
+        pre = np.eye(4)
+        if tokens[i]["t"] == "PRE":
+            t = q.vunlin(tokens[i]["translate"], residuals)
+            r = [q.unrot(k, res if residuals else 0.0) for k, res in tokens[i]["rotate"]]
+            if (x := _xop(t, r)) is not None:
+                ops.append(x)
+                pre = _rigid(x.params["translate"], x.params["rotate"])
+            i += 1
+        while tokens[i]["t"] in ("OP", "ARRAY", "MIRROR_OP"):
+            t = tokens[i]
+            if t["t"] == "MIRROR_OP":
+                ops.append(Op("mirror", {"axis": t["axis"]}))
+            elif t["t"] == "ARRAY":
+                if t["mode"] == "radial":
+                    ops.append(Op("array", {k: t[k] for k in ("mode", "count", "axis", "angle")}))
+                else:
+                    off = [round(v, 4) for v in q.vunlin(t["offset"], residuals)]
+                    ops.append(Op("array", {"mode": "linear", "count": t["count"], "offset": off}))
+            elif t["kind"] == "taper":
+                ops.append(Op("taper", {"axis": t["axis"], "factor": round(q.ununit(t["factor"], residuals, taper_max), 4)}))
+            elif t["kind"] == "loopcut":
+                ops.append(Op("loopcut", {"axis": t["axis"], "position": round(q.ununit(t["position"], residuals), 4)}))
+            elif t["kind"] == "inset":
+                ops.append(Op("inset", {"faces": t["faces"], "width": round(q.unsigned_len(t["width"], residuals), 4)}))
+            elif t["kind"] == "extrude":
+                ops.append(Op("extrude", {"faces": t["faces"], "mode": t["mode"],
+                                          "distance": round(q.unsigned_len(t["distance"], residuals), 4),
+                                          "inset": round(q.unsigned_len(t["inset"], residuals), 4) if t["inset"] else 0.0}))
+            elif t["kind"] == "bevel":
+                ops.append(Op("bevel", {"edges": t["edges"], "segments": t["segments"],
+                                        "width": round(q.unsigned_len(t["width"], residuals), 4)}))
+            i += 1
+        pose_t = tokens[i]
+        assert pose_t["t"] == "POSE"
+        i += 1
+        world = _rigid(q.vunlin(pose_t["translate"], residuals),
+                       [q.unrot(k, res if residuals else 0.0) for k, res in pose_t["rotate"]])
+        outer = frames[pt["parent"]] if pt["parent"] is not None else np.eye(4)
+        local = np.linalg.inv(outer) @ world
+        if (x := _xop(local[:3, 3], euler(local[:3, :3]))) is not None:
+            ops.append(x)
+            local = _rigid(x.params["translate"], x.params["rotate"])
+        frames.append(outer @ local @ pre)
+        name = f"p{len(names)}"
+        names.append(name)
+        parts.append(Part(name, ops, names[pt["parent"]] if pt["parent"] is not None else None, pt["colour"], 0,
+                          pt["mirror"]))
+    return Program("decoded", 1, head["palette"], head["budget"], parts)
