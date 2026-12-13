@@ -8,8 +8,8 @@ clocks-lifted build; reported).
 Conditions: D42(3) guard on the 45 gate s0 vs M1.7 docs/m1_gate/gpu_s0.json (no prop drops > .03, mean >= .891,
 t1+2 reach >= 26); no CLOCK; every gate + export; t1+2 wall <= 450 s; D42(5) no kept start with start-refine
 passed=False; the 7 s0-2 all PASS, no BELOW-FLOOR, no CLOCK; 3(a) gate rows = reference on every clock-free row
-(byte-identical program, same evals, parts, IoU); 3(c) rebuild3 = gate rows = reference; 3(b1) cross-OS exact (D44):
-the reference meta.cross_os compared n_cmp > 0 rows with the Windows CPU-16 partial reference and all are identical;
+(byte-identical program, same evals, parts, IoU); 3(c) rebuild3 = gate rows = reference; 3(b1) cross-OS portability
+(D44(8)): pregate_common.xo_problems() on the reference meta.cross_os (vs the Windows CPU-16 partial) is empty;
 3(b2) CPU-4 s0 on the 7: no CLOCK, same PASS, IoU +-.005; rule 7 slow-6 CPU-4: no CLOCK, same reach/ID, IoU +-.005;
 a clock-free CPU-4 mismatch goes to (T): the reference program (gate-host CPU-16, clocks lifted) must be
 byte-identical to the gate program with the same evals (thread-count variance, recorded) else FAIL. Provenance: every
@@ -28,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pregate_common import rebuild3_names, same_prog  # noqa: E402
+from pregate_common import XO_IOU, XO_MEAN, rebuild3_names, same_prog, xo_problems  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("out", nargs="?", default="out/m18_pregate")
@@ -244,12 +244,17 @@ mism = {k: (r["iou"], ref.get(k, {}).get("iou"), r["evals"], ref.get(k, {}).get(
     and abs(ref.get(k, {}).get("iou", -1) - r["iou"]) <= 0.0005 + EPS)}
 check(not mism, f"3(a) gate = reference on the 7 s0-2 (byte-identical program, evals, parts): {mism}")
 
-# ---------------------------------------------------------------- 3(b1) cross-OS exact at 16 threads (D44)
+# ---------------------------------------------------------------- 3(b1) cross-OS portability (D44(8))
 xo = meta.get("cross_os") or {}
-print("== 3(b1) cross-OS: reference vs the Windows CPU-16 partial reference ==")
-check(xo.get("n_cmp", 0) > 0 and xo.get("n_identical") == xo.get("n_cmp") and not xo.get("mismatches"),
-      f"{xo.get('n_identical')}/{xo.get('n_cmp')} overlapping rows identical (program, evals, parts, IoU) vs "
-      f"{xo.get('against')}; mismatches {xo.get('mismatches')}")
+print(f"== 3(b1) cross-OS portability vs {xo.get('against')} (D44(8): |d| <= {XO_IOU}, |mean| <= {XO_MEAN}) ==")
+print(f"        {xo.get('n_identical')}/{xo.get('n_cmp')} identical (n_cross {xo.get('n_cross')}), mean dIoU {xo.get('mean_d')}, "
+      f"max |d| {xo.get('max_abs_d')}")
+for x in xo.get("mismatches", []):
+    print(f"        {x.get('set')} {x.get('name')} s{x.get('seed')}: d {x.get('d')} same_prog {x.get('same_prog')} "
+          f"first {x.get('first_stage')} reach {x.get('reach_w')}->{x.get('reach_l')} id {x.get('id_w')}->{x.get('id_l')} "
+          f"below_floor {x.get('below_floor_w')}->{x.get('below_floor_l')}")
+xp = xo_problems(xo)  # recomputed from the per-row fields, never meta's "ok"
+check(not xp, f"3(b1) D44(8) rule holds: {xp}")
 
 
 def t_diag(key, gate_prog, label, gate_evals=None):

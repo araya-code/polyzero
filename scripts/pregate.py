@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))  # the checkout this script lives in, not the venv's editable install (D43 checkpoint A)
 import polyzero  # noqa: E402
 
-from pregate_common import rebuild3_names  # noqa: E402
+from pregate_common import TRIGGER_S, first_three, over_trigger, rebuild3_names  # noqa: E402
 
 STEPS = ["gate45", "examples_gate", "rebuild3", "examples_cpu4", "cpu4_slow6", "check"]
 GATE_STEPS = {"gate45", "examples_gate", "rebuild3"}
@@ -101,6 +101,7 @@ def main():
     ap.add_argument("--device", choices=["cpu", "gpu"], default="cpu", help="cpu = the gate device (D43 amendment 1)")
     ap.add_argument("--threads", type=int, default=GATE_THREADS, help="gate-step threads (cpu: must be GATE_THREADS)")
     ap.add_argument("--tag", default="m1.8-gate", help="the frozen tag HEAD must carry (D39(4), D43)")
+    ap.add_argument("--ref", default="docs/m1_8/ref_cpu16", help="the reference (gate45 order, D44(8))")
     ap.add_argument("--idle", help="D43(4) load note agreed with Arjun, e.g. 'yes' or 'no: Unity open'")
     a = ap.parse_args()
     if Path(polyzero.__file__).resolve().parents[1] != ROOT:
@@ -137,9 +138,17 @@ def main():
             raise SystemExit(f"refusing: Blender not found at {b} (set POLYZERO_BLENDER)")
     for step in a.steps:
         print(f"== {step}", flush=True)
-        if step == "gate45":
-            run([py, "-m", "polyzero.bench.m1_gate", "--set", "m1v2", "--out", f"{a.out}/gate_s0", "--export", "--resume",
-                 "--threads", str(a.threads)], out / "gate_s0.log", head, gate_env, append=True)
+        if step == "gate45":  # D44(8) Ruling 3: the 3 slowest t1+2 props first, stop at once over the 450 s trigger
+            ref_rows = [json.loads(l) for l in (ROOT / a.ref / "rows.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+            first = first_three(ref_rows)
+            base = [py, "-m", "polyzero.bench.m1_gate", "--set", "m1v2", "--out", f"{a.out}/gate_s0", "--export", "--resume",
+                    "--threads", str(a.threads)]
+            run(base + ["--names", *first], out / "gate_s0.log", head, gate_env, append=True)
+            over = over_trigger(gate_rows(out), first)
+            if over:
+                raise SystemExit(f"D42(7) trigger: {over} > {TRIGGER_S} s. Stop (one attempt, the row stands). "
+                                 "Arjun's fallback (D44(8)): behaviour-identical speed fix + full 66-row rebuild, byte for byte")
+            run(base, out / "gate_s0.log", head, gate_env, append=True)
         elif step == "examples_gate" and not done(out / "examples_gate_s012.log"):
             run([py, "-m", "polyzero.bench.build_examples", "--seeds", "0", "1", "2", "--threads", str(a.threads),
                  "--save", f"{a.out}/examples_gate"], out / "examples_gate_s012.log", head, gate_env)

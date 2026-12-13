@@ -12,5 +12,5 @@ Reference compared: Windows CPU-16 partial reference `docs/m1_8/d43_ref_partial/
 | diag_dish_cpu4 | 3.14.4 | 2.14.1+rocm7.2 | 2.5.5 | 4 | | .8882/3764 | |
 
 Dish: identical evals in start/refine/prune/additions (1/1800/25/402); the split is in the final phase, stage E (enumerate_fields 651 evals on Windows vs 471 on Linux), then final 1703 vs 1523 evals.
-Conclusion: deterministic on each OS, invariant on Linux to Python, torch, numpy and thread count -> the difference is the OS maths runtime (glibc libm vs MSVC UCRT), not torch (advisor outcome-B steps 1-3 done; step 4: per-stage evals above; no tag; advisor + Arjun).
+Conclusion: deterministic on each OS, invariant on Linux to Python, torch, numpy and thread count -> the difference is Windows vs Linux platform maths (MSVC/UCRT vs GCC/glibc builds of the stack; not traced to one function), not torch (advisor outcome-B steps 1-3 done; step 4: per-stage evals above; no tag; advisor + Arjun).
 Wall times here are not idle timings (diagnostics ran 2 at a time).

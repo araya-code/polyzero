@@ -31,6 +31,9 @@ from polyzero.config import load_config  # noqa: E402
 from polyzero.kernel import build  # noqa: E402
 from polyzero.render import triangle_soup  # noqa: E402
 
+sys.path.insert(0, str(ROOT / "scripts"))
+from pregate_common import xo_problems  # noqa: E402
+
 
 def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
@@ -45,10 +48,14 @@ def load_rows(folder):
     return rows
 
 
-def cross_os(cross, rows, a):
-    """D44 3(b1): compare every row also present in an earlier reference (another OS): program bytes with line endings
-    normalised, evals, parts, IoU."""
-    n_cmp, mism = 0, []
+def cross_os(cross, rows, a, T, identify_fn=None, floors=None):
+    """D44(8) 3(b1): compare every row of an earlier reference (another OS) with this one. Identical = same program bytes
+    (line endings normalised), evals, parts and IoU. Every mismatch records dIoU, reach (IoU >= T, no failures) on both,
+    identified on both programs (m1v2, via identify_fn(name, program_path)), below_floor on both (examples) and the
+    first stage whose evals differ. ok = pregate_common.xo_problems() is empty."""
+    floors = floors or {}
+    n_cross = n_cmp = 0
+    ds, mism = [], []
     for sub, mine in (("m1v2", a.m1v2), ("examples", a.examples)):
         if not (cross / sub / "rows.jsonl").exists():
             continue
@@ -56,18 +63,34 @@ def cross_os(cross, rows, a):
             if not line.strip():
                 continue
             o = json.loads(line)
+            n_cross += 1
             k = (o["name"], o["seed"])
             r = rows.get(k)
             if r is None:
                 continue
             n_cmp += 1
-            pa = (cross / sub / "progs" / f"{k[0]}_s{k[1]}.yaml").read_bytes().replace(b"\r\n", b"\n")
-            pb = (ROOT / mine / "progs" / f"{k[0]}_s{k[1]}.yaml").read_bytes().replace(b"\r\n", b"\n")
-            if pa != pb or (o["evals"], o["parts"], o["iou"]) != (r["evals"], r["parts"], r["iou"]):
-                mism.append({"name": k[0], "seed": k[1], "same_prog": pa == pb, "evals": [o["evals"], r["evals"]],
-                             "parts": [o["parts"], r["parts"]], "iou": [o["iou"], r["iou"]]})
-    return {"against": str(cross.relative_to(ROOT)) if cross.is_relative_to(ROOT) else str(cross), "n_cmp": n_cmp,
-            "n_identical": n_cmp - len(mism), "mismatches": mism}
+            fw, fl = cross / sub / "progs" / f"{k[0]}_s{k[1]}.yaml", ROOT / mine / "progs" / f"{k[0]}_s{k[1]}.yaml"
+            pa, pb = fw.read_bytes().replace(b"\r\n", b"\n"), fl.read_bytes().replace(b"\r\n", b"\n")
+            d = round(r["iou"] - o["iou"], 4)
+            ds.append(d)
+            if pa == pb and (o["evals"], o["parts"], o["iou"]) == (r["evals"], r["parts"], r["iou"]):
+                continue
+            first = next((x.get("stage") for x, y in zip(o.get("stages", []), r.get("stages", []))
+                          if x.get("evals") != y.get("evals")), None)
+            m = {"set": sub, "name": k[0], "seed": k[1], "same_prog": pa == pb, "evals": [o["evals"], r["evals"]],
+                 "parts": [o["parts"], r["parts"]], "iou": [o["iou"], r["iou"]], "d": d, "first_stage": first,
+                 "reach_w": o["iou"] >= T and not o.get("failures"), "reach_l": r["iou"] >= T and not r.get("failures")}
+            if sub == "m1v2" and identify_fn:
+                m["id_w"], m["id_l"] = bool(identify_fn(k[0], fw)), bool(identify_fn(k[0], fl))
+            if sub == "examples":
+                m["below_floor_w"], m["below_floor_l"] = o["iou"] < floors.get(k[0], 0), r["iou"] < floors.get(k[0], 0)
+            mism.append(m)
+    xo = {"against": str(cross.relative_to(ROOT)) if cross.is_relative_to(ROOT) else str(cross), "rule": "D44(8)",
+          "n_cross": n_cross, "n_cmp": n_cmp, "n_identical": n_cmp - len(mism),
+          "mean_d": round(sum(ds) / len(ds), 5) if ds else None, "max_abs_d": max((abs(x) for x in ds), default=None),
+          "mismatches": mism}
+    xo["ok"] = not xo_problems(xo)
+    return xo
 
 
 def main():
@@ -131,10 +154,17 @@ def main():
             "clean_polyzero_targets_examples": not dirty, "env": sorted({r.get("env") for r in out_rows}),
             "rows": len(out_rows), "note": a.note}
     if a.cross:
-        meta["cross_os"] = cross_os(ROOT / a.cross, {**m, **e}, a)
-        if meta["cross_os"]["mismatches"] or not meta["cross_os"]["n_cmp"]:
-            problems.append(f"3(b1) cross-OS: {meta['cross_os']['n_identical']}/{meta['cross_os']['n_cmp']} identical, "
-                            f"mismatches {meta['cross_os']['mismatches'][:5]}")
+        def ident(name, path):
+            return identify(triangle_soup(build(ir.load(path), cfg)), gal, name, cfg)[0]
+        xo = meta["cross_os"] = cross_os(ROOT / a.cross, {**m, **e}, a, T, ident, floors)
+        print(f"3(b1) cross-OS (D44(8)): {xo['n_identical']}/{xo['n_cmp']} identical (n_cross {xo['n_cross']}), "
+              f"mean dIoU {xo['mean_d']}, max |d| {xo['max_abs_d']}")
+        for x in xo["mismatches"]:
+            print(f"  {x['set']} {x['name']} s{x['seed']}: iou {x['iou']} d {x['d']:+.4f} evals {x['evals']} parts {x['parts']} "
+                  f"same_prog {x['same_prog']} first {x['first_stage']} reach {x['reach_w']}->{x['reach_l']} "
+                  f"id {x.get('id_w')}->{x.get('id_l')} below_floor {x.get('below_floor_w')}->{x.get('below_floor_l')}")
+        for pr in xo_problems(xo):
+            problems.append(f"3(b1) cross-OS D44(8): {pr}")
     (dest / "meta.json").write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8")
 
     # the D42(6) bar on the reference (amendment 2)

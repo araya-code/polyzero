@@ -1,0 +1,23 @@
+D42(6) bar on the CPU-16 reference (D43 amendment 2)
+  ok    the 7 keep their floors on s0-2: 21/21 (need 21/21) []
+  ok    t1+2 reach 30/32 (>= 30, pre-prune)
+  ok    t1+2 identified 32/32 (32/32)
+  ok    no prop drops > .03 vs M1.7: {}
+  ok    mean IoU 0.9268 (>= .891)
+        mean part ratio 1.557 (report; CPU-4 dev 1.548, pre-prune 1.658)
+        failures: []
+
+D40(1) cap evidence (idle: yes: Arjun 13 Dec 08:17 'Yes, PC is free' (and 12:10 'Yes, keep running'); load in docs/m1_8/ref_cpu16_run/uptime.log; timing evidence only if idle)
+        refine.enum.max_seconds.tiny: max 23.57 s (12_satellite_dish s0), current 30, proposed 50  RAISE
+        refine.enum.max_seconds.small: max 5.97 s (well s2), current 60, proposed 60
+        refine.enum.max_seconds.medium: max 7.94 s (watchtower s0), current 90, proposed 90
+        refine.enum.max_seconds.large: no calls (current 90)
+        refine.enum.max_seconds.huge: no calls (current 90)
+        refine.final_max_seconds.tiny: max 19.64 s (43_burger s0), current 15, proposed 40  RAISE
+        refine.final_max_seconds.small: max 4.73 s (40_robot s0), current 30, proposed 30
+        refine.final_max_seconds.medium: max 8.88 s (watchtower s1), current 30, proposed 30
+        refine.final_max_seconds.large: no calls (current 30)
+        refine.final_max_seconds.huge: no calls (current 30)
+        refine/final stage s/eval max [(0.159, '43_burger', 0, 'refine'), (0.096, 'barrel', 0, 'refine'), (0.096, '12_satellite_dish', 0, 'refine'), (0.094, 'barrel', 2, 'refine'), (0.094, 'barrel', 1, 'refine')] vs s_per_eval_cpu4 x clock_factor = 0.34 (final includes stage E and final(); report)
+
+REFERENCE OK

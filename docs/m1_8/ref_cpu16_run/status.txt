@@ -1,0 +1,5 @@
+diagnostics done 2026-12-13T11:57:23+05:30; reference start
+2026-12-13T11:58:20+05:30 checkout detached at 00ff733 so the examples rows carry the same commit as the m1v2 rows; after ALLDONE: git switch wip/m1.8 (6bb7613 = docs only)
+2026-12-13T12:09:25+05:30 TODO after ALLDONE + git switch wip/m1.8: commit .claude/settings.json + .claude/hooks/no_pgrep_wait.py (PreToolUse guard vs pgrep -f wait loops) and add to HANDOFF
+ALLDONE rc=0 2026-12-13T15:28:13+05:30
+2026-12-13T15:52:54+05:30 Arjun: Ruling 1 'Accept'; burger fallback 'Speed fix, same results' (AskUserQuestion)

@@ -1,0 +1,313 @@
+{
+ "commit": "00ff733505806577c75a30f31121db8284e48630",
+ "polyzero_tree": "1623945c3888482b26ecbc0de090274d7e17bfba",
+ "builder": "lifted_build.py",
+ "builder_sha256": "2ce60170646778996f9c1731a0703ef1bbe07077ebd1c24d32f1873858d528c8",
+ "idle": "yes: Arjun 13 Dec 08:17 'Yes, PC is free' (and 12:10 'Yes, keep running'); load in docs/m1_8/ref_cpu16_run/uptime.log",
+ "clean_polyzero_targets_examples": true,
+ "env": [
+  "# python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  commit 00ff733505"
+ ],
+ "rows": 66,
+ "note": "D44 (R): native Linux CPU-16, GPU hidden, clocks lifted",
+ "cross_os": {
+  "against": "docs/m1_8/d43_ref_partial",
+  "rule": "D44(8)",
+  "n_cross": 53,
+  "n_cmp": 53,
+  "n_identical": 41,
+  "mean_d": 0.00029,
+  "max_abs_d": 0.016,
+  "mismatches": [
+   {
+    "set": "m1v2",
+    "name": "04_spear_rack",
+    "seed": 0,
+    "same_prog": false,
+    "evals": [
+     3292,
+     3292
+    ],
+    "parts": [
+     5,
+     5
+    ],
+    "iou": [
+     0.6593,
+     0.6593
+    ],
+    "d": 0.0,
+    "first_stage": null,
+    "reach_w": false,
+    "reach_l": false,
+    "id_w": true,
+    "id_l": true
+   },
+   {
+    "set": "m1v2",
+    "name": "05_throne",
+    "seed": 0,
+    "same_prog": true,
+    "evals": [
+     2471,
+     2470
+    ],
+    "parts": [
+     6,
+     6
+    ],
+    "iou": [
+     0.9653,
+     0.9653
+    ],
+    "d": 0.0,
+    "first_stage": "refine",
+    "reach_w": true,
+    "reach_l": true,
+    "id_w": true,
+    "id_l": true
+   },
+   {
+    "set": "m1v2",
+    "name": "09_four_poster_bed",
+    "seed": 0,
+    "same_prog": false,
+    "evals": [
+     3723,
+     3507
+    ],
+    "parts": [
+     10,
+     9
+    ],
+    "iou": [
+     0.823,
+     0.839
+    ],
+    "d": 0.016,
+    "first_stage": "additions",
+    "reach_w": false,
+    "reach_l": false,
+    "id_w": true,
+    "id_l": true
+   },
+   {
+    "set": "m1v2",
+    "name": "12_satellite_dish",
+    "seed": 0,
+    "same_prog": false,
+    "evals": [
+     3944,
+     3764
+    ],
+    "parts": [
+     11,
+     11
+    ],
+    "iou": [
+     0.8894,
+     0.8882
+    ],
+    "d": -0.0012,
+    "first_stage": "final",
+    "reach_w": true,
+    "reach_l": true,
+    "id_w": true,
+    "id_l": true
+   },
+   {
+    "set": "m1v2",
+    "name": "15_quad_drone",
+    "seed": 0,
+    "same_prog": false,
+    "evals": [
+     3739,
+     3338
+    ],
+    "parts": [
+     9,
+     8
+    ],
+    "iou": [
+     0.855,
+     0.8538
+    ],
+    "d": -0.0012,
+    "first_stage": "additions",
+    "reach_w": true,
+    "reach_l": true,
+    "id_w": true,
+    "id_l": true
+   },
+   {
+    "set": "m1v2",
+    "name": "20_tank",
+    "seed": 0,
+    "same_prog": false,
+    "evals": [
+     3703,
+     3703
+    ],
+    "parts": [
+     10,
+     10
+    ],
+    "iou": [
+     0.9596,
+     0.9609
+    ],
+    "d": 0.0013,
+    "first_stage": "final",
+    "reach_w": true,
+    "reach_l": true,
+    "id_w": true,
+    "id_l": true
+   },
+   {
+    "set": "m1v2",
+    "name": "22_palm_tree",
+    "seed": 0,
+    "same_prog": false,
+    "evals": [
+     3396,
+     3396
+    ],
+    "parts": [
+     9,
+     9
+    ],
+    "iou": [
+     0.8082,
+     0.8082
+    ],
+    "d": 0.0,
+    "first_stage": null,
+    "reach_w": false,
+    "reach_l": false,
+    "id_w": true,
+    "id_l": true
+   },
+   {
+    "set": "m1v2",
+    "name": "27_arch_gate",
+    "seed": 0,
+    "same_prog": true,
+    "evals": [
+     2443,
+     2442
+    ],
+    "parts": [
+     4,
+     4
+    ],
+    "iou": [
+     0.9982,
+     0.9982
+    ],
+    "d": 0.0,
+    "first_stage": "refine",
+    "reach_w": true,
+    "reach_l": true,
+    "id_w": true,
+    "id_l": true
+   },
+   {
+    "set": "m1v2",
+    "name": "37_wheelbarrow",
+    "seed": 0,
+    "same_prog": false,
+    "evals": [
+     3333,
+     3387
+    ],
+    "parts": [
+     9,
+     9
+    ],
+    "iou": [
+     0.923,
+     0.9263
+    ],
+    "d": 0.0033,
+    "first_stage": "additions",
+    "reach_w": true,
+    "reach_l": true,
+    "id_w": true,
+    "id_l": true
+   },
+   {
+    "set": "m1v2",
+    "name": "38_grindstone",
+    "seed": 0,
+    "same_prog": false,
+    "evals": [
+     3296,
+     3387
+    ],
+    "parts": [
+     10,
+     8
+    ],
+    "iou": [
+     0.9026,
+     0.89
+    ],
+    "d": -0.0126,
+    "first_stage": "additions",
+    "reach_w": true,
+    "reach_l": true,
+    "id_w": true,
+    "id_l": true
+   },
+   {
+    "set": "m1v2",
+    "name": "44_tiered_cake",
+    "seed": 0,
+    "same_prog": false,
+    "evals": [
+     3409,
+     3300
+    ],
+    "parts": [
+     3,
+     5
+    ],
+    "iou": [
+     0.9582,
+     0.9613
+    ],
+    "d": 0.0031,
+    "first_stage": "additions",
+    "reach_w": true,
+    "reach_l": true,
+    "id_w": true,
+    "id_l": true
+   },
+   {
+    "set": "m1v2",
+    "name": "45_drumstick",
+    "seed": 0,
+    "same_prog": false,
+    "evals": [
+     3396,
+     3179
+    ],
+    "parts": [
+     4,
+     4
+    ],
+    "iou": [
+     0.9744,
+     0.9809
+    ],
+    "d": 0.0065,
+    "first_stage": "final",
+    "reach_w": true,
+    "reach_l": true,
+    "id_w": true,
+    "id_l": true
+   }
+  ],
+  "ok": true
+ }
+}
