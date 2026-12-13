@@ -77,3 +77,41 @@ def test_cross_os_and_bar_must_pass(tmp_path):
 
 def test_wall_guard_passes_when_fast(tmp_path):
     assert stage(tmp_path, lambda d: _rows(d, lambda r: dict(r, wall=min(r["wall"], 300.0))))["guard"]
+
+
+def probe_dir(d, tied, edit=None):
+    """(v) result for a hash-seed probe dir holding the m1.8-gate programs of `tied` (stage rows with those ties)."""
+    ref = d / "ref"
+    d.mkdir(parents=True, exist_ok=True)
+    stage(ref, ties={n: 3 for n in tied})
+    pr = d / "probe"
+    (pr / "progs").mkdir(parents=True, exist_ok=True)
+    rs = ref_compare.rows((ref / "rows.jsonl").read_text())
+    with (pr / "rows.jsonl").open("w") as f:
+        for n in tied:
+            r = dict(rs[(n, 0)], hashseed_probe="1", env=rs[(n, 0)]["env"] + "  hashseed 1")
+            f.write(json.dumps(r) + "\n")
+            (pr / "progs" / f"{n}_s0.yaml").write_text(ref_compare.show("m1.8-gate", f"docs/m1_8/ref_cpu16/progs/{n}_s0.yaml"))
+    if edit:
+        edit(pr)
+    return ref_compare.probe(ref, pr)[0]
+
+
+def test_probe_tie_rows_must_be_identical_under_another_hash_seed(tmp_path):
+    assert probe_dir(tmp_path / "a", ["20_tank", "05_throne"])
+    assert not probe_dir(tmp_path / "b", ["20_tank"], lambda p: (p / "progs" / "20_tank_s0.yaml").write_text("parts: []\n"))
+    assert not probe_dir(tmp_path / "c", ["20_tank"], lambda p: _rows(p, lambda r: dict(r, evals=r["evals"] + 1)))
+    assert not probe_dir(tmp_path / "d", ["20_tank"], lambda p: (p / "progs" / "20_tank_s0.yaml").unlink())
+    assert not probe_dir(tmp_path / "e", ["20_tank"], lambda p: _rows(p, lambda r: {k: v for k, v in r.items()
+                                                                                    if k != "hashseed_probe"}))
+    assert not probe_dir(tmp_path / "f", ["20_tank"], lambda p: _rows(p, lambda r: dict(r, hashseed_probe="00")))
+    assert not probe_dir(tmp_path / "g", ["20_tank"], lambda p: _rows(p, lambda r: dict(r, snap_ties=r["snap_ties"] + 1)))
+    assert not probe_dir(tmp_path / "h", ["20_tank"], lambda p: _rows(p, lambda r: dict(r, env=r["env"].replace(
+        "torch ", "torch 9"))))
+    assert not probe_dir(tmp_path / "i", ["20_tank"], lambda p: _rows(p, lambda r: dict(r, threads=4)))
+    assert not probe_dir(tmp_path / "j", ["20_tank"], lambda p: _rows(p, lambda r: dict(r, env=r["env"].replace(
+        "commit 00ff733505", "commit 70a2809410"))))  # C1b changed polyzero/ (the snap fix) since the old reference
+
+
+def test_probe_fails_without_tie_rows(tmp_path):
+    assert not probe_dir(tmp_path, [])
