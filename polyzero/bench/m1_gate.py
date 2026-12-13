@@ -4,7 +4,7 @@ nearest target, strict), every full gate + Blender export, wall time per prop.
 
   python -m polyzero.bench.m1_gate --out out/m1_gate/gpu_s0 --export
   python -m polyzero.bench.m1_gate --set examples --names crate sword --allow-dirty   (dry run)
-  python -m polyzero.bench.m1_gate --set h1 --out out/h1/<run>   (D40: held-out H1; identification
+  python -m polyzero.bench.m1_gate --set h1|h2 --out out/h1/<run>   (D40: held-out H1; identification
       gallery = the 45 + H1 union, H1-only reported as a second line; no smoke-seen props)
 
 Kill rule on tiers m1.gate_tiers (32 props): reach >= need(reach_fraction), identified >=
@@ -195,7 +195,7 @@ def _line(r, T):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", choices=["m1v2", "examples", "h1"], default="m1v2")
+    ap.add_argument("--set", choices=["m1v2", "examples", "h1", "h2"], default="m1v2")
     ap.add_argument("--names", nargs="+")
     ap.add_argument("--threads", type=int)
     ap.add_argument("--out", default="out/m1_gate/run")
@@ -216,17 +216,25 @@ def main(argv=None):
         lift_clocks(cfg)
     m = cfg["m1"]
     T = m["threshold"]
-    folder = ROOT / {"m1v2": "targets/m1v2", "h1": "targets/h1", "examples": "examples"}[args.set]
+    folder = ROOT / {"m1v2": "targets/m1v2", "h1": "targets/h1", "h2": "targets/h2", "examples": "examples"}[args.set]
     env = machine()
     if env["dirty"] and not (args.allow_dirty and args.set == "examples"):
         raise SystemExit("refusing: the working tree has uncommitted changes (freeze the code first)")
-    if args.set in ("m1v2", "h1") and not manifest_ok(folder):
+    if args.set in ("m1v2", "h1", "h2") and not manifest_ok(folder):
         raise SystemExit(f"refusing: {folder.relative_to(ROOT)} no longer matches MANIFEST.sha256")
+    if args.set == "h2":  # H2 freeze review R3: every set in the union gallery must be the frozen one
+        for other in ("targets/m1v2", "targets/h1"):
+            if not manifest_ok(ROOT / other):
+                raise SystemExit(f"refusing: {other} no longer matches MANIFEST.sha256 (part of the H2 gallery)")
     print(env["env"], f"\n# cpu {env['cpu']}  gpu {env['gpu']}  commit {env['commit'][:10]}"
           f"{' DIRTY' if env['dirty'] else ''}  config {env['config_sha256'][:10]}", flush=True)
 
     own = gallery(cfg, folder)
     gal = {**gallery(cfg, ROOT / "targets" / "m1v2"), **own} if args.set == "h1" else own  # D40: union for H1
+    if args.set == "h2":  # M2 plan: identification against every frozen prop known (45 + H1 + H2), H2-only line too
+        gal = {**gallery(cfg, ROOT / "targets" / "m1v2"), **gallery(cfg, ROOT / "targets" / "h1"), **own}
+        if len(gal) != 125:  # 45 + 32 + 48; H1 and H2 share the hNN_ prefix: a duplicate stem would vanish silently
+            raise SystemExit(f"refusing: the H2 union gallery has {len(gal)} props, not 125")
     tiers = _tiers(folder, list(own), args.set)
     names = args.names or sorted(own, key=lambda n: (tiers[n] not in m["gate_tiers"], n))
     seen = set(sorted(n for n in tiers if tiers[n] == 1)[:5]) if args.set == "m1v2" else set()

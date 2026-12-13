@@ -35,23 +35,56 @@ from .refine_examples import ROOT
 ROUND = ("cyl", "cone", "uvsphere", "icosphere", "torus")
 
 
-def _elevations(part):
-    """Elevation (degrees) of each local axis that defines the part's orientation, in the world frame."""
+def _frame_rotation(part):
+    """The rotation part of the frame a part gives its children: the composed xform rotates (kernel/build.py:
+    rigid = R_xform @ rigid; arrays and scale are not inherited)."""
     r = np.eye(3)
-    prim = None
     for op in part.ops:
-        if op.kind == "prim":
-            prim = op.params
-        elif op.kind == "xform":
+        if op.kind == "xform":
             r = rotation(op.params.get("rotate", [0, 0, 0])) @ r
+    return r
+
+
+def _copy_rotations(part):
+    """The part's own orientation per copy, in its parent's frame: xform rotates compose, and a radial array
+    multiplies the copies (copy i = R_after @ R_array(i) @ R_before), as kernel/ops.array places them."""
+    rs = [np.eye(3)]
+    for op in part.ops:
+        if op.kind == "xform":
+            rs = [rotation(op.params.get("rotate", [0, 0, 0])) @ r for r in rs]
+        elif op.kind == "array" and op.params.get("mode") == "radial":
+            p = op.params
+            step = p["angle"] / p["count"] if p["angle"] == 360 else p["angle"] / (p["count"] - 1)
+            k = "xyz".index(p["axis"])
+            out = []
+            for i in range(p["count"]):
+                deg = [0.0, 0.0, 0.0]
+                deg[k] = i * step
+                out += [rotation(deg) @ r for r in rs]
+            rs = out
+    return rs
+
+
+def _elevations(part, by_name=None):
+    """Elevation (degrees) of each local axis that defines the part's orientation, in the WORLD frame: the parent
+    chain's frames composed (D40(2)(ii) "all xforms composed"; H2 freeze review R1), every radial-array copy."""
+    world = np.eye(3)
+    p = part
+    while by_name and p.parent:
+        p = by_name[p.parent]
+        world = _frame_rotation(p) @ world
+    prim = next((op.params for op in part.ops if op.kind == "prim"), None)
     axes = [2] if prim and prim["type"] in ROUND and abs(prim["size"][0] - prim["size"][1]) < 1e-9 else [0, 1, 2]
-    return [float(np.degrees(np.arcsin(min(1.0, abs(r[2, k]))))) for k in axes]
+    return [float(np.degrees(np.arcsin(min(1.0, abs(r[2, k]))))) for r in (world @ c for c in _copy_rotations(part))
+            for k in axes]
 
 
 def tilted(program, cfg=None):
-    """Names of parts with a local axis between tilt_deg[0] and tilt_deg[1] elevation (world frame)."""
+    """Names of parts with a local axis between tilt_deg[0] and tilt_deg[1] elevation (world frame, parents and
+    radial-array copies included)."""
     lo, hi = (cfg or load_config())["features"]["tilt_deg"]
-    return [p.name for p in program.parts if any(lo <= e <= hi for e in _elevations(p))]
+    by_name = {p.name: p for p in program.parts}
+    return [p.name for p in program.parts if any(lo <= e <= hi for e in _elevations(p, by_name))]
 
 
 def holes(mask, min_px):
@@ -191,7 +224,8 @@ def quota_table(rows, ref, cfg, key="quotas"):
 def load_set(folder, tiers=None):
     folder = Path(folder)
     tier = yaml.safe_load((folder / "difficulty.yaml").read_text(encoding="utf-8"))
-    names = sorted(p.stem for p in folder.glob("[0-9a-z]*.yaml") if p.stem != "difficulty")
+    from .m1_targets import SET_META
+    names = sorted(p.stem for p in folder.glob("[0-9a-z]*.yaml") if p.stem not in SET_META)
     return [(n, tier[n], ir.load(folder / f"{n}.yaml")) for n in names if not tiers or tier[n] in tiers]
 
 

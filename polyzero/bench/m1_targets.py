@@ -32,12 +32,15 @@ def silhouettes(soup, views, res, cfg):
     return (rasterise(soup, views, res, cfg)[1] >= 0).cpu().numpy()
 
 
+SET_META = ("difficulty", "families")  # per-set metadata files beside the props, never props themselves
+
+
 def gallery(cfg, folder=None):
     """M1.7 identification gallery: per target name, its soup, own rig and orbit silhouettes at
     judge.res (the D26 matrix metric)."""
     out = {}
     for path in sorted((folder or ROOT / "targets" / "m1v2").glob("[0-9a-z]*.yaml")):
-        if path.stem == "difficulty":
+        if path.stem in SET_META:
             continue
         soup = triangle_soup(build(ir.load(path), cfg))
         views = camera_rig(cfg, *frame(soup["verts"].reshape(-1, 3)))

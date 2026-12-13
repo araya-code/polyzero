@@ -56,7 +56,7 @@ def timed_final(self):
 E.enumerate_fields, R._Search.final = timed_enum, timed_final
 cfg = lift_clocks(load_config())
 folder = ROOT / ("targets/m1v2" if a.set == "m1v2" else "examples")
-names = a.names or sorted(p.stem for p in folder.glob("*.yaml") if p.stem not in ("difficulty",))
+names = a.names or sorted(p.stem for p in folder.glob("*.yaml") if p.stem not in ("difficulty", "families"))
 done = set()
 rows_path = out / "rows.jsonl"
 if rows_path.exists():

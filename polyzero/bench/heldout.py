@@ -103,7 +103,7 @@ def main(argv=None):
     for q in table:
         print(f"{q['quota']:34s} {str(q['tier']):5s} {str(q['value']):>10s} {str(q['ref']):>10s}  {q['rule']:24s} {'PASS' if q['ok'] else 'MISS'}")
     bad_gates = [r["name"] for r in rows if r["failures"] or r.get("export_ok") is False]
-    q = cfg["features"]["quotas"]
+    q = cfg["features"][args.quotas]
     over_cross = [r["name"] for r in rows if r["cross_max"] > q["cross_max"]]
     print(f"\ngates/export failures: {bad_gates or 'none'}; cross > {q['cross_max']}: {over_cross or 'none'}; "
           f"quota misses: {[x['quota'] + ' t' + str(x['tier']) for x in table if not x['ok']] or 'none'}")
