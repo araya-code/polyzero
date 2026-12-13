@@ -284,3 +284,14 @@ refine:
   snap_rounds: 6                    # snap step: at most this many contact/ground moves per candidate
   test_noise: {sigma: 1.0, clip: 2.0, start_iou: [0.40, 0.88], tries: 40, shrink: 0.7, grow: 1.3}  # bench only: sigma x shrink below the window, x grow above; the start must pass every gate but contact (D31)
 
+
+views:                 # M2 step 6: multi-view image targets (target/views.py, D32; advisor 13 Dec)
+  bg_tol: 0.12                      # RGB distance from the border colour that counts as object
+  bg_warn: 0.25                     # median object-to-background distance below this: low-contrast warning
+  keep_frac: 0.05                   # keep components with >= this share of the largest one's area (no hole fill)
+  default_height_m: 1.0             # world height when the user gives none (reported)
+  unknown_depth_ratio: 0.5          # depth (or width) when no view shows it, x the known one (reported)
+  supersample: 4                    # sub-samples per pixel axis when resampling a mask onto the rig
+  check_iou: 0.90                   # mirrored pair (front/back, left/right, top/bottom) IoU below this: warning
+  check_profile: 0.10               # shared-axis profile mismatch above this: warning
+  palette: {k: 8, erode_px: 2, merge: 0.08, iters: 10}
