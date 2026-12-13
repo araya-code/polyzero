@@ -32,7 +32,8 @@ The bet: policy + refine reaches the builder's quality in a fraction of the time
 
 **Action space `actions_v1`** (numbers in default.yaml; STOP C):
 - **Conditions (not predicted):** budget tier, view mask, palette (≤ 8 colours sorted by pixel share), target scale D.
-- **Normal form per part:** prim → detail ops → array → mirror-op → one pose xform last (as the D30 cache). A reorder is accepted only if the build is identical; otherwise the program is left out of the imitation data and counted. No xform scale: size goes into prim.size.
+- **Normal form per part:** prim → detail ops → array → mirror-op → one pose xform last (as the D30 cache).
+  - **Measured 13 Dec (`polyzero/model/normal_form.py`, for STOP C):** this strict form expresses 38/45 + 5/7 programs (83%, under the ≥ 90% target); every miss is an offset ring (translate, then radial array / mirror op: tripod legs, chair star, drone arms, palm fronds, windmill sails, well stones). Allowing **one pre xform after the prim** (prim → pre xform → details → array → mirror-op → pose) expresses 45/45 + 7/7, every rewrite building identically (faces equal, vertices ≤ 1e-4 m). Proposal for STOP C: the relaxed form, with PRE(translate + rotate, same bins as POSE) in Phase B. A reorder is accepted only if the build is identical; otherwise the program is left out of the imitation data and counted. No xform scale: size goes into prim.size.
 - **Phase B (blockout), per part:**
   - PART(parent ptr, colour ptr, role from a closed vocab of ~64 + other, part_mirror)
   - PRIM(type, segments 3–16, size: 64 log bins over [0.005D, 1.0D] + residual)

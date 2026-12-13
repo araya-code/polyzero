@@ -1,0 +1,53 @@
+"""actions_v1 per-part normal form (polyzero/model/normal_form.py): measured 13 Dec on the 45 and the 7.
+strict (plan as written) expresses 38/45 + 5/7; relaxed (one pre-array xform) expresses all 52."""
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from polyzero import ir
+from polyzero.config import load_config
+from polyzero.kernel.ops import rotation
+from polyzero.model import normal_form as NF
+
+ROOT = Path(__file__).resolve().parents[1]
+CFG = load_config()
+
+
+def test_euler_inverts_rotation():
+    rng = np.random.default_rng(0)
+    for a in list(rng.uniform(-180, 180, (500, 3))) + [[0, 90, 0], [10, -90, 40], [0, 0, 180]]:
+        assert np.abs(rotation(NF.euler(rotation(a))) - rotation(a)).max() < 1e-9
+
+
+def _ring(ops_after_prim):
+    return ir.from_dict({"object": "t", "polyir_version": 1, "palette": ["#FFFFFF"], "budget": "tiny", "parts": [
+        {"name": "post", "color": 0, "ops": [{"prim": {"type": "box", "size": [0.2, 0.2, 1.0]}}]},
+        {"name": "ring", "parent": "post", "color": 0,
+         "ops": [{"prim": {"type": "box", "size": [0.1, 0.1, 0.1]}}] + ops_after_prim}]})
+
+
+def test_offset_ring_needs_the_relaxed_form():
+    prog = _ring([{"xform": {"translate": [0.5, 0, 0]}},
+                  {"array": {"mode": "radial", "count": 6, "axis": "z", "angle": 360}},
+                  {"xform": {"translate": [0, 0, 0.8]}}])
+    assert NF.check(prog, CFG)["ring"] == "relaxed"
+
+
+def test_leading_scale_folds_into_size_and_details_move_before_the_pose():
+    prog = _ring([{"xform": {"scale": [2, 1, 3], "translate": [0, 0, 0.5]}},
+                  {"taper": {"axis": "z", "factor": 0.5}}])
+    assert NF.check(prog, CFG)["ring"] == "strict"
+    ops = NF.rewrite(prog.parts[1])
+    assert [o.kind for o in ops] == ["prim", "taper", "xform"] and ops[0].params["size"] == [0.2, 0.1, 0.3]
+
+
+@pytest.mark.parametrize("folder", ["targets/m1v2", "examples"])
+def test_relaxed_form_expresses_every_part_of_the_45_and_the_7(folder):
+    bad = []
+    for path in sorted((ROOT / folder).glob("[0-9a-z]*.yaml")):
+        if path.stem in ("difficulty", "families"):
+            continue
+        bad += [(path.stem, n, s) for n, s in NF.check(ir.load(path), CFG).items()
+                if s not in ("already", "strict", "relaxed")]
+    assert bad == []

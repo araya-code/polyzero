@@ -1,0 +1,122 @@
+"""Per-part normal form for the action codec (M2 plan, `actions_v1`).
+
+strict:  prim -> details -> arrays -> mirror ops -> one pose xform            (the plan as written)
+relaxed: prim -> one pre xform -> details -> arrays -> mirror ops -> one pose xform
+
+Details are taper, loopcut, extrude, inset, bevel (their order is kept; so is the order of arrays). Every xform is
+merged: a leading scale folds into prim.size (prims are their bounding box times size, so this is exact), the rest
+compose into the pose (strict) or into pre (the xforms before the first array / mirror op) and pose (relaxed). The
+composed frame a part hands its children is unchanged by construction (pre @ pose = the product of all xforms).
+
+A rewrite is accepted only if the whole program builds to the same parts: same faces, vertices within
+`TOL_M` (the IR keeps 4 decimals, so composed angles and offsets carry rounding noise), same child frames.
+Otherwise the part has no normal form of that kind; the caller counts it (expressibility report).
+"""
+import numpy as np
+
+from ..ir.schema import Op, Program, Part
+from ..kernel import build
+from ..kernel.ops import rotation
+
+DETAILS = ("taper", "loopcut", "extrude", "inset", "bevel")
+TOL_M = 1e-4  # a tenth of weld_distance_m
+
+
+def euler(r):
+    """XYZ Euler degrees of a rotation matrix, inverse of kernel.ops.rotation (R = Rz @ Ry @ Rx)."""
+    sb = -r[2, 0]
+    if abs(sb) < 1 - 1e-9:
+        a, b, c = np.arctan2(r[2, 1], r[2, 2]), np.arcsin(sb), np.arctan2(r[1, 0], r[0, 0])
+    else:  # gimbal: put the whole z-x angle into z
+        a, b, c = 0.0, np.copysign(np.pi / 2, sb), np.arctan2(-r[0, 1], r[1, 1])
+    return [float(np.degrees(v)) + 0.0 for v in (a, b, c)]
+
+
+def _rigid(params):
+    out = np.eye(4)
+    out[:3, :3] = rotation(params.get("rotate", [0, 0, 0]))
+    out[:3, 3] = params.get("translate", [0, 0, 0])
+    return out
+
+
+def _xform(m, digits=4):
+    """An xform op for a 4x4 rigid transform, or None if it is the identity at IR precision."""
+    t = [round(float(v), digits) + 0.0 for v in m[:3, 3]]
+    r = [round(v, digits) + 0.0 for v in euler(m[:3, :3])]
+    if not any(t) and not any(r):
+        return None
+    return Op("xform", {"translate": t, "rotate": r, "scale": [1.0, 1.0, 1.0]})
+
+
+def rewrite(part, relaxed=False):
+    """The part's ops in normal form (a list of Op), or None when it cannot be written that way at all
+    (a non-leading scale: xform scale is not in the action space)."""
+    ops = part.ops
+    prim = dict(ops[0].params)
+    rest = list(ops[1:])
+    if rest and rest[0].kind == "xform" and rest[0].params.get("scale", [1, 1, 1]) != [1, 1, 1]:
+        s = rest[0].params["scale"]
+        prim["size"] = [round(a * b, 4) for a, b in zip(prim["size"], s)]
+        rest[0] = Op("xform", dict(rest[0].params, scale=[1.0, 1.0, 1.0]))
+    if any(op.kind == "xform" and op.params.get("scale", [1, 1, 1]) != [1, 1, 1] for op in rest):
+        return None
+    cut = next((i for i, op in enumerate(rest) if op.kind == "mirror" or op.kind == "array"), len(rest))
+    pre, pose = np.eye(4), np.eye(4)
+    for i, op in enumerate(rest):
+        if op.kind == "xform":
+            if relaxed and i < cut:
+                pre = _rigid(op.params) @ pre
+            else:
+                pose = _rigid(op.params) @ pose
+    out = [Op("prim", prim)]
+    if relaxed and (x := _xform(pre)) is not None:
+        out.append(x)
+    out += [op for op in rest if op.kind in DETAILS]
+    out += [op for op in rest if op.kind == "array"]
+    out += [op for op in rest if op.kind == "mirror"]
+    if (x := _xform(pose)) is not None:
+        out.append(x)
+    return out
+
+
+def _same(a, b):
+    if len(a) != len(b):
+        return False
+    for p, q in zip(a, b):
+        if p.name != q.name or p.mesh.faces != q.mesh.faces or p.mesh.verts.shape != q.mesh.verts.shape:
+            return False
+        if np.abs(p.mesh.verts - q.mesh.verts).max(initial=0) > TOL_M or np.abs(p.frame - q.frame).max() > TOL_M:
+            return False
+    return True
+
+
+def program_with(program, name, ops):
+    parts = [Part(p.name, ops if p.name == name else p.ops, p.parent, p.color, p.material_slot, p.mirror,
+                  p.material) for p in program.parts]
+    return Program(program.object, program.polyir_version, program.palette, program.budget, parts)
+
+
+def check(program, cfg):
+    """Per part: 'already' (already in normal form), 'strict', 'relaxed' (only the relaxed form builds the same),
+    or the reason it has none ('scale', 'differs'). Each part is rewritten alone, the others kept."""
+    ref = build(program, cfg)
+    out = {}
+    for part in program.parts:
+        status = None
+        for relaxed in (False, True):
+            ops = rewrite(part, relaxed)
+            if ops is None:
+                status = "scale"
+                break
+            if [(o.kind, o.params) for o in ops] == [(o.kind, o.params) for o in part.ops]:
+                status = "already" if not relaxed else "relaxed"
+                break
+            try:
+                same = _same(ref, build(program_with(program, part.name, ops), cfg))
+            except Exception:  # noqa: BLE001  (a rewrite that no longer validates or builds is a failed rewrite)
+                same = False
+            if same:
+                status = "relaxed" if relaxed else "strict"
+                break
+        out[part.name] = status or "differs"
+    return out
