@@ -61,5 +61,29 @@ def first_three(ref_rows):
 
 
 def over_trigger(gate_rows, names):
-    """Rows among names whose real-caps seconds exceed TRIGGER_S (one attempt; a row over stands)."""
-    return {n: gate_rows[n]["seconds"] for n in names if n in gate_rows and gate_rows[n]["seconds"] > TRIGGER_S}
+    """Rows among names whose real-caps seconds exceed TRIGGER_S (one attempt; a row over stands). A name with no row
+    counts as a stop too (None): gate45 must not go on without the first three measured."""
+    return {n: (gate_rows[n]["seconds"] if n in gate_rows else None) for n in names
+            if n not in gate_rows or gate_rows[n]["seconds"] > TRIGGER_S}
+
+
+# ---- D43(2) / D44(9): config keys that may differ between the reference commit and the tag ----
+CAP_KEYS = ("refine.enum.max_seconds.", "refine.final_max_seconds.")  # prefixes: stage-E / final() caps
+CAP_EXACT = ("build.s_per_eval_cpu4",)  # D44(9): the CPU-4 clock backstop (lifted in the reference)
+
+
+def _flat(d, pre=""):
+    o = {}
+    for k, v in (d or {}).items():
+        o.update(_flat(v, f"{pre}{k}.") if isinstance(v, dict) else {f"{pre}{k}": v})
+    return o
+
+
+def cap_changes(ref_cfg, tag_cfg):
+    """(changed keys, not-allowed keys) between two config dicts: only cap keys may change, raise-only, numeric.
+    None of them changes a clocks-lifted build, so the reference stays valid."""
+    x, y = _flat(ref_cfg), _flat(tag_cfg)
+    keys = sorted(k for k in set(x) | set(y) if x.get(k) != y.get(k))
+    bad = [k for k in keys if not (k.startswith(CAP_KEYS) or k in CAP_EXACT)
+           or not isinstance(x.get(k), (int, float)) or not isinstance(y.get(k), (int, float)) or y[k] < x[k]]
+    return keys, bad

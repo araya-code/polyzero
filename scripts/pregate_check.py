@@ -3,8 +3,8 @@ every condition.  python scripts/pregate_check.py [OUT] [--tag m1.8-gate] [--ref
 
 Gate configuration (D44) = native Linux CPU, GPU hidden, 16 threads, the reference's torch build. Reference (R) = the
 CPU-16 clocks-lifted programs in --ref, built on the gate host, verified by its SHA256SUMS, built on the tag's polyzero/
-tree (or a tree that differs only in the stage-E / final cap keys of polyzero/configs/default.yaml, which do not affect a
-clocks-lifted build; reported).
+tree (or a tree that differs only in raised stage-E / final cap keys or build.s_per_eval_cpu4 of
+polyzero/configs/default.yaml, which do not affect a clocks-lifted build; reported; D44(9)).
 Conditions: D42(3) guard on the 45 gate s0 vs M1.7 docs/m1_gate/gpu_s0.json (no prop drops > .03, mean >= .891,
 t1+2 reach >= 26); no CLOCK; every gate + export; t1+2 wall <= 450 s; D42(5) no kept start with start-refine
 passed=False; the 7 s0-2 all PASS, no BELOW-FLOOR, no CLOCK; 3(a) gate rows = reference on every clock-free row
@@ -28,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pregate_common import XO_IOU, XO_MEAN, rebuild3_names, same_prog, xo_problems  # noqa: E402
+from pregate_common import XO_IOU, XO_MEAN, cap_changes, rebuild3_names, same_prog, xo_problems  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("out", nargs="?", default="out/m18_pregate")
@@ -37,7 +37,6 @@ ap.add_argument("--ref", default="docs/m1_8/ref_cpu16")
 a = ap.parse_args()
 OUT, REF = ROOT / a.out, ROOT / a.ref
 EPS = 1e-9
-CAP_KEYS = ("refine.enum.max_seconds.", "refine.final_max_seconds.")
 problems, notes, inputs = [], [], {}
 
 
@@ -119,25 +118,18 @@ check(len(ref) == 66 and "REFERENCE OK" in read(REF / "bar.txt"), f"66 reference
 print(f"        reference builder {meta.get('builder')} sha256 {str(meta.get('builder_sha256'))[:16]}, idle {meta.get('idle')!r}, "
       f"clean inputs {meta.get('clean_polyzero_targets_examples')}")
 INPUT_DIRS = ("polyzero", "targets/m1v2", "examples")
+
+
 changed = git("diff", "--name-only", meta.get("commit", "HEAD"), a.tag, "--", *INPUT_DIRS).split() \
     if tag_sha and meta.get("commit") else ["no tag or no reference commit"]
-keys, lowered = [], []
+keys, bad = [], []
 if changed == ["polyzero/configs/default.yaml"]:
     import yaml
-
-    def flat(d, pre=""):
-        o = {}
-        for k, v in (d or {}).items():
-            o.update(flat(v, f"{pre}{k}.") if isinstance(v, dict) else {f"{pre}{k}": v})
-        return o
-    x = flat(yaml.safe_load(git("show", f"{meta['commit']}:polyzero/configs/default.yaml")))
-    y = flat(yaml.safe_load(git("show", f"{a.tag}:polyzero/configs/default.yaml")))
-    keys = sorted(k for k in set(x) | set(y) if x.get(k) != y.get(k))
-    lowered = [k for k in keys if not isinstance(x.get(k), (int, float)) or not isinstance(y.get(k), (int, float)) or y[k] < x[k]]
-ok = not changed or (changed == ["polyzero/configs/default.yaml"] and keys and all(k.startswith(CAP_KEYS) for k in keys)
-                     and not lowered)
+    keys, bad = cap_changes(yaml.safe_load(git("show", f"{meta['commit']}:polyzero/configs/default.yaml")),
+                            yaml.safe_load(git("show", f"{a.tag}:polyzero/configs/default.yaml")))
+ok = not changed or (changed == ["polyzero/configs/default.yaml"] and keys and not bad)
 check(ok, f"reference commit vs tag on {INPUT_DIRS}: identical, or only cap keys raised; files {changed}, keys {keys}, "
-          f"lowered/non-numeric {lowered}")
+          f"not allowed (not a cap key, lowered or non-numeric) {bad}")
 
 # ---------------------------------------------------------------- the 45, gate device s0
 gate = jsonl(OUT / "gate_s0/results.jsonl")

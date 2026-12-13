@@ -202,5 +202,24 @@ def test_gate45_fail_fast_order_and_trigger():
            [("burger", 1, 444.9), ("dish", 2, 348.9), ("candel", 2, 323.1), ("big3", 3, 900), ("cauldron", 2, 277.5)]]
     first = first_three(ref)
     assert first == ["burger", "dish", "candel"]  # tier 3 never counts
-    assert over_trigger({"burger": {"seconds": 450.0}, "dish": {"seconds": 300}}, first) == {}
-    assert over_trigger({"burger": {"seconds": 450.2}, "dish": {"seconds": 300}}, first) == {"burger": 450.2}
+    ok = {"burger": {"seconds": 450.0}, "dish": {"seconds": 300}, "candel": {"seconds": 320}}
+    assert over_trigger(ok, first) == {}
+    assert over_trigger({**ok, "burger": {"seconds": 450.2}}, first) == {"burger": 450.2}
+    assert over_trigger({"burger": {"seconds": 400}, "dish": {"seconds": 300}}, first) == {"candel": None}  # missing row stops
+
+
+def test_cap_changes_allow_only_raised_cap_keys():
+    """D44(9): the tag may raise stage-E / final caps and build.s_per_eval_cpu4 vs the reference commit, nothing else."""
+    from pregate_common import cap_changes
+    ref = {"build": {"s_per_eval_cpu4": 0.17, "clock_factor": 2.0, "evals": {"tiny": 4000}},
+           "refine": {"final_max_seconds": {"tiny": 15}, "enum": {"max_seconds": {"tiny": 30}}}}
+    tag = {"build": {"s_per_eval_cpu4": 0.33, "clock_factor": 2.0, "evals": {"tiny": 4000}},
+           "refine": {"final_max_seconds": {"tiny": 65}, "enum": {"max_seconds": {"tiny": 70}}}}
+    keys, bad = cap_changes(ref, tag)
+    assert keys == ["build.s_per_eval_cpu4", "refine.enum.max_seconds.tiny", "refine.final_max_seconds.tiny"] and bad == []
+    lowered = {**tag, "build": {**tag["build"], "s_per_eval_cpu4": 0.1}}
+    assert cap_changes(ref, lowered)[1] == ["build.s_per_eval_cpu4"]
+    other = {**tag, "build": {**tag["build"], "clock_factor": 3.0}}
+    assert cap_changes(ref, other)[1] == ["build.clock_factor"]
+    budget = {**tag, "build": {**tag["build"], "evals": {"tiny": 5000}}}
+    assert cap_changes(ref, budget)[1] == ["build.evals.tiny"]
