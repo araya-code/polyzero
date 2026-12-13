@@ -70,12 +70,17 @@ def rasterise(soup, views, res, cfg, dev=None):
             w0, w1, w2 = edge(1, 2), edge(2, 0), edge(0, 1)
             sign = torch.where(ar > 0, 1.0, -1.0)[:, None, None]
             hit = ok & (w0 * sign >= 0) & (w1 * sign >= 0) & (w2 * sign >= 0)
-            depth = (w0 * z[:, 0, None, None] + w1 * z[:, 1, None, None]
-                     + w2 * z[:, 2, None, None]) / ar[:, None, None]
-            quant = (((depth - zlow[v]) / zspan[v]).clamp(0, 1) * (levels - 1)).long()
-            key = (quant << id_bits) | t[:, None, None]
-            flat = (v[:, None, None] * pixels + gy.long() * res + gx.long())
-            buffer.scatter_reduce_(0, flat[hit], key[hit], reduce="amin", include_self=True)
+            # D44(10): depth/key only on covered pixels (same per-pixel ops in the same order as the old window-wide
+            # formula, so byte-identical output; tests/raster_old.py is the oracle). ~2x faster rasterise.
+            hn, hy, hx = hit.nonzero(as_tuple=True)
+            if not len(hn):
+                continue
+            vh = v[hn]
+            depth = (w0[hn, hy, hx] * z[hn, 0] + w1[hn, hy, hx] * z[hn, 1] + w2[hn, hy, hx] * z[hn, 2]) / ar[hn]
+            quant = (((depth - zlow[vh, 0, 0]) / zspan[vh, 0, 0]).clamp(0, 1) * (levels - 1)).long()
+            key = (quant << id_bits) | t[hn]
+            flat = vh * pixels + gy[hn, hy, 0].long() * res + gx[hn, 0, hx].long()
+            buffer.scatter_reduce_(0, flat, key, reduce="amin", include_self=True)
     empty = buffer == inf
     ids = torch.where(empty, torch.full_like(buffer, -1), buffer & ((1 << id_bits) - 1))
     quant = (buffer >> id_bits).float() / (levels - 1)

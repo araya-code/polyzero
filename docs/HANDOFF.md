@@ -4,7 +4,12 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (13 Dec ~16:30, native Linux) — START HERE
+## RESUME HERE (13 Dec ~18:30, native Linux) — START HERE
+- **Pre-gate attempt 1 (tag m1.8-gate) STOPPED by the D42(7) trigger:** burger 450.6 s > 450 (dish 339, candelabra 319; all byte-identical to the reference). `m1.8-gate` retired, kept. Record: `docs/m1_8/pregate1_trigger/`, D44(10).
+- **Fix (Arjun's fallback, advisor APPROVED):** covered-pixels rasterise, byte-identical (3556/3556 calls, tests vs frozen `tests/raster_old.py`), rasterise 230 -> 110 s. Evidence `docs/m1_8/raster_fix/`.
+- **Next, in order (D44(10)):** (1) commit C1 = fix + tests + pregate defaults (m1.8-gate-2, out/m18_pregate2), full pytest; (2) 66-row reference rebuild on C1 into `out/linux16_ref2` (idle); (3) compare vs `m1.8-gate:docs/m1_8/ref_cpu16` (progs SHA lines, iou/evals/parts/failures/budget, cross_os, bar D42(6) section) — any diff: STOP, Arjun + advisor; max lifted t1+2 wall > 400 s: STOP, advisor; (4) `ref_build` in place into docs/m1_8/ref_cpu16 with --commit C1 --cross docs/m1_8/d43_ref_partial, commit C2, tag `m1.8-gate-2`, Arjun pushes; (5) pre-gate from gate45 (out/m18_pregate2); (6) checkpoint B; (7) H1 gate; (8) checkpoint C.
+
+## RESUME HERE (13 Dec ~16:30, native Linux) (superseded)
 - **Reference done (D44):** `docs/m1_8/ref_cpu16` (66 rows, Linux CPU-16, 00ff733, idle; `ref_build --cross` REFERENCE OK, exit 0). D42(6) bar OK on it (floors 21/21, t1+2 reach 30, ID 32/32, mean .9268). Run evidence `docs/m1_8/ref_cpu16_run/` (logs, load, pip freeze).
 - **D44(8) (advisor + Arjun "Accept"):** 3(b1) is a portability check (41/53 identical; 12 m1v2 mismatches, no reach/ID/floor change, |d| <= .0126..016, mean +.0003); Linux reference = the only gate reference. Checker: `pregate_common.xo_problems`; ref_build/pregate_check updated; tests.
 - **450 s trigger:** burger 444.9 s lifted. `pregate.py gate45` builds the 3 slowest t1+2 first and stops if > 450 s. **Arjun's fallback: behaviour-identical speed fix + full 66-row rebuild, byte for byte.**

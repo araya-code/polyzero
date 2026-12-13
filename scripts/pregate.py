@@ -3,7 +3,7 @@ not WSL), gate device = CPU with the GPU hidden, GATE_THREADS threads (D43 amend
 
   gate host, idle:  <venv>/bin/python scripts/pregate.py --idle "yes: <note>" --steps gate45 examples_gate rebuild3
   then, idle:       <venv>/bin/python scripts/pregate.py --idle "yes: <note>" --steps examples_cpu4 cpu4_slow6 check
-  options: [--out out/m18_pregate] [--tag m1.8-gate] [--device cpu|gpu] (gpu = report-only runs, never the gate)
+  options: [--out out/m18_pregate2] [--tag m1.8-gate-2] [--device cpu|gpu] (gpu = report-only runs, never the gate)
 
 Steps (each skips or resumes when its output is already complete; re-running after a crash continues):
   gate45         the 45 s0 + Blender export (m1_gate --set m1v2 --export --resume)
@@ -96,11 +96,11 @@ def gate_rows(out):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="out/m18_pregate")
+    ap.add_argument("--out", default="out/m18_pregate2")
     ap.add_argument("--steps", nargs="+", required=True, choices=STEPS)
     ap.add_argument("--device", choices=["cpu", "gpu"], default="cpu", help="cpu = the gate device (D43 amendment 1)")
     ap.add_argument("--threads", type=int, default=GATE_THREADS, help="gate-step threads (cpu: must be GATE_THREADS)")
-    ap.add_argument("--tag", default="m1.8-gate", help="the frozen tag HEAD must carry (D39(4), D43)")
+    ap.add_argument("--tag", default="m1.8-gate-2", help="the frozen tag HEAD must carry (D39(4), D43)")
     ap.add_argument("--ref", default="docs/m1_8/ref_cpu16", help="the reference (gate45 order, D44(8))")
     ap.add_argument("--idle", help="D43(4) load note agreed with Arjun, e.g. 'yes' or 'no: Unity open'")
     a = ap.parse_args()

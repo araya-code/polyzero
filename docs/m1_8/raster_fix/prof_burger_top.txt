@@ -1,0 +1,75 @@
+Sun Dec 13 17:33:06 2026    out/prof_burger.prof
+
+         157736506 function calls (152838633 primitive calls) in 493.484 seconds
+
+   Ordered by: internal time
+   List reduced from 7478 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     3556  173.210    0.049  218.458    0.061 polyzero/render/raster.py:17(rasterise)
+      180   46.491    0.258   46.491    0.258 {method 'run_backward' of 'torch._C._EngineBase' objects}
+  3657920   21.789    0.000   21.789    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+    88821   19.568    0.000   19.568    0.000 polyzero/render/raster.py:67(edge)
+    58216   15.038    0.000   15.038    0.000 {method 'sum' of 'torch._C.TensorBase' objects}
+     5940   14.198    0.002   32.697    0.006 polyzero/search/chamfer.py:62(segment)
+  1391822   10.813    0.000   14.563    0.000 .venv/lib/python3.14/site-packages/numpy/_core/numeric.py:1226(roll)
+     9093   10.620    0.001   13.775    0.002 polyzero/render/scene.py:5(triangle_soup)
+    88821   10.390    0.000   10.390    0.000 {method 'long' of 'torch._C.TensorBase' objects}
+  1219627    8.442    0.000   15.333    0.000 polyzero/kernel/mesh.py:44(_cross)
+     1543    7.600    0.005   11.168    0.007 polyzero/search/decompose.py:47(_inside_all)
+     8498    6.959    0.001   21.376    0.003 polyzero/judge/checks.py:258(_pairs_touch)
+   447911    6.933    0.000   24.849    0.000 polyzero/kernel/mesh.py:51(corner_angles)
+  1242862    6.446    0.000    7.261    0.000 .venv/lib/python3.14/site-packages/numpy/_core/shape_base.py:378(stack)
+    96301    6.121    0.000    6.121    0.000 {method 'clamp' of 'torch._C.TensorBase' objects}
+    29607    5.118    0.000    5.118    0.000 {method 'scatter_reduce_' of 'torch._C.TensorBase' objects}
+      180    4.593    0.026   43.852    0.244 polyzero/search/chamfer.py:47(loss)
+     3366    4.142    0.001  232.285    0.069 polyzero/judge/soft.py:131(score)
+     5940    3.823    0.001    3.823    0.001 polyzero/search/chamfer.py:20(_cross2)
+   400799    3.583    0.000   44.532    0.000 polyzero/kernel/mesh.py:134(is_flat_and_convex)
+     6821    3.529    0.001    3.529    0.001 {built-in method numpy._core._multiarray_umath._unique_hash}
+  1106159    3.369    0.000    7.180    0.000 .venv/lib/python3.14/site-packages/numpy/linalg/_linalg.py:2615(norm)
+  2332224    3.117    0.000    4.856    0.000 .venv/lib/python3.14/site-packages/numpy/_core/numeric.py:1427(normalize_axis_tuple)
+    62269    2.740    0.000    2.740    0.000 {built-in method torch.where}
+      993    2.674    0.003    6.035    0.006 polyzero/search/carve.py:162(label_sparse)
+
+
+Sun Dec 13 17:33:06 2026    out/prof_burger.prof
+
+         157736506 function calls (152838633 primitive calls) in 493.484 seconds
+
+   Ordered by: cumulative time
+   List reduced from 7478 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+   1359/1    0.055    0.000  493.586  493.586 {built-in method builtins.exec}
+        1    0.000    0.000  493.586  493.586 <string>:1(<module>)
+        1    0.000    0.000  493.586  493.586 <frozen runpy>:201(run_module)
+        1    0.000    0.000  493.582  493.582 <frozen runpy>:65(_run_code)
+        1    0.001    0.001  493.582  493.582 polyzero/bench/m1_gate.py:1(<module>)
+        1    0.000    0.000  492.196  492.196 polyzero/bench/m1_gate.py:196(main)
+        1    0.000    0.000  488.085  488.085 polyzero/bench/build_examples.py:16(blind_build)
+        1    0.013    0.013  484.650  484.650 polyzero/search/add.py:231(build_from_target)
+        2    0.071    0.035  366.255  183.128 polyzero/search/add.py:79(refine)
+        2    0.000    0.000  366.184  183.092 polyzero/search/refine.py:620(refine)
+        2    0.000    0.000  342.291  171.145 polyzero/search/refine.py:437(run)
+     3366    4.142    0.001  232.285    0.069 polyzero/judge/soft.py:131(score)
+     3556  173.210    0.049  218.458    0.061 polyzero/render/raster.py:17(rasterise)
+     3320    0.132    0.000  165.609    0.050 polyzero/search/refine.py:130(candidate)
+     3477    0.411    0.000  145.560    0.042 polyzero/judge/checks.py:425(check)
+        3    0.000    0.000  140.374   46.791 polyzero/search/refine.py:426(gradient_round)
+        3    0.941    0.314  140.257   46.752 polyzero/search/refine.py:379(stage_g)
+        5    0.013    0.003  130.078   26.016 polyzero/search/refine.py:345(compass)
+     2406    0.050    0.000  119.026    0.049 polyzero/search/refine.py:187(objective)
+       59    0.001    0.000  104.582    1.773 polyzero/judge/hidden.py:174(hidden_failures)
+       59    0.143    0.002  104.581    1.773 polyzero/judge/hidden.py:113(measure)
+       59    0.849    0.014  102.993    1.746 polyzero/judge/hidden.py:90(visible)
+     3367    0.764    0.000   96.856    0.029 polyzero/judge/soft.py:87(_render)
+      180    0.010    0.000   90.377    0.502 polyzero/search/chamfer.py:72(value_and_grad)
+       20    0.001    0.000   83.860    4.193 polyzero/search/refine.py:201(checkpoint)
+       84    0.001    0.000   76.474    0.910 polyzero/search/refine.py:158(full_score)
+        2    0.010    0.005   63.072   31.536 polyzero/search/refine.py:298(stage_a)
+     9232    0.505    0.000   58.703    0.006 polyzero/kernel/build.py:222(build)
+     6109    0.144    0.000   52.109    0.009 polyzero/kernel/build.py:126(_local)
+    12483    1.371    0.000   48.969    0.004 polyzero/kernel/mesh.py:147(finalize)
+
+

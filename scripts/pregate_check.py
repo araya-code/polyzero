@@ -1,5 +1,5 @@
 """D42(7) + D43 (amendments 1-2) + D44 pre-gate check (read-only): reads the outputs of scripts/pregate.py and prints
-every condition.  python scripts/pregate_check.py [OUT] [--tag m1.8-gate] [--ref docs/m1_8/ref_cpu16]   (exit 1 = NOT READY)
+every condition.  python scripts/pregate_check.py [OUT] [--tag m1.8-gate-2] [--ref docs/m1_8/ref_cpu16]   (exit 1 = NOT READY)
 
 Gate configuration (D44) = native Linux CPU, GPU hidden, 16 threads, the reference's torch build. Reference (R) = the
 CPU-16 clocks-lifted programs in --ref, built on the gate host, verified by its SHA256SUMS, built on the tag's polyzero/
@@ -31,8 +31,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pregate_common import XO_IOU, XO_MEAN, cap_changes, rebuild3_names, same_prog, xo_problems  # noqa: E402
 
 ap = argparse.ArgumentParser()
-ap.add_argument("out", nargs="?", default="out/m18_pregate")
-ap.add_argument("--tag", default="m1.8-gate")
+ap.add_argument("out", nargs="?", default="out/m18_pregate2")
+ap.add_argument("--tag", default="m1.8-gate-2")
 ap.add_argument("--ref", default="docs/m1_8/ref_cpu16")
 a = ap.parse_args()
 OUT, REF = ROOT / a.out, ROOT / a.ref
