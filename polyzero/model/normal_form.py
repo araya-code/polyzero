@@ -120,3 +120,37 @@ def check(program, cfg):
                 break
         out[part.name] = status or "differs"
     return out
+
+
+def _content_hash(part):
+    import hashlib
+    import json
+    body = {"ops": [[o.kind, o.params] for o in part.ops], "color": part.color, "mirror": part.mirror}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, default=float).encode()).hexdigest()
+
+
+def part_order(program, cfg):
+    """Emission order of the parts (actions_v1): topological; among the ready parts the largest posed-AABB
+    diagonal first, quantised to 0.01 D (D = the whole model's AABB diagonal); ties to the lower z_min, then the
+    content hash. Mirror copies are not parts (each part is emitted once, with its part_mirror flag)."""
+    import heapq
+    meshes = {p.name: p.mesh.verts for p in build(program, cfg)}
+    allv = np.concatenate(list(meshes.values()))
+    d = float(np.linalg.norm(allv.max(0) - allv.min(0))) or 1.0
+    key = {}
+    for part in program.parts:
+        v = meshes[part.name]
+        diag = float(np.linalg.norm(v.max(0) - v.min(0)))
+        key[part.name] = (-round(diag / (0.01 * d)), round(float(v[:, 2].min()), 4), _content_hash(part))
+    kids = {}
+    for part in program.parts:
+        kids.setdefault(part.parent, []).append(part.name)
+    ready = [(key[n], n) for n in kids.get(None, [])]
+    heapq.heapify(ready)
+    out = []
+    while ready:
+        _, n = heapq.heappop(ready)
+        out.append(n)
+        for c in kids.get(n, []):
+            heapq.heappush(ready, (key[c], c))
+    return out

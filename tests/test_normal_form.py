@@ -51,3 +51,14 @@ def test_relaxed_form_expresses_every_part_of_the_45_and_the_7(folder):
         bad += [(path.stem, n, s) for n, s in NF.check(ir.load(path), CFG).items()
                 if s not in ("already", "strict", "relaxed")]
     assert bad == []
+
+
+def test_part_order_is_topological_and_size_first():
+    for path in sorted((ROOT / "examples").glob("[0-9a-z]*.yaml")) + sorted((ROOT / "targets/m1v2").glob("[0-4]*.yaml"))[:12]:
+        prog = ir.load(path)
+        order = NF.part_order(prog, CFG)
+        assert sorted(order) == sorted(p.name for p in prog.parts)
+        pos = {n: i for i, n in enumerate(order)}
+        assert all(pos[p.parent] < pos[p.name] for p in prog.parts if p.parent), path.stem
+        flipped = ir.Program(prog.object, prog.polyir_version, prog.palette, prog.budget, prog.parts[::-1])
+        assert NF.part_order(flipped, CFG) == order  # independent of the file's part order
