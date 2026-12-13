@@ -1,0 +1,228 @@
+# kinds_v1: written blind (family names + budget tiers + PolyIR spec + the 7 only), 2026-12-13; frozen by sha256 in DECISIONS before generator code (D45 R7)
+# Budgets: tiny 100-500 tris / <=12 parts, small 500-2000 / <=24, medium 2000-5000 / <=48.
+# Tags: array, tilted, open_frame, thin, axisym, hierarchy.
+version: 1
+families:
+  medieval_fantasy:
+    train:
+      - name: treasure_chest
+        description: box body with arched (half-cyl) or flat lid, metal bands as a linear row, lock plate, corner caps; lid closed or opened at 20-70 deg; size 0.4-1.2 m wide, 2-5 bands.
+        budgets: [tiny, small]
+        tags: [array, tilted, hierarchy]
+      - name: wooden_cart
+        description: plank bed with side boards, 2 or 4 spoked wheels (radial spoke array, 6-12 spokes), axle, pull shafts sloping to the ground; optional sacks/crates load; bed 1.2-3 m long.
+        budgets: [small, medium]
+        tags: [array, tilted, thin, open_frame, hierarchy]
+      - name: weapon_rack
+        description: wooden frame (two uprights, base, 1-2 rails) holding a row of 3-8 spears/swords/axes leaning at 10-30 deg; optional shield hung on the end; 1-2.5 m wide.
+        budgets: [small, medium]
+        tags: [array, tilted, thin, open_frame, hierarchy]
+      - name: shield
+        description: round, heater or kite board with raised rim, central boss, rivets in a radial ring or rows, optional cross band; 0.5-1.2 m tall, standing on its lower edge.
+        budgets: [tiny, small]
+        tags: [array, hierarchy]
+      - name: candelabra
+        description: floor or table candle stand; base, stem with 1-3 knots, 2-8 arms in a radial ring (one or two tiers), cup and candle on each arm, optional central candle; 0.3-1.8 m tall.
+        budgets: [tiny, small]
+        tags: [array, thin, axisym, hierarchy]
+      - name: cauldron
+        description: round pot (uvsphere/cyl tapered) with rim, 3-4 short feet, optional bail handle, optional tripod of tilted poles with hanging chain and a fire-log ring under it; 0.4-1.5 m.
+        budgets: [tiny, small]
+        tags: [array, tilted, thin, axisym, open_frame, hierarchy]
+      - name: throne
+        description: raised seat on 0-3 step platform, tall back (straight or slightly reclined), armrests, finials/spikes along the back top as a row, optional canopy posts; 1.2-3 m tall.
+        budgets: [small, medium]
+        tags: [array, tilted, hierarchy]
+      - name: banner_stand
+        description: pole on tripod feet or a block base, crossbar, flat hanging banner (thin box, optional notched end), finial (cone/sphere); 1.5-4 m tall, banner 0.4-1.2 m wide.
+        budgets: [tiny, small]
+        tags: [thin, tilted, open_frame, hierarchy]
+      - name: potion_bottle
+        description: glass bottle with round, square or conical body, neck, lip, cork or stopper, optional label band or small wire stand; 0.1-0.4 m tall, body/neck proportions vary widely.
+        budgets: [tiny]
+        tags: [axisym, hierarchy]
+      - name: bookshelf
+        description: open-front case with 2-6 shelves, rows of books of varied heights (some leaning 15-40 deg, some lying flat), optional scrolls/candle on top; 0.8-2.5 m tall.
+        budgets: [small, medium]
+        tags: [array, tilted, open_frame, hierarchy]
+      - name: catapult
+        description: wheeled or skid base frame, A-frame uprights with cross brace, throwing arm tilted 20-70 deg with bucket or sling cup, counterweight box optional (trebuchet style); 2-6 m long.
+        budgets: [small, medium]
+        tags: [array, tilted, thin, open_frame, hierarchy]
+      - name: crystal_cluster
+        description: hexagonal prisms (6-seg cyl + cone tip) of varied length radiating from a rock base at 15-60 deg, one tall central crystal, 3-12 satellites, optional small crystals on big ones; 0.3-3 m.
+        budgets: [tiny, small]
+        tags: [array, tilted, hierarchy]
+    held_out:
+      - name: hourglass
+        description: two glass bulbs (tapered cylinders/cones meeting at a neck) between top and bottom plates joined by 3-6 thin posts in a radial ring, sand as an inner cone; 0.15-1 m tall.
+        budgets: [tiny, small]
+        tags: [array, thin, axisym, open_frame, hierarchy]
+
+  buildings_structures:
+    train:
+      - name: cottage
+        description: box walls on a plinth, gable (wedge) or hip roof with overhang, chimney, door, windows in rows on 1-2 floors, optional porch or lean-to; footprint 4-10 m.
+        budgets: [small, medium]
+        tags: [array, hierarchy]
+      - name: fence_section
+        description: straight run of 3-10 posts with 1-3 rails or pickets (pointed tops optional), optional gate in the middle; 2-8 m long, 0.6-2 m tall.
+        budgets: [tiny, small]
+        tags: [array, thin, open_frame]
+      - name: footbridge
+        description: plank deck as a row of boards, support posts or trestles, handrails on posts, flat or with ramps rising 10-30 deg at each end; 3-12 m span.
+        budgets: [small, medium]
+        tags: [array, tilted, thin, open_frame, hierarchy]
+      - name: windmill
+        description: tapered round or square tower with door and windows, rotating cap roof, hub with 4-6 lattice sails in a radial array around the horizontal axis; 6-15 m tall.
+        budgets: [medium]
+        tags: [array, tilted, thin, open_frame, hierarchy]
+      - name: water_tower
+        description: cylindrical or spherical tank with cone/dome roof on 3-6 legs (straight or splayed 5-20 deg) with X cross-bracing and ring beams, ladder; 6-20 m tall.
+        budgets: [small, medium]
+        tags: [array, tilted, thin, axisym, open_frame, hierarchy]
+      - name: market_stall
+        description: counter on a frame, 2-4 posts, sloped or peaked cloth/plank canopy tilted 15-35 deg, goods (crates, baskets, sacks) on the counter; 1.5-4 m wide.
+        budgets: [small, medium]
+        tags: [array, tilted, thin, open_frame, hierarchy]
+      - name: lighthouse
+        description: tapered round tower with 2-6 stripe bands, gallery deck with railing posts in a radial ring, glazed lantern room, cone or dome cap, optional keeper's hut; 8-30 m tall.
+        budgets: [medium]
+        tags: [array, thin, axisym, open_frame, hierarchy]
+      - name: gazebo
+        description: 6- or 8-sided floor with 1-3 steps, posts in a radial ring, low railing, cone/pyramid roof with finial; 3-6 m across.
+        budgets: [small, medium]
+        tags: [array, thin, axisym, open_frame, hierarchy]
+      - name: stone_gateway
+        description: two pillars or towers with a lintel or arch made of voussoir blocks tilted around the opening, optional portcullis bars and crenellations; 3-10 m wide.
+        budgets: [small, medium]
+        tags: [array, tilted, thin, open_frame, hierarchy]
+      - name: camp_tent
+        description: ridge tent (wedge body) or bell tent (cone), entrance flap, poles, guy ropes slanting 30-60 deg to pegs; 2-5 m long, optional campfire ring.
+        budgets: [tiny, small]
+        tags: [tilted, thin, hierarchy]
+      - name: castle_wall_segment
+        description: thick wall block with walkway, crenellations as a linear row, optional buttresses, arrow slits and a corner or end tower; 4-12 m long, 3-8 m tall.
+        budgets: [small, medium]
+        tags: [array, hierarchy]
+      - name: utility_pole
+        description: wood or metal pole with 1-3 crossarms, insulators in rows, optional transformer can, streetlight arm or diagonal brace, short cable stubs; 6-12 m tall.
+        budgets: [tiny, small]
+        tags: [array, tilted, thin, hierarchy]
+    held_out:
+      - name: oil_derrick
+        description: tapering 4-leg lattice tower (legs leaning inward 5-15 deg, X bracing per level), platform, crown block, ladder, base shed; 10-40 m tall.
+        budgets: [small, medium]
+        tags: [array, tilted, thin, open_frame, hierarchy]
+
+  nature:
+    train:
+      - name: pine_tree
+        description: trunk with 2-6 stacked cone tiers shrinking upward (optionally offset/rotated), optional snow caps; 3-20 m tall, slim to wide.
+        budgets: [tiny, small]
+        tags: [axisym, hierarchy]
+      - name: broadleaf_tree
+        description: trunk splitting into 2-5 branches leaning 20-60 deg, canopy of 3-10 icosphere clumps on the branch tips; 3-15 m tall, round to tall-oval crown.
+        budgets: [small, medium]
+        tags: [tilted, hierarchy]
+      - name: palm_tree
+        description: segmented trunk of stacked cylinders curving by small tilts, crown of 5-12 fronds (tapered thin boxes) in a radial ring drooping 20-60 deg, optional coconuts; 3-12 m tall.
+        budgets: [small, medium]
+        tags: [array, tilted, thin, hierarchy]
+      - name: dead_tree
+        description: bare trunk with forking branches and sub-branches at 20-70 deg, gaps between limbs, optional broken top; 2-10 m tall.
+        budgets: [tiny, small]
+        tags: [tilted, thin, open_frame, hierarchy]
+      - name: rock_cluster
+        description: 1-8 low-subdiv icospheres/boxes, scaled flat or tall and rotated at random tilts, packed together; 0.3-5 m across.
+        budgets: [tiny, small]
+        tags: [tilted]
+      - name: rock_arch
+        description: two rock pillars (stacked squashed icospheres/boxes) bridged by tilted slabs leaving a hole, optional rubble at the feet; 2-10 m wide.
+        budgets: [small, medium]
+        tags: [tilted, open_frame, hierarchy]
+      - name: bush
+        description: 3-9 icosphere lobes of varied size in a loose ring around a central lobe, optional berries or flowers on lobes; 0.4-2 m.
+        budgets: [tiny, small]
+        tags: [array, hierarchy]
+      - name: mushroom_cluster
+        description: 1-7 mushrooms (stem + dome/cone/flat cap, optional ring/gills skirt), varied heights, side ones leaning 10-40 deg; 0.1-3 m (giant fantasy ones allowed).
+        budgets: [tiny, small]
+        tags: [axisym, tilted, hierarchy]
+      - name: cactus
+        description: saguaro (column with 0-4 elbowed arms) or barrel cactus (ribbed ball with a radial ring of flowers on top); 0.3-5 m.
+        budgets: [tiny, small]
+        tags: [array, axisym, hierarchy]
+      - name: tree_stump
+        description: short cut trunk with top rings (inset), 3-7 roots in a radial ring sloping 20-50 deg into the ground, optional axe stuck in the top or moss lumps; 0.4-1.5 m wide.
+        budgets: [tiny, small]
+        tags: [array, tilted, axisym, hierarchy]
+      - name: flower_plant
+        description: 1-5 thin stems with leaves, each topped by a head of 5-12 petals in a radial ring tilted 15-60 deg around a centre; 0.2-1.2 m tall.
+        budgets: [tiny, small]
+        tags: [array, tilted, thin, axisym, hierarchy]
+      - name: grass_tuft
+        description: 6-24 thin tapered blades in 1-3 radial rings leaning outward 10-50 deg, varied lengths, optional seed heads; 0.2-1.5 m.
+        budgets: [tiny]
+        tags: [array, tilted, thin, axisym]
+    held_out:
+      - name: branching_coral
+        description: thick base splitting into 3-8 tapered branches that fork again at 20-60 deg, rounded tips, gaps between branches; 0.3-2 m.
+        budgets: [tiny, small]
+        tags: [tilted, thin, open_frame, hierarchy]
+
+  scifi_vehicles:
+    train:
+      - name: hover_car
+        description: wedge/box body with bevelled edges, glass canopy, 2-4 hover pads under it, tail fins tilted 15-45 deg, vent rows; 3-6 m long.
+        budgets: [small, medium]
+        tags: [array, tilted, hierarchy]
+      - name: starfighter
+        description: fuselage, cockpit canopy, swept or dihedral wings at 15-60 deg (2-4 wings), 1-4 engines, wingtip guns; 6-20 m long.
+        budgets: [small, medium]
+        tags: [array, tilted, thin, hierarchy]
+      - name: cargo_freighter
+        description: long spine (box or truss) carrying 2-10 cargo containers in rows, bridge module at the front, engine cluster at the back; 20-200 m.
+        budgets: [small, medium]
+        tags: [array, open_frame, hierarchy]
+      - name: mech_walker
+        description: armoured body on 2 or 4 legs (hip, thigh, shin, foot chained, knees bent 20-60 deg), weapon pods with tube rows, optional cockpit; 3-12 m tall.
+        budgets: [small, medium]
+        tags: [array, tilted, thin, open_frame, hierarchy]
+      - name: hover_bike
+        description: slim body with seat, handlebars, front steering vanes, one or two thruster pods, tilted fins; 2-4 m long.
+        budgets: [tiny, small]
+        tags: [tilted, thin, hierarchy]
+      - name: planetary_rover
+        description: chassis on 4-8 wheels in rows with visible suspension arms, sensor mast with camera head, antenna, tilted solar panel; 2-6 m long.
+        budgets: [small, medium]
+        tags: [array, tilted, thin, open_frame, hierarchy]
+      - name: quad_drone
+        description: central body, 4-8 arms in a radial ring, rotor discs or torus guards at arm ends, camera pod, landing skids; 0.3-3 m across.
+        budgets: [tiny, small]
+        tags: [array, thin, axisym, open_frame, hierarchy]
+      - name: defense_turret
+        description: round base, rotating ring, gun housing elevated 0-45 deg, 1-4 barrels in a row or radial cluster (gatling), optional shield plates and sensor; 1-5 m.
+        budgets: [small, medium]
+        tags: [array, tilted, axisym, hierarchy]
+      - name: satellite
+        description: box or cyl bus, 2-4 solar panel wings in segment rows on thin booms, dish antenna, whip antennas, thrusters; 2-15 m span.
+        budgets: [small, medium]
+        tags: [array, tilted, thin, open_frame, hierarchy]
+      - name: rocket
+        description: cylindrical stages with nose cone, 3-6 fins in a radial ring (swept), optional boosters, landing legs splayed 20-45 deg, engine bells; 5-60 m tall.
+        budgets: [tiny, small, medium]
+        tags: [array, tilted, thin, axisym, hierarchy]
+      - name: hover_tank
+        description: wide armoured hull with skirt plates as a row, turret with main barrel elevated 0-30 deg, side pods, vents; 5-12 m long.
+        budgets: [small, medium]
+        tags: [array, tilted, hierarchy]
+      - name: utility_robot
+        description: boxy machine on tracks or wheels, 1-2 jointed arms (shoulder, elbow, wrist, claw) at 15-75 deg, sensor head, cargo bed or tool; 1-4 m.
+        budgets: [small, medium]
+        tags: [array, tilted, thin, hierarchy]
+    held_out:
+      - name: lunar_lander
+        description: octagonal descent stage, 3-4 legs splayed 20-45 deg with foot pads in a radial ring, ascent cabin on top, dish and antennas, thruster quads; 3-8 m.
+        budgets: [small, medium]
+        tags: [array, tilted, thin, axisym, open_frame, hierarchy]
