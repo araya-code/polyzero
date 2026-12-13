@@ -32,6 +32,21 @@ from polyzero.render import camera_rig, channels, frame, rasterise, triangle_sou
 TARGET = 400.0
 
 
+class NoFastPath(torch.nn.Module):
+    """Runs a dynamic-int8 copy with the MHA fast path off (its check reads Linear.weight, a method once quantized)."""
+
+    def __init__(self, m):
+        super().__init__()
+        self.m = m
+
+    def forward(self, *x):
+        torch.backends.mha.set_fastpath_enabled(False)
+        try:
+            return self.m(*x)
+        finally:
+            torch.backends.mha.set_fastpath_enabled(True)
+
+
 def timed(fn, reps, warm=3):
     for _ in range(warm):
         fn()
@@ -98,7 +113,7 @@ def main():
         for preset in a.presets:
             for res in a.res:
                 fp32 = make(preset, cfg, res).eval()
-                int8 = torch.ao.quantization.quantize_dynamic(fp32, {torch.nn.Linear}, dtype=torch.qint8)  # a copy
+                int8 = NoFastPath(torch.ao.quantization.quantize_dynamic(fp32, {torch.nn.Linear}, dtype=torch.qint8))  # a copy
                 params, over = n_params(fp32), leaf_overhead(cfg, res, fp32, a.reps)
                 print(f"{preset} {params / 1e6:.2f}M res {res}: leaf overhead {over * 1000:.2f} ms", flush=True)
                 for parts in a.parts:
