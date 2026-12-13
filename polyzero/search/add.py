@@ -325,7 +325,7 @@ def build_from_target(blind, judge, cfg, seed=0):
     r = judge.refine(prog, seed, max_evals=max(n, 50), p_evals=b["p_evals"][tier], seconds=clock(max(n, 50)), enum=False)
     prog = recolour(ir.from_dict(r.program), blind, cfg, pal)
     cur = judge.evaluate(prog)
-    stage("refine", e0, {"iou": r.iou, "passed": r.passed, "repaired": r.repaired, "out_of_evals": r.out_of_evals,
+    stage("refine", e0, {"iou": r.iou, "passed": r.passed, "repaired": r.repaired, "out_of_evals": r.out_of_evals, "snap_ties": r.snap_ties,
                         "clock_out": any(st[0] == "out of time" for st in r.stages) and not r.out_of_evals,
                         "final_out_of_time": r.final_out_of_time, "enum_out_of_time": bool((r.enum_report or {}).get("out_of_time"))})
     e0 = judge.evals
@@ -390,7 +390,7 @@ def build_from_target(blind, judge, cfg, seed=0):
     n = max(total - judge.evals - e_cost, share["final"] // 2, 50)  # all unspent evals, >= the reserve
     r = judge.refine(prog, seed + 1, max_evals=n, p_evals=b["p_evals"][tier], seconds=clock(n + e_cost), enum=True)
     prog = recolour(ir.from_dict(r.program), blind, cfg, pal)
-    stage("final", e0, {"iou": r.iou, "passed": r.passed, "out_of_evals": r.out_of_evals,
+    stage("final", e0, {"iou": r.iou, "passed": r.passed, "out_of_evals": r.out_of_evals, "snap_ties": r.snap_ties,
                         "enum_evals": (r.enum_report or {}).get("evals", 0),
                         "clock_out": any(st[0] == "out of time" for st in r.stages) and not r.out_of_evals,
                         "final_out_of_time": r.final_out_of_time, "enum_out_of_time": bool((r.enum_report or {}).get("out_of_time"))})

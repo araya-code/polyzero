@@ -2,11 +2,13 @@
 every stage-E call (discrete.enumerate_fields) and every final-phase call (_Search.final), programs saved.
 
   python scripts/lifted_build.py --out out/d43/cpu_lifted [--set m1v2|examples] [--seeds 0] [--threads 16] [NAME ...]
+  PYTHONHASHSEED=1 python scripts/lifted_build.py --hashseed-probe --out out/... NAME ...   (D44(11)(v), never a reference)
 
 Rows append to OUT/rows.jsonl (resumable: (name, seed) already there is skipped); programs to OUT/progs/NAME_sSEED.yaml.
 Device: whatever torch sees (hide HIP/CUDA in the env for the CPU gate device)."""
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -27,7 +29,24 @@ ap.add_argument("--out", required=True)
 ap.add_argument("--set", choices=["m1v2", "examples"], default="m1v2")
 ap.add_argument("--seeds", type=int, nargs="+", default=[0])
 ap.add_argument("--threads", type=int, default=16)
+ap.add_argument("--hashseed-probe", action="store_true",
+                help="D44(11)(v): seed-independence rerun under a PYTHONHASHSEED other than 0; writes under out/ only")
 a = ap.parse_args()
+hashseed = os.environ.get("PYTHONHASHSEED")  # D44(11): read by the interpreter at start; environment() records it in env
+def _seed(v):
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return None
+
+
+if a.hashseed_probe:
+    if _seed(hashseed) in (None, 0):  # "00" is seed 0 to Python
+        raise SystemExit("refusing: --hashseed-probe needs PYTHONHASHSEED set to a number other than 0 (D44(11)(v))")
+    if not (ROOT / a.out).resolve().is_relative_to((ROOT / "out").resolve()):
+        raise SystemExit("refusing: --hashseed-probe writes under out/ only (its rows are never a reference)")
+elif hashseed != "0":  # D44(11): reference builds are pinned (set before the interpreter starts)
+    raise SystemExit("refusing: run with PYTHONHASHSEED=0 (D44(11))")
 torch.set_num_threads(a.threads)
 assert torch.get_num_threads() == a.threads, (torch.get_num_threads(), a.threads)
 out = ROOT / a.out
@@ -73,8 +92,11 @@ for seed in a.seeds:
         row = {"name": name, "seed": seed, "set": a.set, "budget": truth.budget, "iou": round(s["iou_orbit"], 4),
                "parts": len(prog.parts), "evals": rep["evals"], "failures": [f.code for f in s["failures"]],
                "wall": round(time.perf_counter() - t, 1), "enum_calls": enum_calls[:], "final_calls": final_calls[:],
+               "snap_ties": sum(x.get("snap_ties", 0) for x in rep["stages"]),  # D44(11)
                "stages": [{k: x.get(k) for k in ("stage", "evals", "seconds")} for x in rep["stages"]],
                "threads": torch.get_num_threads(), "cuda": torch.cuda.is_available(), "env": head}
+        if a.hashseed_probe:
+            row["hashseed_probe"] = hashseed
         print(json.dumps({k: row[k] for k in ("name", "seed", "iou", "parts", "evals", "wall")})
               + f" enum {[c['seconds'] for c in enum_calls]} final {[c['seconds'] for c in final_calls]}", flush=True)
         with rows_path.open("a") as f:

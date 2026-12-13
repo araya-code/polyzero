@@ -107,7 +107,8 @@ def test_check_fails_on_tampered_reference_and_missing_outputs(tmp_path):
     assert "FAIL  all 45 built (0)" in r.stdout and "NOT READY" in r.stdout
 
 
-LINUX16 = "# python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  commit 19f7118d93"
+LINUX16 = ("# python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0"
+           "  commit 19f7118d93")
 
 
 def test_check_wants_a_native_linux_reference_and_cross_os_identity(tmp_path):
@@ -223,3 +224,9 @@ def test_cap_changes_allow_only_raised_cap_keys():
     assert cap_changes(ref, other)[1] == ["build.clock_factor"]
     budget = {**tag, "build": {**tag["build"], "evals": {"tiny": 5000}}}
     assert cap_changes(ref, budget)[1] == ["build.evals.tiny"]
+
+
+def test_check_fails_a_reference_without_the_pinned_hash_seed(tmp_path):
+    """D44(11): the reference env must record PYTHONHASHSEED=0."""
+    r = _check(tmp_path, _ref(tmp_path, meta={"env": [LINUX16.replace("hashseed 0", "hashseed random")], "cross_os": _xo()}))
+    assert "FAIL  reference built in one environment" in r.stdout, r.stdout + r.stderr

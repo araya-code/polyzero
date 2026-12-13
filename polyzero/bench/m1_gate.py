@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import platform
 import subprocess
 import sys
@@ -173,6 +174,7 @@ def _row(name, tier, prog, s, report, ident, cfg, seen, ident_own=None, truth=No
             "d_ratio": report.get("d_ratio"), "seen_in_smoke": name in seen,
             "start_kept": report.get("start_kept", []), "start_dropped": report.get("start_dropped", 0),
             "final_pruned": len(report.get("final_pruned", [])),
+            "snap_ties": sum(x.get("snap_ties", 0) for x in report.get("stages", [])),  # D44(11), report only
             "final_prune_evals": (report.get("final_prune") or {}).get("evals"),
             "final_prune_seconds": (report.get("final_prune") or {}).get("seconds"),
             "final_prune_iou_lost": (report.get("final_prune") or {}).get("iou_lost"),
@@ -218,6 +220,8 @@ def main(argv=None):
     T = m["threshold"]
     folder = ROOT / {"m1v2": "targets/m1v2", "h1": "targets/h1", "h2": "targets/h2", "examples": "examples"}[args.set]
     env = machine()
+    if args.set != "examples" and os.environ.get("PYTHONHASHSEED") != "0":
+        raise SystemExit("refusing: gate sets run with PYTHONHASHSEED=0 (D44(11); set it before python starts)")
     if env["dirty"] and not (args.allow_dirty and args.set == "examples"):
         raise SystemExit("refusing: the working tree has uncommitted changes (freeze the code first)")
     if args.set in ("m1v2", "h1", "h2") and not manifest_ok(folder):

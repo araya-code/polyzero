@@ -1,0 +1,73 @@
+2026-12-13T23:17:20+05:30 rebuild ended: ALLDONE rc=0 2026-12-13T23:17:09+05:30
+   45 out/linux16_ref3/m1v2/rows.jsonl
+   21 out/linux16_ref3/examples/rows.jsonl
+   66 total
+== ref_build stage 2026-12-13T23:17:20+05:30
+3(b1) cross-OS (D44(8)): 41/53 identical (n_cross 53), mean dIoU 0.00029, max |d| 0.016
+  m1v2 04_spear_rack s0: iou [0.6593, 0.6593] d +0.0000 evals [3292, 3292] parts [5, 5] same_prog False first None reach False->False id True->True below_floor None->None
+  m1v2 05_throne s0: iou [0.9653, 0.9653] d +0.0000 evals [2471, 2470] parts [6, 6] same_prog True first refine reach True->True id True->True below_floor None->None
+  m1v2 09_four_poster_bed s0: iou [0.823, 0.839] d +0.0160 evals [3723, 3507] parts [10, 9] same_prog False first additions reach False->False id True->True below_floor None->None
+  m1v2 12_satellite_dish s0: iou [0.8894, 0.8882] d -0.0012 evals [3944, 3764] parts [11, 11] same_prog False first final reach True->True id True->True below_floor None->None
+  m1v2 15_quad_drone s0: iou [0.855, 0.8538] d -0.0012 evals [3739, 3338] parts [9, 8] same_prog False first additions reach True->True id True->True below_floor None->None
+  m1v2 20_tank s0: iou [0.9596, 0.9609] d +0.0013 evals [3703, 3703] parts [10, 10] same_prog False first final reach True->True id True->True below_floor None->None
+  m1v2 22_palm_tree s0: iou [0.8082, 0.8082] d +0.0000 evals [3396, 3396] parts [9, 9] same_prog False first None reach False->False id True->True below_floor None->None
+  m1v2 27_arch_gate s0: iou [0.9982, 0.9982] d +0.0000 evals [2443, 2442] parts [4, 4] same_prog True first refine reach True->True id True->True below_floor None->None
+  m1v2 37_wheelbarrow s0: iou [0.923, 0.9263] d +0.0033 evals [3333, 3387] parts [9, 9] same_prog False first additions reach True->True id True->True below_floor None->None
+  m1v2 38_grindstone s0: iou [0.9026, 0.89] d -0.0126 evals [3296, 3387] parts [10, 8] same_prog False first additions reach True->True id True->True below_floor None->None
+  m1v2 44_tiered_cake s0: iou [0.9582, 0.9613] d +0.0031 evals [3409, 3300] parts [3, 5] same_prog False first additions reach True->True id True->True below_floor None->None
+  m1v2 45_drumstick s0: iou [0.9744, 0.9809] d +0.0065 evals [3396, 3179] parts [4, 4] same_prog False first final reach True->True id True->True below_floor None->None
+D42(6) bar on the CPU-16 reference (D43 amendment 2)
+  ok    the 7 keep their floors on s0-2: 21/21 (need 21/21) []
+  ok    t1+2 reach 30/32 (>= 30, pre-prune)
+  ok    t1+2 identified 32/32 (32/32)
+  ok    no prop drops > .03 vs M1.7: {}
+  ok    mean IoU 0.9268 (>= .891)
+        mean part ratio 1.557 (report; CPU-4 dev 1.548, pre-prune 1.658)
+        failures: []
+
+D40(1) cap evidence (idle: yes: Arjun 13 Dec ~20:31 'yes pc is free until tomorrow'; load in out/linux16_ref3/uptime.log; builder = git show 70a2809:scripts/lifted_build.py; timing evidence only if idle)
+        refine.enum.max_seconds.tiny: max 17.74 s (19_space_fighter s0), current 70, proposed 70
+        refine.enum.max_seconds.small: max 5.29 s (34_candelabra s0), current 60, proposed 60
+        refine.enum.max_seconds.medium: max 7.06 s (watchtower s0), current 90, proposed 90
+        refine.enum.max_seconds.large: no calls (current 90)
+        refine.enum.max_seconds.huge: no calls (current 90)
+        refine.final_max_seconds.tiny: max 8.01 s (43_burger s0), current 65, proposed 65
+        refine.final_max_seconds.small: max 2.49 s (40_robot s0), current 30, proposed 30
+        refine.final_max_seconds.medium: max 3.92 s (watchtower s1), current 40, proposed 40
+        refine.final_max_seconds.large: no calls (current 30)
+        refine.final_max_seconds.huge: no calls (current 30)
+        refine/final stage s/eval max [(0.124, '43_burger', 0, 'refine'), (0.081, '12_satellite_dish', 0, 'refine'), (0.078, '09_four_poster_bed', 0, 'refine'), (0.077, '02_horned_helmet', 0, 'refine'), (0.076, 'well', 2, 'refine')] vs s_per_eval_cpu4 x clock_factor = 0.66 (final includes stage E and final(); report)
+
+REFERENCE OK
+
+ref_build rc=0
+== ref_compare 2026-12-13T23:17:58+05:30
+  ok    (i) 66 rows (old 66), all with snap_ties; missing []
+  ok    (i) 59 rows without ties identical (fields ('iou', 'evals', 'parts', 'failures', 'budget') + prog); differ {}
+  ok    (ii) 7 rows with ties [{'row': '06_pillory_stocks s0', 'ties': 1, 'dIoU': 0.0, 'evals': [3045, 3045], 'parts': [5, 5], 'same_prog': True}, {'row': '08_catapult s0', 'ties': 4, 'dIoU': 0.0, 'evals': [3303, 3303], 'parts': [9, 9], 'same_prog': True}, {'row': '20_tank s0', 'ties': 7, 'dIoU': 0.0, 'evals': [3703, 3703], 'parts': [10, 10], 'same_prog': True}, {'row': '31_amphora s0', 'ties': 1, 'dIoU': 0.0, 'evals': [3257, 3257], 'parts': [11, 11], 'same_prog': True}, {'row': '34_candelabra s0', 'ties': 1, 'dIoU': 0.0, 'evals': [5027, 5027], 'parts': [13, 13], 'same_prog': True}, {'row': '37_wheelbarrow s0', 'ties': 4, 'dIoU': 0.0, 'evals': [3387, 3387], 'parts': [9, 9], 'same_prog': True}, {'row': '40_robot s0', 'ties': 4, 'dIoU': 0.0, 'evals': [3917, 3917], 'parts': [11, 11], 'same_prog': True}]; reach/identified/below_floor changed []
+  ok    (ii) 20_tank s0 reproduces the old IoU: 0.9609 -> 0.9609
+  ok    (iii) meta.cross_os ok (D44(8) bounds): True, identical 41/53
+  ok    (iv) bar.txt: REFERENCE OK
+  ok    guard: max lifted t1+2 wall ('43_burger s0', 337.5) <= 400.0 s
+REBUILD ACCEPTED (D44(11))
+ref_compare rc=0
+== caps_recheck 2026-12-13T23:17:58+05:30
+old union 11 (= old top-6 sets: True); joined the top-6 sets [('watchtower', 2)]; union rows with a changed program []
+  refine.enum.max_seconds.tiny: max 33.5 s (12_satellite_dish s0 cpu4), current 70, proposed 70
+  refine.enum.max_seconds.small: max 5.29 s (34_candelabra s0 cpu16), current 60, proposed 60
+  refine.enum.max_seconds.medium: max 7.06 s (watchtower s0 cpu16), current 90, proposed 90
+  refine.enum.max_seconds.large: no calls (current 90)
+  refine.enum.max_seconds.huge: no calls (current 90)
+  refine.final_max_seconds.tiny: max 32.27 s (43_burger s0 cpu4), current 65, proposed 65
+  refine.final_max_seconds.small: max 2.49 s (40_robot s0 cpu16), current 30, proposed 30
+  refine.final_max_seconds.medium: max 18.61 s (watchtower s1 cpu4), current 40, proposed 40
+  refine.final_max_seconds.large: no calls (current 30)
+  refine.final_max_seconds.huge: no calls (current 30)
+  build.s_per_eval_cpu4: CPU-4 max 0.320 (43_burger s0) -> 0.33, current 0.33
+re-time on CPU-4: ['watchtower s2']; raise []
+CAPS STEP OPEN: re-time / raise first (D44(11)(vii))
+caps rc=1
+== C1c targeted tests 2026-12-13T23:17:58+05:30
+......................                                                   [100%]
+22 passed in 24.15s
+AFTERDONE 2026-12-13T23:18:23+05:30

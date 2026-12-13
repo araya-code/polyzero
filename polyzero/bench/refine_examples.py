@@ -112,7 +112,9 @@ def environment():
         t = f"torch {torch.__version__} threads {torch.get_num_threads()} cuda {torch.cuda.is_available()}"
     except ImportError:
         t = "no torch"
-    return f"# python {sys.version.split()[0]}  {t}  {platform.platform()}"
+    import os
+    seed = os.environ.get("PYTHONHASHSEED", "random")  # D44(11): gate and reference runs pin 0
+    return f"# python {sys.version.split()[0]}  {t}  {platform.platform()}  hashseed {seed}"
 
 
 def main(argv=None):

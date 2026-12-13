@@ -70,7 +70,7 @@ def check(ok, text):
 def linux_env(env):
     """D44: native Linux (not WSL), no GPU; the torch build of the reference when it is known."""
     env = str(env)
-    return ("Linux" in env and "microsoft" not in env.lower() and "cuda False" in env
+    return ("Linux" in env and "microsoft" not in env.lower() and "cuda False" in env and "hashseed 0" in env  # D44(11)
             and (not REF_TORCH or f"torch {REF_TORCH} " in env))
 
 
@@ -79,7 +79,7 @@ def headers(log, kind):
     need = {"gate": "device=cpu threads=16 cuda=False", "cpu4": "threads=4 cuda=False"}[kind]
     hs = [l for l in read(OUT / log).splitlines() if l.startswith("# pregate ")]
     bad = [h[:160] for h in hs if f"tag={a.tag} " not in h or "dirty=False" not in h or " idle=yes" not in h
-           or "host=Linux" not in h or "microsoft" in h.lower() or need not in h
+           or "host=Linux" not in h or "microsoft" in h.lower() or need not in h or " hashseed=0 " not in h
            or (REF_TORCH and f"torch={REF_TORCH} " not in h)]
     check(bool(hs) and not bad, f"{log}: {len(hs)} pregate header(s) on tag, clean, idle=yes, native Linux, torch "
                                 f"{REF_TORCH}, {kind}; bad: {bad}")

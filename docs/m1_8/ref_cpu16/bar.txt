@@ -7,17 +7,17 @@ D42(6) bar on the CPU-16 reference (D43 amendment 2)
         mean part ratio 1.557 (report; CPU-4 dev 1.548, pre-prune 1.658)
         failures: []
 
-D40(1) cap evidence (idle: yes: Arjun 13 Dec 08:17 'Yes, PC is free' (and 12:10 'Yes, keep running'); load in docs/m1_8/ref_cpu16_run/uptime.log; timing evidence only if idle)
-        refine.enum.max_seconds.tiny: max 23.57 s (12_satellite_dish s0), current 30, proposed 50  RAISE
-        refine.enum.max_seconds.small: max 5.97 s (well s2), current 60, proposed 60
-        refine.enum.max_seconds.medium: max 7.94 s (watchtower s0), current 90, proposed 90
+D40(1) cap evidence (idle: yes: Arjun 13 Dec ~20:31 'yes pc is free until tomorrow'; load in out/linux16_ref3/uptime.log; builder = git show 70a2809:scripts/lifted_build.py; timing evidence only if idle)
+        refine.enum.max_seconds.tiny: max 17.74 s (19_space_fighter s0), current 70, proposed 70
+        refine.enum.max_seconds.small: max 5.29 s (34_candelabra s0), current 60, proposed 60
+        refine.enum.max_seconds.medium: max 7.06 s (watchtower s0), current 90, proposed 90
         refine.enum.max_seconds.large: no calls (current 90)
         refine.enum.max_seconds.huge: no calls (current 90)
-        refine.final_max_seconds.tiny: max 19.64 s (43_burger s0), current 15, proposed 40  RAISE
-        refine.final_max_seconds.small: max 4.73 s (40_robot s0), current 30, proposed 30
-        refine.final_max_seconds.medium: max 8.88 s (watchtower s1), current 30, proposed 30
+        refine.final_max_seconds.tiny: max 8.01 s (43_burger s0), current 65, proposed 65
+        refine.final_max_seconds.small: max 2.49 s (40_robot s0), current 30, proposed 30
+        refine.final_max_seconds.medium: max 3.92 s (watchtower s1), current 40, proposed 40
         refine.final_max_seconds.large: no calls (current 30)
         refine.final_max_seconds.huge: no calls (current 30)
-        refine/final stage s/eval max [(0.159, '43_burger', 0, 'refine'), (0.096, 'barrel', 0, 'refine'), (0.096, '12_satellite_dish', 0, 'refine'), (0.094, 'barrel', 2, 'refine'), (0.094, 'barrel', 1, 'refine')] vs s_per_eval_cpu4 x clock_factor = 0.34 (final includes stage E and final(); report)
+        refine/final stage s/eval max [(0.124, '43_burger', 0, 'refine'), (0.081, '12_satellite_dish', 0, 'refine'), (0.078, '09_four_poster_bed', 0, 'refine'), (0.077, '02_horned_helmet', 0, 'refine'), (0.076, 'well', 2, 'refine')] vs s_per_eval_cpu4 x clock_factor = 0.66 (final includes stage E and final(); report)
 
 REFERENCE OK
