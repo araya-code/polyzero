@@ -4,7 +4,22 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (14 Dec ~23:00, native Linux, overnight run) — START HERE
+## RESUME HERE (15 Dec ~02:45, native Linux, overnight run) — START HERE
+- **O2 run 1 (9000a42): Rust op layer NOT kept** (well 1.58 < 2.0; watchtower 4.01). Advisor (xhigh) rulings in
+  docs/m2/o2/o2_log.md section 3: raster keys kept (byte check PASS, 3a); ONE run 2 allowed after declared shared cuts
+  (section 4: frozen sha256 list, arm-neutral validity rule, deadlines 16 Dec 15:00 cuts / 19:00 launch); the scalar
+  control arm may be the STOP C search kernel (DECISIONS control-arm row).
+- **Cuts K1-K4 committed d14dfef** (section 4a; 0 differences vs the pre-cut branch, 3,811 programs x 3 arms).
+  Run-2 driver + verdict committed 0ae9510: `scripts/ops/run2.sh` (frozen list, one run only, unchanged out/o2/keep.sh)
+  and `scripts/o2_run2_verdict.py`. Expected well ratio ~1.8-1.9 (likely NOT kept; run anyway, it is pre-declared).
+- **In progress (out/o2/eq2/):** pre-run-2 equivalence: fingerprint 4498 --check off/rust/scalar, harness 3 rules x 2
+  arms (done: 0 differences), pytest POLYZERO_NATIVE=1 and =0. Then run2.sh ALONE (load < 1), then STOP C:
+  add a DECISIONS line naming the code commit, `scripts/ops/stopc2.sh ARM CODE_COMMIT` alone (ARM = rust only if run 2
+  is valid + kept before 16 Dec 22:00, else scalar), `scripts/stopc2_verdict.py`; then step 6, step 7.
+- Progress signal for silent jobs: `scripts/ops/cputick.sh LOG PID...` (appends CPU ticks only when they grow), then
+  watchdog.sh on that LOG.
+
+## Earlier: 14 Dec ~23:00, overnight run
 - **STRICT RULE — progress check every 30 min (Arjun, 15 Dec, after 3.5 h lost to a ROCm deadlock):** every
   background job is checked at least every 30 min for PROGRESS (its log grows / its output advances), not only that
   its PID is alive. Launch every long job with `scripts/ops/watchdog.sh LOG PID...` as its background watcher (it exits
