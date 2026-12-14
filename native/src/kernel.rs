@@ -5,6 +5,7 @@
 //! The one BLAS matrix product on this path (bevel's bent-face planarity, `@`) is a decision only: two-tier.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 pub const EPS: f64 = 1e-12;
 pub type P = [f64; 3];
@@ -20,6 +21,17 @@ pub fn kerr(code: &'static str, detail: &str) -> KErr {
 }
 
 pub type KRes<T> = Result<T, KErr>;
+
+/// Not a kernel error: native cannot decide this op exactly (a BLAS-rounded decision inside its guard band, a
+/// too-wide width the D22 clamp would bisect, or a state the Python path would crash on). The caller re-runs the
+/// op in Python, which stays the reference, and counts it.
+pub fn fallback(why: &str) -> KErr {
+    KErr { code: "fallback", detail: why.to_string() }
+}
+
+/// numpy's `@` (BLAS dgemv) may round a 3-term dot differently from the sequential sum (any order, FMA or not:
+/// |error| <= ~3.3e-16 x sum|terms|; ours adds as much again). A threshold decision is exact only outside this band.
+pub const BLAS_BAND: f64 = 1e-15;
 
 #[derive(Clone, Debug)]
 pub struct Mesh {
@@ -545,7 +557,10 @@ pub fn bevel(mesh: &Mesh, selected: &BTreeSet<(i64, i64)>, width: f64, segments:
         };
         let new = verts.len() as i64;
         verts.push(position);
-        sectors.get_mut(&v).unwrap().push(new);
+        match sectors.get_mut(&v) {
+            Some(s) => s.push(new),
+            None => return Err(fallback("bevel sector")),
+        }
         for &face in faces {
             corner.insert((face, v), new);
         }
@@ -572,7 +587,12 @@ pub fn bevel(mesh: &Mesh, selected: &BTreeSet<(i64, i64)>, width: f64, segments:
                 let mut dev = f64::NEG_INFINITY;
                 let mut nan = false;
                 for q in &new_points {
-                    let x = dot(sub(*q, mean), un).abs();
+                    let r = sub(*q, mean);
+                    let x = dot(r, un).abs();
+                    let mag = (r[0] * un[0]).abs() + (r[1] * un[1]).abs() + (r[2] * un[2]).abs();
+                    if (x - tol).abs() <= BLAS_BAND * mag {
+                        return Err(fallback("planar band"));
+                    }
                     nan |= x.is_nan();
                     if x > dev {
                         dev = x;
@@ -605,9 +625,14 @@ pub fn bevel(mesh: &Mesh, selected: &BTreeSet<(i64, i64)>, width: f64, segments:
         }
     }
     for &(u, v) in selected.iter() {
-        let f = owner[&(u, v)];
-        let g = owner[&(v, u)];
-        let (fu, fv, gu, gv) = (corner[&(f, u)], corner[&(f, v)], corner[&(g, u)], corner[&(g, v)]);
+        let (f, g) = match (owner.get(&(u, v)), owner.get(&(v, u))) {
+            (Some(&f), Some(&g)) => (f, g),
+            _ => return Err(fallback("bevel owner")),
+        };
+        let (fu, fv, gu, gv) = match (corner.get(&(f, u)), corner.get(&(f, v)), corner.get(&(g, u)), corner.get(&(g, v))) {
+            (Some(&a), Some(&b), Some(&c), Some(&d)) => (a, b, c, d),
+            _ => return Err(fallback("bevel corner")),
+        };
         if segments == 1 {
             faces.push(vec![fv, fu, gu, gv]);
         } else {
@@ -632,7 +657,7 @@ pub fn bevel(mesh: &Mesh, selected: &BTreeSet<(i64, i64)>, width: f64, segments:
                 lp.push(m);
             }
             // sum(verts[k] for k in loop) / len(loop): Python sum starts at 0 (0 + x = x exactly)
-            let mut s = verts[lp[0] as usize];
+            let mut s = add([0.0; 3], verts[lp[0] as usize]); // 0 + -0.0 = +0.0, like Python's sum
             for &k in &lp[1..] {
                 s = add(s, verts[k as usize]);
             }
@@ -648,11 +673,221 @@ pub fn bevel(mesh: &Mesh, selected: &BTreeSet<(i64, i64)>, width: f64, segments:
     let mut seams = BTreeSet::new();
     for &(a, b) in mesh.seams.iter() {
         if !selected.contains(&(a, b)) {
-            let f = by_edge[&(a, b)][0];
+            let f = match by_edge.get(&(a, b)) {
+                Some(fs) => fs[0],
+                None => return Err(fallback("bevel seam")),
+            };
             seams.insert(edge(*corner.get(&(f, a)).unwrap_or(&a), *corner.get(&(f, b)).unwrap_or(&b)));
         }
     }
     Ok(Mesh { v: verts, f: faces, seams })
+}
+
+
+// ---------------------------------------------------------------- extrude
+
+/// LAPACK dgelsd (ILP64, Fortran ABI, no hidden string arguments): numpy's own, from the OpenBLAS it ships, set by
+/// the Python loader (pz_set_gelsd). np.linalg.lstsq = workspace query + this call; same lib, same protocol, same
+/// bytes (60,000 random cases). Unset -> extrude falls back to Python.
+type Gelsd = unsafe extern "C" fn(
+    *const i64, *const i64, *const i64, *mut f64, *const i64, *mut f64, *const i64, *mut f64, *const f64,
+    *mut i64, *mut f64, *const i64, *mut i64, *mut i64,
+);
+pub static GELSD: AtomicUsize = AtomicUsize::new(0);
+
+/// np.linalg.lstsq(matrix, b, rcond)[0] for an (m, 3) matrix given row by row
+fn lstsq3(rows: &[P], b: f64, rcond: f64) -> KRes<P> {
+    let addr = GELSD.load(Ordering::Relaxed);
+    if addr == 0 {
+        return Err(fallback("no lapack"));
+    }
+    let f: Gelsd = unsafe { std::mem::transmute::<usize, Gelsd>(addr) };
+    let m = rows.len() as i64;
+    let n = 3i64;
+    let nrhs = 1i64;
+    let lda = m.max(1);
+    let ldb = m.max(n).max(1);
+    let mut a = vec![0.0f64; (m * n) as usize]; // Fortran order
+    for (i, r) in rows.iter().enumerate() {
+        for j in 0..3 {
+            a[j * m as usize + i] = r[j];
+        }
+    }
+    let mut bb = vec![0.0f64; ldb as usize];
+    for i in 0..m as usize {
+        bb[i] = b;
+    }
+    let mut s = vec![0.0f64; m.min(n).max(1) as usize];
+    let mut rank = 0i64;
+    let mut info = 0i64;
+    let mut wq = 0.0f64;
+    let mut iq = 0i64;
+    let query = -1i64;
+    // the query does not touch a / b; numpy passes its own buffers, so do we
+    unsafe {
+        f(&m, &n, &nrhs, a.as_mut_ptr(), &lda, bb.as_mut_ptr(), &ldb, s.as_mut_ptr(), &rcond, &mut rank, &mut wq, &query, &mut iq, &mut info);
+    }
+    if info != 0 {
+        return Err(fallback("gelsd query"));
+    }
+    let lwork = wq as i64; // numpy: (fortran_int)work_size_query
+    let mut work = vec![0.0f64; lwork.max(1) as usize];
+    let mut iwork = vec![0i64; iq.max(1) as usize];
+    unsafe {
+        f(&m, &n, &nrhs, a.as_mut_ptr(), &lda, bb.as_mut_ptr(), &ldb, s.as_mut_ptr(), &rcond, &mut rank, work.as_mut_ptr(), &lwork, iwork.as_mut_ptr(), &mut info);
+    }
+    if info != 0 {
+        return Err(fallback("gelsd did not converge")); // numpy raises LinAlgError: Python reproduces it
+    }
+    Ok([bb[0], bb[1], bb[2]])
+}
+
+/// ops._regions: edge-connected groups, each sorted, in order of their first face in `selected`
+fn regions(mesh: &Mesh, selected: &[usize]) -> Vec<Vec<usize>> {
+    let chosen: HashSet<usize> = selected.iter().copied().collect();
+    let mut neighbours: HashMap<usize, BTreeSet<usize>> = selected.iter().map(|&i| (i, BTreeSet::new())).collect();
+    for (_, fs) in mesh.edge_faces().iter() {
+        for &a in fs {
+            for &b in fs {
+                if a != b && chosen.contains(&a) && chosen.contains(&b) {
+                    neighbours.get_mut(&a).unwrap().insert(b);
+                }
+            }
+        }
+    }
+    let mut seen: HashSet<usize> = HashSet::new();
+    let mut out = Vec::new();
+    for &start in selected {
+        if seen.contains(&start) {
+            continue;
+        }
+        let mut group = Vec::new();
+        let mut todo = vec![start];
+        seen.insert(start);
+        while let Some(i) = todo.pop() {
+            group.push(i);
+            for &j in neighbours[&i].iter() {
+                if seen.insert(j) {
+                    todo.push(j);
+                }
+            }
+        }
+        group.sort_unstable();
+        out.push(group);
+    }
+    out
+}
+
+pub fn extrude(mesh: &Mesh, selected: &[usize], distance: f64, region: bool, cfg: &Cfg) -> KRes<Mesh> {
+    let mut verts = mesh.v.clone();
+    let mut faces = mesh.f.clone();
+    let mut owner: HashMap<(i64, i64), usize> = HashMap::new();
+    for (i, f) in mesh.f.iter().enumerate() {
+        let n = f.len();
+        for k in 0..n {
+            owner.insert((f[k], f[(k + 1) % n]), i);
+        }
+    }
+    let groups = if region { regions(mesh, selected) } else { selected.iter().map(|&i| vec![i]).collect() };
+    for group in &groups {
+        let mut normals: BTreeMap<i64, Vec<P>> = BTreeMap::new(); // iterated sorted, like `for v in sorted(normals)`
+        for &i in group {
+            let n = mesh.normal(i)?;
+            for &v in &mesh.f[i] {
+                normals.entry(v).or_default().push(n);
+            }
+        }
+        let mut new: HashMap<i64, i64> = HashMap::new();
+        for (&v, matrix) in normals.iter() {
+            let d = lstsq3(matrix, distance, 1e-6)?;
+            // np.abs(matrix @ d - distance).max() > max_res * |distance|: `@` is BLAS dgemv -> guard band
+            let thr = cfg.max_res * distance.abs();
+            let mut worst = f64::NEG_INFINITY;
+            let mut nan = false;
+            for r in matrix {
+                let x = (dot(*r, d) - distance).abs();
+                let mag = (r[0] * d[0]).abs() + (r[1] * d[1]).abs() + (r[2] * d[2]).abs();
+                if (x - thr).abs() <= BLAS_BAND * mag {
+                    return Err(fallback("residual band"));
+                }
+                nan |= x.is_nan();
+                if x > worst {
+                    worst = x;
+                }
+            }
+            if !nan && worst > thr {
+                return Err(kerr("opposed_normals", ""));
+            }
+            if norm(d) > cfg.max_miter * distance.abs() {
+                return Err(kerr("miter_limit", ""));
+            }
+            new.insert(v, verts.len() as i64);
+            verts.push(add(mesh.v[v as usize], d));
+        }
+        let mut directed: HashSet<(i64, i64)> = HashSet::new();
+        for &i in group {
+            let f = &mesh.f[i];
+            let n = f.len();
+            for k in 0..n {
+                directed.insert((f[k], f[(k + 1) % n]));
+            }
+        }
+        let mut starts: Vec<i64> = directed.iter().filter(|(a, b)| !directed.contains(&(*b, *a))).map(|(a, _)| *a).collect();
+        let count = starts.len();
+        starts.sort_unstable();
+        starts.dedup();
+        if starts.len() != count {
+            return Err(kerr("pinched_region", "region touches itself at a corner"));
+        }
+        let ingroup: HashSet<usize> = group.iter().copied().collect();
+        for &i in group {
+            faces[i] = mesh.f[i].iter().map(|v| new[v]).collect();
+        }
+        for &i in group {
+            let f = &mesh.f[i];
+            let n = f.len();
+            for k in 0..n {
+                let (a, b) = (f[k], f[(k + 1) % n]);
+                if directed.contains(&(b, a)) {
+                    continue;
+                }
+                let wall = vec![a, b, new[&b], new[&a]];
+                if let Some(&outside) = owner.get(&(b, a)) {
+                    if !ingroup.contains(&outside) {
+                        let points: Vec<P> = wall.iter().map(|&k| verts[k as usize]).collect();
+                        let w = unit(newell(&points))?;
+                        if dot(w, mesh.normal(outside)?) < -0.999 {
+                            return Err(kerr("fold", "wall lies back on the neighbouring face"));
+                        }
+                    }
+                }
+                faces.push(wall);
+            }
+        }
+    }
+    if distance < 0.0 && verts.len() > mesh.v.len() {
+        let mut low = mesh.v[0];
+        let mut high = mesh.v[0];
+        for p in &mesh.v[1..] {
+            for c in 0..3 {
+                if p[c] < low[c] {
+                    low[c] = p[c];
+                }
+                if p[c] > high[c] {
+                    high[c] = p[c];
+                }
+            }
+        }
+        let slack = cfg.weld;
+        for q in &verts[mesh.v.len()..] {
+            for c in 0..3 {
+                if q[c] < low[c] - slack || q[c] > high[c] + slack {
+                    return Err(kerr("pierce", "recess leaves the part's bounding box"));
+                }
+            }
+        }
+    }
+    Ok(Mesh { v: verts, f: faces, seams: mesh.seams.clone() })
 }
 
 // ---------------------------------------------------------------- build._clamped / _apply
@@ -661,66 +896,25 @@ pub struct Cfg {
     pub weld: f64,
     pub tol: f64,
     pub cos: f64,
-    pub clamp_factor: f64,
-    pub clamp_min: f64,
-    pub clamp_steps: i64,
-    pub sliver_rel: f64,
+    pub max_res: f64,
+    pub max_miter: f64,
 }
 
 fn too_wide(code: &str) -> bool {
     code == "inset_too_wide" || code == "bevel_too_wide"
 }
 
-/// build._clamped: Ok(Some(result)) | Ok(None) (no-op) | Err (a non-too-wide failure at the asked width)
-pub fn clamped<T>(mesh: &Mesh, width: f64, cfg: &Cfg, run: &dyn Fn(f64) -> KRes<T>) -> KRes<Option<T>> {
+/// build._clamped, native side: only the asked width. Too wide -> fallback (the D22 bisection stays Python; under
+/// the O1 mask it never runs, and the fallback count must be 0 there).
+pub fn clamped<T>(width: f64, run: &dyn Fn(f64) -> KRes<T>) -> KRes<T> {
     match run(width) {
-        Ok(r) => return Ok(Some(r)),
-        Err(e) if !too_wide(e.code) => return Err(e),
-        Err(_) => {}
+        Err(e) if too_wide(e.code) => Err(fallback("too wide")),
+        x => x,
     }
-    let (mut low, mut high) = (0.0f64, width);
-    for _ in 0..cfg.clamp_steps {
-        let mid = (low + high) / 2.0;
-        if run(mid).is_ok() {
-            low = mid;
-        } else {
-            high = mid;
-        }
-    }
-    let mut lo = mesh.v[0];
-    let mut hi = mesh.v[0];
-    for p in &mesh.v[1..] {
-        for c in 0..3 {
-            if p[c] < lo[c] {
-                lo[c] = p[c];
-            }
-            if p[c] > hi[c] {
-                hi[c] = p[c];
-            }
-        }
-    }
-    let diagonal = norm(sub(hi, lo));
-    let floor = cfg.clamp_min.max(cfg.sliver_rel * diagonal).max(2.0 * cfg.weld);
-    let floor = {
-        // Python max(a, b, c): first of the largest (no NaN here)
-        let mut m = cfg.clamp_min;
-        if cfg.sliver_rel * diagonal > m {
-            m = cfg.sliver_rel * diagonal;
-        }
-        if 2.0 * cfg.weld > m {
-            m = 2.0 * cfg.weld;
-        }
-        let _ = floor;
-        m
-    };
-    let use_ = low * cfg.clamp_factor;
-    if use_ < floor {
-        return Ok(None);
-    }
-    Ok(run(use_).ok())
 }
 
-/// kinds: 1 loopcut(axis, a=position) · 2 inset(sel, a=width) · 3 bevel(sel, arg, a=width, segments) · 4 taper(axis, a=factor)
+/// One op, packed: kind 1 loopcut(axis, a = position) · 2 inset(sel, a = width) · 3 bevel(sel, sel_arg, a = width,
+/// segments) · 4 taper(axis, a = factor) · 5 extrude(sel, a = distance, region, inset)
 pub struct OpArgs {
     pub kind: i64,
     pub axis: i64,
@@ -728,10 +922,12 @@ pub struct OpArgs {
     pub sel_arg: i64,
     pub a: f64,
     pub segments: i64,
+    pub region: bool,
+    pub inset: f64,
 }
 
-/// build.apply (empty selections of inset / bevel are no-ops) without finalize
-pub fn apply(mesh: &Mesh, op: &OpArgs, cfg: &Cfg) -> KRes<Mesh> {
+/// build.apply without finalize -> (mesh, empty-selection no-op?)
+pub fn apply(mesh: &Mesh, op: &OpArgs, cfg: &Cfg) -> KRes<(Mesh, bool)> {
     let r = (|| -> KRes<Mesh> {
         match op.kind {
             1 => loopcut(mesh, op.axis as usize, op.a, cfg.weld),
@@ -739,20 +935,29 @@ pub fn apply(mesh: &Mesh, op: &OpArgs, cfg: &Cfg) -> KRes<Mesh> {
             2 => {
                 let chosen = sel_faces(mesh, op.sel, cfg.cos)?;
                 let prep = inset_prep(mesh, &chosen);
-                let out = clamped(mesh, op.a, cfg, &|w| inset(mesh, w, &prep).map(|x| x.0))?;
-                Ok(out.unwrap_or_else(|| mesh.clone()))
+                clamped(op.a, &|w| inset(mesh, w, &prep).map(|x| x.0))
             }
             3 => {
                 let chosen = sel_edges(mesh, op.sel, op.sel_arg, cfg.cos, cfg.weld)?;
                 let prep = bevel_prep(mesh, &chosen);
-                let out = clamped(mesh, op.a, cfg, &|w| bevel(mesh, &chosen, w, op.segments, cfg.tol, &prep))?;
-                Ok(out.unwrap_or_else(|| mesh.clone()))
+                clamped(op.a, &|w| bevel(mesh, &chosen, w, op.segments, cfg.tol, &prep))
             }
-            _ => Err(kerr("unsupported", "")),
+            5 => {
+                let chosen = sel_faces(mesh, op.sel, cfg.cos)?;
+                if op.inset > 0.0 {
+                    let prep = inset_prep(mesh, &chosen);
+                    let (m2, inner) = clamped(op.inset, &|w| inset(mesh, w, &prep))?;
+                    extrude(&m2, &inner, op.a, op.region, cfg)
+                } else {
+                    extrude(mesh, &chosen, op.a, op.region, cfg)
+                }
+            }
+            _ => Err(fallback("kind")),
         }
     })();
     match r {
-        Err(e) if e.code == "empty_selection" && (op.kind == 2 || op.kind == 3) => Ok(mesh.clone()),
-        x => x,
+        Err(e) if e.code == "empty_selection" && (op.kind == 2 || op.kind == 3 || op.kind == 5) => Ok((mesh.clone(), true)),
+        Err(e) => Err(e),
+        Ok(m) => Ok((m, false)),
     }
 }

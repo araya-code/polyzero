@@ -26,8 +26,35 @@ def _chain(part, by_name):
     return chain, False
 
 
-def analyse(program: Program, cfg=None):
-    """Return (errors, normal form). The normal form is None if there are errors."""
+_SCALAR = frozenset((str, int, float, bool, type(None)))
+
+
+def _plain(value):
+    """True if value is built only of dict (str keys) / list / tuple / str / int / float / bool / None (exact types,
+    no subclasses): then repr(value) is an exact key (1 / 1.0 / True differ; floats round-trip, -0.0 and 0.0
+    differ). numpy scalars and anything else are never memoised."""
+    t = type(value)
+    if t in _SCALAR:
+        return True
+    if t is dict:
+        for k, x in value.items():
+            if type(k) is not str or (type(x) not in _SCALAR and not _plain(x)):
+                return False
+        return True
+    if t is list or t is tuple:
+        for x in value:
+            if type(x) not in _SCALAR and not _plain(x):
+                return False
+        return True
+    return False
+
+
+def analyse(program: Program, cfg=None, memo=None):
+    """Return (errors, normal form). The normal form is None if there are errors.
+
+    memo (D52 O2, search caches only): a dict holding every op's normalise(kind, params) per part, keyed by the
+    exact ops value (repr of plain values); siblings share most parts. The normal form's params may then be shared
+    objects: callers must not mutate them (build does not)."""
     cfg = load_config() if cfg is None else cfg
     limits = cfg["limits"]
     errors = []
@@ -95,15 +122,26 @@ def analyse(program: Program, cfg=None):
         if len(part.ops) > limits["max_ops_per_part"]:
             fail(f"{where}.ops", f"too many ops (max {limits['max_ops_per_part']})")
 
-        ops = []
-        for j, op in enumerate(part.ops):
+        got, key = None, None
+        if memo is not None:
+            pairs = [(op.kind, op.params) for op in part.ops]
+            if all(type(k) is str and _plain(v) for k, v in pairs):
+                key = repr(pairs)
+                got = memo.get(key)
+        if got is None:
+            norm = [normalise(op.kind, op.params, cfg) for op in part.ops]
+            got = (norm, [Op(op.kind, params) for op, (params, _) in zip(part.ops, norm)])
+            if key is not None:
+                if len(memo) >= 100_000:
+                    memo.clear()
+                memo[key] = got
+        for j, (op, (_, problems)) in enumerate(zip(part.ops, got[0])):
             path = f"{where}.ops[{j}]({op.kind})"
             if j > 0 and op.kind == "prim":
                 fail(path, "only one prim per part")
-            params, problems = normalise(op.kind, op.params, cfg)
-            for key, message in problems:
-                fail(f"{path}.{key}" if key else path, message)
-            ops.append(Op(op.kind, params))
+            for key_, message in problems:
+                fail(f"{path}.{key_}" if key_ else path, message)
+        ops = got[1] if key is not None else list(got[1])  # memoised: the same ops list for every sibling
 
         parts.append(Part(part.name, ops, part.parent, part.color,
                           part.material_slot, part.mirror, part.material))

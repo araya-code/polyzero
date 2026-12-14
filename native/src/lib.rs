@@ -1,9 +1,8 @@
-//! PolyZero D52 O2 prototype: search-only native hot path. C ABI, loaded with ctypes (polyzero/native.py).
-//! Every function mirrors a Python reference op by op (same IEEE operations in the same order, no FMA, no
-//! fast-math); the Python path stays the reference and the fallback (D52 9(i), 9(ii)).
-
+//! PolyZero native hot path (D52 O2): search only, std only, C ABI (see polyzero/native.py).
+mod abi;
 mod finalize;
+mod kernel;
 mod raster;
-
-pub use finalize::*;
+mod wmax;
+pub use abi::*;
 pub use raster::*;

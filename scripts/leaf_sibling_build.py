@@ -162,8 +162,9 @@ class Masker:
     (position, faces|edges, selector) (inset and extrude-inset share the face prep). Times op_wmax (mask_ms; the
     parent mesh comes from the build prefix cache in a real search: its replay here is timed apart, mesh_ms)."""
 
-    def __init__(self, cfg):
-        self.cfg = cfg
+    def __init__(self, cfg, arm=None):
+        self.cfg, self.arm = cfg, arm  # arm (D52 O2): also run arm.wmax on every miss, timed apart, held equal
+        self.arm_ms, self.arm_diff, self.arm_unhandled = 0.0, [], 0
         self.mask_ms = self.mesh_ms = 0.0
         self.hits = self.misses = self.illegal = self.parent_fail = 0
         self.cache, self.mesh_at = {}, {}
@@ -181,7 +182,7 @@ class Masker:
             prog = decode(complete(self.tokens[:self.t] + [probe], self.q), self.cfg)
             part = prog.parts[-1]
             last = max(i for i, op in enumerate(part.ops) if op.kind != "xform")
-            mesh, _ = _build_mod._local(part, self.cfg, ops=part.ops[:last])  # the kernel's own op loop, same bytes
+            mesh, _ = _build_mod._local(part, self.cfg, ops=part.ops[:last], native=self.arm)  # same bytes
         except (KernelError, IRError):  # the parent does not build: no mask (the child is a paid miss anyway)
             mesh = None
             self.parent_fail += 1
@@ -206,6 +207,16 @@ class Masker:
             wmax, _ = op_wmax(mesh, sub, sel, self.cfg, WM.top_width(d), WM.edges(d))
             legal = WM.legal_bins(d, wmax)
             self.mask_ms += (time.perf_counter() - t0) * 1e3
+            if self.arm is not None:
+                t0 = time.perf_counter()
+                handled, aw = self.arm.wmax(mesh, sub, sel, WM.top_width(d), WM.edges(d))
+                legal_a = WM.legal_bins(d, aw) if handled else None
+                self.arm_ms += (time.perf_counter() - t0) * 1e3
+                if not handled:
+                    self.arm_unhandled += 1
+                elif not (aw == wmax or (aw is not None and wmax is not None and aw != aw and wmax != wmax)) \
+                        or list(legal_a) != list(legal):
+                    self.arm_diff.append([self.t, sub, sel, wmax, aw])
             cap = WM.floor4(wmax) if wmax is not None else 0.0
 
             def res(k, d=d, wmax=wmax, cap=cap):
@@ -273,13 +284,13 @@ def program_of(toks, cfg):
         return e
 
 
-def outcome(prog, cfg, cache):
+def outcome(prog, cfg, cache, native=None):
     if prog is None:
         return ("empty",)
     if isinstance(prog, Exception):
         return ("decode_error", type(prog).__name__)
     try:
-        parts = build(prog, cfg, cache)
+        parts = build(prog, cfg, cache, native=native)
     except (KernelError, IRError) as e:
         return ("error", type(e).__name__, getattr(e, "code", str(e)), getattr(e, "part", None), getattr(e, "op_index", None))
     return tuple((p.name, p.key, p.mesh.verts.tobytes(), tuple(p.mesh.faces), p.frame.tobytes(),
@@ -322,8 +333,20 @@ class _Repairs:
         self.noops += 1
 
 
-def run(name, cfg, prefix, children_of):
+def make_arm(kind, cfg):
+    """D52 O2: a fresh kernel arm (its counts cover one run), or None for the Python path."""
+    if kind in (None, "off"):
+        return None
+    if kind == "rust":
+        from polyzero import native
+        return native.Arm(cfg)
+    from polyzero.kernel import scalar_arm
+    return scalar_arm.Arm(cfg)
+
+
+def run(name, cfg, prefix, children_of, arm=None):
     cache = BuildCache(cfg, prefix=prefix)
+    cache.native = arm
     clamp = {"children": 0, "ms": 0.0}
     hits = {"part_hit": 0, "part_miss": 0}
     orig_get = cache.get
@@ -379,6 +402,9 @@ def main():
                     help="D52 O1 re-measure: the decoder's width-fit mask (model.width_mask rule B) on the width "
                          "fields of rule-empirical alternatives; children de-duplicated by decoded program; mask ms "
                          "per child reported (mask_ms_per_child, added to the leaf by nano_spike_v1 --leaf-build)")
+    ap.add_argument("--native", choices=["off", "rust", "scalar"], default="off",
+                    help="D52 O2: also build every child through this kernel arm (prefix cache): its ms/child is "
+                         "the O2 unit (arm_ms_per_child); every outcome must equal the Python one (arm_not_identical)")
     a = ap.parse_args()
     if a.mask and a.rule != "empirical":
         sys.exit("--mask needs --rule empirical (the pre-registered re-measure rule)")
@@ -395,11 +421,14 @@ def main():
         if hashlib.sha256(raw).hexdigest() != a.hist_sha:
             sys.exit(f"{a.hist}: sha differs from the pre-registered {a.hist_sha}")
         emp = Empirical(json.loads(raw), shapes)
-    report, bad = {"rule": a.rule, "hist_sha": a.hist_sha if emp else None, "mask": a.mask}, 0
+    report, bad = {"rule": a.rule, "hist_sha": a.hist_sha if emp else None, "mask": a.mask, "native": a.native}, 0
+    if a.native != "off":
+        from polyzero import native as _nat
+        report["provenance"] = _nat.provenance()
     for m, toks in streams.items():
         q = Q(toks[0]["D"])
         children_of = []
-        masker = Masker(cfg) if a.mask else None
+        masker = Masker(cfg, make_arm(a.native, cfg)) if a.mask else None
         dupes = 0
         for t in range(1, len(toks)):
             rng = random.Random(t)
@@ -422,6 +451,16 @@ def main():
         new_ms, new_out, new_hits, reuse = run(m, cfg, True, children_of)
         diff = sum(1 for x, y in zip(old_out, new_out) if x != y)
         bad += diff
+        arm_row = None
+        if a.native != "off":
+            arm = make_arm(a.native, cfg)
+            arm_ms, arm_out, arm_hits, _ = run(m, cfg, True, children_of, arm)
+            arm_diff = sum(1 for x, y in zip(new_out, arm_out) if x != y)
+            bad += arm_diff
+            alla = [v for x in arm_ms.values() for v in x]
+            arm_row = {"arm": a.native, "arm_not_identical": arm_diff, "arm_ms_per_child": round(sum(alla) / len(alla), 3),
+                       "arm_classes_ms": {c: round(sum(v) / len(v), 3) for c, v in sorted(arm_ms.items())},
+                       "arm_counts": dict(sorted(arm.counts.items())), "arm_part_cache": arm_hits}
         row = {"tokens": len(toks), "children": len(old_out), "not_identical": diff,
                "errors": sum(1 for o in old_out if o and o[0] in ("error", "decode_error")),
                "old_part_cache": old_hits, "new_part_cache": new_hits, "classes": {}}
@@ -439,6 +478,15 @@ def main():
                            "wmax_cache_misses": masker.misses, "no_legal_bin_redraws": masker.illegal,
                            "parent_build_failures": masker.parent_fail,
                            "duplicate_children_dropped": dupes}
+            if masker.arm is not None:
+                bad += len(masker.arm_diff)
+                row["mask"].update({"arm_mask_ms_total": round(masker.arm_ms, 2),
+                                    "arm_mask_ms_per_child": round(masker.arm_ms / len(alln), 4),
+                                    "arm_wmax_not_identical": len(masker.arm_diff), "arm_wmax_diff": masker.arm_diff[:5],
+                                    "arm_wmax_unhandled": masker.arm_unhandled,
+                                    "arm_mask_counts": dict(sorted(masker.arm.counts.items()))})
+        if arm_row is not None:
+            row["arm"] = arm_row
         report[m] = row
         print(m, json.dumps(row), flush=True)
     report["peak_rss_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)

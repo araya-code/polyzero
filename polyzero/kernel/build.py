@@ -54,10 +54,18 @@ class BuildCache:
     op-prefix states, so a part whose ops extend a built prefix replays only the new ops (opt-in; the
     meshes are byte-identical to prefix=False, tests/test_build_prefix.py)."""
 
-    def __init__(self, cfg, prefix=False):
+    def __init__(self, cfg, prefix=False, native=False):
         self.limit = cfg["build_cache_limit"]
         self.items = {}
+        self.norm, self.frozen, self.partkey = {}, {}, {}  # D52 O2: analyse's per-part memo; _frozen(params)
+        # by params object; _part_key by part.ops object (search speed only: same keys, same meshes)
         self.prefix = _PrefixLRU(cfg["build_prefix_limit"]) if prefix else None
+        # D52 O2: a native cache builds every op with polyzero.native.Arm (same bytes and errors, or a counted
+        # Python fallback). Search only: reference builders refuse it (require_python).
+        self.native = None
+        if native:
+            from .. import native as _native
+            self.native = _native.Arm(cfg)
 
     def get(self, key):
         return self.items.get(key)
@@ -76,7 +84,30 @@ _TOO_WIDE = {"inset_too_wide", "bevel_too_wide"}
 # (kernel.width_nf.trace), _local reports each op before it runs, _clamped each D22 clamp (the width asked and the
 # width used, or None) and apply each D22(a) empty-selection no-op. It never changes what is built.
 _observer = None
-_native_finalize = None  # D52 O2 prototype: None in every normal build; only a search harness sets it (polyzero.native)
+
+
+def require_python(cache=None, native=None):
+    """Reference builders (judge, dataset, NF/trace, ref_build, m1_gate, lifted_build) call this: they never build
+    with the native arm (D52 9(i))."""
+    if native is not None or getattr(cache, "native", None) is not None:
+        raise RuntimeError("a reference build must use the Python kernel path, not a native arm (D52 9(i))")
+
+
+def _native_step(native, mesh, op, cfg):
+    """build._local's step through the native arm: the same mesh or KernelError as the Python step below."""
+    got = native.apply(mesh, op) if op.kind != "prim" else None
+    if got is not None:
+        out, noop = got
+        if noop and _observer is not None:
+            _observer.noop()
+        return out
+    raw = prims.make(op.params) if op.kind == "prim" else apply(mesh, op, cfg)
+    out = native.finalize(raw, source=mesh if op.kind == "xform" else None)
+    if out is None:
+        out = raw.finalize(cfg["planar_tol_m"])
+        if out.has_coincident_faces(cfg["weld_distance_m"]):
+            raise KernelError("coincident_faces")
+    return out
 
 
 def _clamped(run, width, cfg, mesh):
@@ -165,7 +196,7 @@ def _rigid(p):
     return out
 
 
-def _local(part, cfg, ops=None, prefix=None):
+def _local(part, cfg, ops=None, prefix=None, native=None):
     """The part's mesh in its parent's frame, and the rigid transform its xforms add. With a _PrefixLRU, resume
     from the longest cached op prefix (same states, so the same bytes) and cache every new state."""
     seq = part.ops if ops is None else ops
@@ -196,10 +227,10 @@ def _local(part, cfg, ops=None, prefix=None):
         if _observer is not None:
             _observer.at(part.name, index, op)
         try:
-            mesh = prims.make(op.params) if op.kind == "prim" else apply(mesh, op, cfg)
-            if _native_finalize is not None:  # D52 O2 prototype, search harness only: same result or same error
-                mesh = _native_finalize(mesh, cfg)
+            if native is not None:  # D52 O2: search only (a native cache or build(..., native=)); same bytes
+                mesh = _native_step(native, mesh, op, cfg)
             else:
+                mesh = prims.make(op.params) if op.kind == "prim" else apply(mesh, op, cfg)
                 mesh = mesh.finalize(cfg["planar_tol_m"])
                 if mesh.has_coincident_faces(cfg["weld_distance_m"]):
                     raise KernelError("coincident_faces")
@@ -242,10 +273,24 @@ def _frozen(value):
     return value
 
 
-def _cached(part, cfg, cache):
-    """(pre-pose mesh, its rigid frame, pose 4x4, digest). mesh = pose @ pre-pose mesh."""
-    if getattr(_observer, "uncached_only", False):  # cached ops replay without reporting: a trace must be uncached
-        raise RuntimeError("build with a cache while width_nf.trace observes")
+def _frozen_of(params, cache):
+    """_frozen(params), memoised per params object (analyse's memo shares them across siblings; the entry holds the
+    object, so its id is not reused while cached)."""
+    memo = getattr(cache, "frozen", None)
+    if memo is None:
+        return _frozen(params)
+    got = memo.get(id(params))
+    if got is not None and got[0] is params:
+        return got[1]
+    value = _frozen(params)
+    if len(memo) >= 200_000:
+        memo.clear()
+    memo[id(params)] = (params, value)
+    return value
+
+
+def _part_key(part, cache):
+    """(ops with the pose taken out, pose 4x4, cache key) of a part."""
     index, with_rotate = _pose(part)
     ops, pose = part.ops, _EYE4.copy()
     if index is not None:
@@ -257,11 +302,29 @@ def _cached(part, cfg, cache):
             stripped["rotate"] = [0.0, 0.0, 0.0]
         ops = list(ops)
         ops[index] = Op("xform", stripped)
-    key = (part.name, tuple((op.kind, _frozen(op.params)) for op in ops))
+    key = (part.name, tuple((op.kind, _frozen(op.params) if j == index else _frozen_of(op.params, cache))
+                            for j, op in enumerate(ops)))
+    return ops, pose, key
+
+
+def _cached(part, cfg, cache):
+    """(pre-pose mesh, its rigid frame, pose 4x4, digest). mesh = pose @ pre-pose mesh."""
+    if getattr(_observer, "uncached_only", False):  # cached ops replay without reporting: a trace must be uncached
+        raise RuntimeError("build with a cache while width_nf.trace observes")
+    memo = getattr(cache, "partkey", None)
+    got = memo.get(id(part.ops)) if memo is not None else None
+    if got is not None and got[0] is part.ops and got[1] == part.name:
+        ops, pose, key = got[2]
+    else:
+        ops, pose, key = _part_key(part, cache)
+        if memo is not None:  # analyse's memo shares part.ops across siblings; the entry holds it (no id reuse)
+            if len(memo) >= 100_000:
+                memo.clear()
+            memo[id(part.ops)] = (part.ops, part.name, (ops, pose, key))
     hit = cache.get(key)
     if hit is None:
         try:
-            mesh, rigid = _local(part, cfg, ops, cache.prefix)
+            mesh, rigid = _local(part, cfg, ops, cache.prefix, cache.native)
             hit = (mesh, rigid, mesh.digest())
         except KernelError as e:
             hit = (e.code, e.detail, e.op_index)
@@ -295,11 +358,14 @@ def _reflected(item, axes):
     return Mesh(verts, faces, item.mesh.seams), m @ item.frame @ m
 
 
-def build(program, cfg, cache=None) -> list:
+def build(program, cfg, cache=None, *, native=None) -> list:
     """Return [PartMesh]: parts by depth then name, each followed by its mirror copies.
 
-    With a BuildCache, meshes equal the plain build up to float noise and carry key/place."""
-    errors, program = analyse(program, cfg)
+    With a BuildCache, meshes equal the plain build up to float noise and carry key/place. `native` (a
+    polyzero.native.Arm; uncached builds only, for the equivalence guards): the native step, same bytes."""
+    if native is not None and cache is not None:
+        raise ValueError("native: pass it on the BuildCache for a cached build")
+    errors, program = analyse(program, cfg, getattr(cache, "norm", None))
     if errors:
         raise IRError("; ".join(errors))
     by_name = {p.name: p for p in program.parts}
@@ -314,7 +380,7 @@ def build(program, cfg, cache=None) -> list:
     for part in order:
         outer = frames[part.parent] if part.parent else _EYE4.copy()
         if cache is None:
-            mesh, rigid = _local(part, cfg)
+            mesh, rigid = _local(part, cfg, native=native)
             mesh.verts = mesh.verts @ outer[:3, :3].T + outer[:3, 3]
             key = place = None
         else:

@@ -60,21 +60,26 @@ def main():
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--write")
     g.add_argument("--check")
-    ap.add_argument("--native", action="store_true",
-                    help="D52 O2: build with the native finalize hook (polyzero.native); must match the reference")
+    ap.add_argument("--native", choices=["rust", "scalar"], default=None,
+                    help="D52 O2: build every op with this arm (polyzero.native.Arm / kernel.scalar_arm.Arm), "
+                         "uncached and cached; must match the Python reference byte for byte")
     a = ap.parse_args()
     cfg = load_config()
-    if a.native:
-        import importlib
+    arm = None
+    if a.native == "rust":
         from polyzero import native
         if native.lib() is None:
-            sys.exit("--native: the native library is not built (native/: cargo build --release) or is disabled")
-        importlib.import_module("polyzero.kernel.build")._native_finalize = native.finalize_check
+            sys.exit(f"--native rust: unavailable ({native.why_not()}; build native/: cargo build --release)")
+        arm = native.Arm(cfg)
+    elif a.native == "scalar":
+        from polyzero.kernel import scalar_arm
+        arm = scalar_arm.Arm(cfg)
     got, cache = {}, None
     for name, prog in items(cfg):
         if name.startswith("sib/") and name.endswith("/1/0"):
             cache = BuildCache(cfg, prefix=True)  # one cache per program walk
-        plain = L.outcome(prog, cfg, None)
+            cache.native = arm  # one arm for every build, so its counts cover the whole check
+        plain = L.outcome(prog, cfg, None, native=arm)
         cached = L.outcome(prog, cfg, cache) if name.startswith("sib/") else plain
         got[name] = digest(plain) + ":" + digest(cached)
     if a.write:
@@ -83,7 +88,8 @@ def main():
         return
     ref = json.loads(Path(a.check).read_text())
     bad = [k for k in ref if got.get(k) != ref[k]] + [k for k in got if k not in ref]
-    print("checked", len(ref), "differ", len(bad), bad[:10])
+    counts = dict(arm.counts) if arm is not None else {}
+    print("checked", len(ref), "differ", len(bad), bad[:10], "arm", a.native, json.dumps(counts, sort_keys=True))
     sys.exit(1 if bad else 0)
 
 
