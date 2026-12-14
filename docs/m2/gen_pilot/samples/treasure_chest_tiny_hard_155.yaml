@@ -1,0 +1,159 @@
+object: treasure_chest
+polyir_version: 1
+palette: ['#A36146', '#794C2B', '#3E434E', '#CA9931', '#E2C147']
+budget: tiny
+parts:
+- name: body
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.65, 0.46, 0.34]
+- name: lid
+  parent: body
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.65, 0.46, 0.08]
+  - xform:
+      translate: [0.0, 0.09, 0.5225]
+      rotate: [-52.5, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: bands
+  parent: body
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.07, 0.5, 0.32]
+  - xform:
+      translate: [-0.21, 0.0, 0.01]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 4
+      offset: [0.14, 0.0, 0.0]
+- name: lid_bands
+  parent: lid
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.078, 0.5, 0.09]
+  - xform:
+      translate: [-0.21, 0.0, 0.01]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 4
+      offset: [0.14, 0.0, 0.0]
+- name: caps
+  parent: body
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.08, 0.08, 0.07]
+  - xform:
+      translate: [0.305, -0.21, 0.01]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - mirror: {axis: x}
+  - mirror: {axis: y}
+- name: lid_caps
+  parent: lid
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.08, 0.08, 0.06]
+  - xform:
+      translate: [0.305, -0.21, 0.032]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - mirror: {axis: x}
+  - mirror: {axis: y}
+- name: handles
+  parent: body
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: torus
+      segments: 8
+      minor_segments: 3
+      thickness: 0.25
+      size: [0.15, 0.15, 0.0375]
+  - xform:
+      translate: [0.31, 0.0, 0.2108]
+      rotate: [0.0, 90.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - mirror: {axis: x}
+- name: lock
+  parent: body
+  color: 3
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.09, 0.04, 0.1]
+  - extrude: {faces: side_-y, distance: -0.008, inset: 0.0225}
+  - xform:
+      translate: [0.0, -0.25, 0.2196]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: hasp
+  parent: lid
+  color: 3
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.05, 0.044, 0.04]
+  - inset: {faces: side_-y, width: 0.006}
+  - xform:
+      translate: [0.0, -0.252, 0.0246]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: gold
+  parent: body
+  color: 4
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: icosphere
+      subdiv: 1
+      size: [0.36, 0.21, 0.14]
+  - xform:
+      translate: [0.0, -0.0368, 0.298]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]

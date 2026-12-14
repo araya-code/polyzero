@@ -1,0 +1,68 @@
+object: fence_section
+polyir_version: 1
+palette: ['#8B5E3C', '#3A3F4B', '#A9714B']
+budget: tiny
+parts:
+- name: posts
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.1, 0.1, 1.05]
+  - xform:
+      translate: [-1.925, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - bevel: {edges: top_ring, width: 0.0125, segments: 1}
+  - array:
+      mode: linear
+      count: 3
+      offset: [1.925, 0.0, 0.0]
+- name: caps
+  parent: posts
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 4
+      size: [0.135, 0.135, 0.07]
+  - xform:
+      translate: [-1.925, 0.0, 1.05]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 3
+      offset: [1.925, 0.0, 0.0]
+  - xform:
+      translate: [1.925, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: rails
+  parent: posts
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [3.91, 0.05, 0.09]
+  - xform:
+      translate: [0.0, 0.0, 0.27]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 2
+      offset: [0.0, 0.0, 0.546]
+  - xform:
+      translate: [1.925, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]

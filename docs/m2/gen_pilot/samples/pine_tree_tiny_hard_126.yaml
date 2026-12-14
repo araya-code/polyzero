@@ -1,0 +1,97 @@
+object: pine_tree
+polyir_version: 1
+palette: ['#6E3F2E', '#39703E', '#458D44', '#FAFAFA', '#FAD652', '#BE3F29']
+budget: tiny
+parts:
+- name: trunk
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      segments: 6
+      size: [0.04, 0.04, 0.32]
+  - taper: {axis: z, factor: 0.54}
+- name: tier_0
+  parent: trunk
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 6
+      size: [0.34, 0.34, 0.63]
+  - xform:
+      translate: [0.0, 0.0, 0.24]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: tier_1
+  parent: tier_0
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 6
+      size: [0.29, 0.29, 0.525]
+  - xform:
+      translate: [0.0, 0.0, 0.305]
+      rotate: [0.0, 0.0, 22.5]
+      scale: [1.0, 1.0, 1.0]
+- name: snow
+  parent: tier_1
+  color: 3
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 6
+      size: [0.14, 0.14, 0.22]
+  - xform:
+      translate: [0.0, 0.0, 0.3182]
+      rotate: [0.0, 0.0, -22.5]
+      scale: [1.0, 1.0, 1.0]
+- name: topper
+  parent: tier_1
+  color: 4
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: icosphere
+      subdiv: 1
+      size: [0.075, 0.075, 0.075]
+  - xform:
+      translate: [0.0, 0.0, 0.5082]
+      rotate: [0.0, 0.0, -22.5]
+      scale: [1.0, 1.0, 1.0]
+- name: ornaments_0
+  parent: tier_0
+  color: 5
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: uvsphere
+      segments: 6
+      rings: 3
+      size: [0.025, 0.025, 0.025]
+  - xform:
+      translate: [0.1325, 0.0, -0.0125]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array: {mode: radial, count: 6, axis: z, angle: 360}
+  - xform:
+      translate: [0.0, 0.0, 0.1575]
+      rotate: [0.0, 0.0, -120.0]
+      scale: [1.0, 1.0, 1.0]

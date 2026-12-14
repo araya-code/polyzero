@@ -1,0 +1,75 @@
+object: fence_section
+polyir_version: 1
+palette: ['#885739', '#3D4542', '#B47A4A']
+budget: small
+parts:
+- name: posts
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.14, 0.14, 1.43]
+  - xform:
+      translate: [-2.175, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - bevel: {edges: top_ring, width: 0.0168, segments: 2}
+  - loopcut: {axis: z, position: 0.25}
+  - loopcut: {axis: z, position: 0.5}
+  - loopcut: {axis: z, position: 0.75}
+  - array:
+      mode: linear
+      count: 7
+      offset: [0.725, 0.0, 0.0]
+- name: caps
+  parent: posts
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 4
+      size: [0.19, 0.19, 0.1]
+  - xform:
+      translate: [-2.175, 0.0, 1.43]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 7
+      offset: [0.725, 0.0, 0.0]
+  - xform:
+      translate: [2.175, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: rails
+  parent: posts
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [4.434, 0.07, 0.1]
+  - xform:
+      translate: [0.0, 0.0, 0.379]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - bevel: {edges: all, width: 0.0145, segments: 1}
+  - loopcut: {axis: x, position: 0.25}
+  - loopcut: {axis: x, position: 0.5}
+  - loopcut: {axis: x, position: 0.75}
+  - array:
+      mode: linear
+      count: 3
+      offset: [0.0, 0.0, 0.3718]
+  - xform:
+      translate: [2.175, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]

@@ -1,0 +1,90 @@
+object: fence_section
+polyir_version: 1
+palette: ['#945A45', '#3D4D57', '#A1664D']
+budget: tiny
+parts:
+- name: posts
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.13, 0.13, 0.64]
+  - xform:
+      translate: [-3.425, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - bevel: {edges: top_ring, width: 0.0211, segments: 1}
+  - array:
+      mode: linear
+      count: 4
+      offset: [2.2833, 0.0, 0.0]
+- name: caps
+  parent: posts
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 4
+      size: [0.175, 0.175, 0.09]
+  - xform:
+      translate: [-3.425, 0.0, 0.64]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 4
+      offset: [2.2833, 0.0, 0.0]
+  - xform:
+      translate: [3.425, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: rails
+  parent: posts
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [6.954, 0.05, 0.05]
+  - xform:
+      translate: [0.0, -0.09, 0.1158]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 3
+      offset: [0.0, 0.0, 0.1792]
+  - xform:
+      translate: [3.425, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: pickets
+  parent: rails
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.06, 0.03, 0.61]
+  - xform:
+      translate: [-3.434, -0.13, 0.03]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 12
+      offset: [0.6244, 0.0, 0.0]
+  - xform:
+      translate: [0.0, 0.09, -0.1158]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]

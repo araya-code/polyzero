@@ -1,0 +1,116 @@
+object: rocket
+polyir_version: 1
+palette: ['#969299', '#CE3E33', '#EBF7FA', '#243148', '#5DB9FA', '#F0BC4E']
+budget: tiny
+parts:
+- name: stage_1
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      segments: 12
+      size: [3.975, 3.975, 16.23]
+  - loopcut: {axis: z, position: 0.5}
+  - xform:
+      translate: [0.0, 0.0, 1.853]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: nose
+  parent: stage_1
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 12
+      size: [3.975, 3.975, 7.79]
+  - xform:
+      translate: [0.0, 0.0, 16.23]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: antenna
+  parent: nose
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      segments: 6
+      size: [0.246, 0.246, 1.36]
+  - xform:
+      translate: [0.0, 0.0, 7.518]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: fins
+  parent: stage_1
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: wedge
+      size: [0.23, 1.9242, 2.27]
+  - xform:
+      translate: [2.6977, -0.3224, 0.8582]
+      rotate: [0.0, 16.5, 90.0]
+      scale: [1.0, 1.0, 1.0]
+  - array: {mode: radial, count: 6, axis: z, angle: 360}
+- name: bells
+  parent: stage_1
+  color: 3
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      segments: 8
+      size: [2.385, 2.385, 2.18]
+  - taper: {axis: z, factor: 0.6}
+  - extrude: {faces: bottom, distance: -0.981, inset: 0.2385}
+  - xform:
+      translate: [0.0, 0.0, -1.853]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: windows
+  parent: stage_1
+  color: 4
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      segments: 8
+      size: [1.19, 1.19, 0.425]
+  - xform:
+      translate: [0.0, -1.679, 9.738]
+      rotate: [90.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 2
+      offset: [0.0, 0.0, 1.904]
+- name: stripe
+  parent: stage_1
+  color: 5
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      segments: 12
+      size: [4.345, 4.345, 0.81]
+  - xform:
+      translate: [0.0, 0.0, 9.738]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]

@@ -1,0 +1,217 @@
+object: rocket
+polyir_version: 1
+palette: ['#8D99A3', '#262B40', '#EADEE3', '#C94326', '#69ACE9', '#F5C356']
+budget: medium
+parts:
+- name: stage_1
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      segments: 16
+      size: [2.45, 2.45, 11.62]
+  - loopcut: {axis: z, position: 0.0625}
+  - loopcut: {axis: z, position: 0.125}
+  - loopcut: {axis: z, position: 0.1875}
+  - loopcut: {axis: z, position: 0.25}
+  - loopcut: {axis: z, position: 0.3125}
+  - loopcut: {axis: z, position: 0.375}
+  - loopcut: {axis: z, position: 0.4375}
+  - loopcut: {axis: z, position: 0.5}
+  - loopcut: {axis: z, position: 0.5625}
+  - loopcut: {axis: z, position: 0.625}
+  - loopcut: {axis: z, position: 0.6875}
+  - loopcut: {axis: z, position: 0.75}
+  - loopcut: {axis: z, position: 0.8125}
+  - loopcut: {axis: z, position: 0.875}
+  - loopcut: {axis: z, position: 0.9375}
+  - xform:
+      translate: [0.0, 0.0, 1.717]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: interstage_1
+  parent: stage_1
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      segments: 16
+      size: [2.45, 2.45, 0.61]
+  - taper: {axis: z, factor: 0.8959}
+  - xform:
+      translate: [0.0, 0.0, 11.62]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: stage_2
+  parent: interstage_1
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      segments: 16
+      size: [2.195, 2.195, 6.97]
+  - loopcut: {axis: z, position: 0.0625}
+  - loopcut: {axis: z, position: 0.125}
+  - loopcut: {axis: z, position: 0.1875}
+  - loopcut: {axis: z, position: 0.25}
+  - loopcut: {axis: z, position: 0.3125}
+  - loopcut: {axis: z, position: 0.375}
+  - loopcut: {axis: z, position: 0.4375}
+  - loopcut: {axis: z, position: 0.5}
+  - loopcut: {axis: z, position: 0.5625}
+  - loopcut: {axis: z, position: 0.625}
+  - loopcut: {axis: z, position: 0.6875}
+  - loopcut: {axis: z, position: 0.75}
+  - loopcut: {axis: z, position: 0.8125}
+  - loopcut: {axis: z, position: 0.875}
+  - loopcut: {axis: z, position: 0.9375}
+  - xform:
+      translate: [0.0, 0.0, 0.61]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: nose
+  parent: stage_2
+  color: 3
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 16
+      size: [2.195, 2.195, 2.97]
+  - loopcut: {axis: z, position: 0.1667}
+  - loopcut: {axis: z, position: 0.3333}
+  - loopcut: {axis: z, position: 0.5}
+  - loopcut: {axis: z, position: 0.6667}
+  - loopcut: {axis: z, position: 0.8333}
+  - xform:
+      translate: [0.0, 0.0, 6.97]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: antenna
+  parent: nose
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      segments: 6
+      size: [0.226, 0.226, 1.26]
+  - xform:
+      translate: [0.0, 0.0, 2.718]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: fins
+  parent: stage_1
+  color: 3
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: wedge
+      size: [0.2, 1.0549, 1.36]
+  - xform:
+      translate: [1.569, 0.2158, 0.6161]
+      rotate: [0.0, -18.5, 90.0]
+      scale: [1.0, 1.0, 1.0]
+  - array: {mode: radial, count: 4, axis: z, angle: 360}
+  - xform:
+      translate: [0.0, 0.0, 0.0]
+      rotate: [0.0, 0.0, 45.0]
+      scale: [1.0, 1.0, 1.0]
+- name: bells
+  parent: stage_1
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      segments: 16
+      size: [0.915, 0.915, 2.02]
+  - xform:
+      translate: [0.5811, 0.0, -1.717]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - taper: {axis: z, factor: 0.6}
+  - extrude: {faces: bottom, distance: -0.909, inset: 0.147}
+  - array: {mode: radial, count: 3, axis: z, angle: 360}
+  - xform:
+      translate: [0.0, 0.0, 0.0]
+      rotate: [0.0, 0.0, 105.0]
+      scale: [1.0, 1.0, 1.0]
+- name: windows
+  parent: stage_2
+  color: 4
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      segments: 16
+      size: [0.66, 0.66, 0.29]
+  - inset: {faces: top, width: 0.132}
+  - xform:
+      translate: [0.0, -0.9463, 4.182]
+      rotate: [90.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: stripe
+  parent: stage_1
+  color: 5
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      segments: 16
+      size: [2.77, 2.77, 0.58]
+  - xform:
+      translate: [0.0, 0.0, 6.972]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: booster
+  parent: stage_1
+  color: 0
+  material_slot: 0
+  mirror: x
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      segments: 12
+      size: [0.98, 0.98, 6.39]
+  - xform:
+      translate: [1.5278, 0.0, 0.9296]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: booster_nose
+  parent: booster
+  color: 3
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 12
+      size: [0.98, 0.98, 1.18]
+  - xform:
+      translate: [0.0, 0.0, 6.39]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]

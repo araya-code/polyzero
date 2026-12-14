@@ -1,0 +1,113 @@
+object: fence_section
+polyir_version: 1
+palette: ['#8C6842', '#42414B', '#B86F46', '#EAE3DC']
+budget: tiny
+parts:
+- name: posts
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.11, 0.11, 1.86]
+  - xform:
+      translate: [-2.875, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - bevel: {edges: top_ring, width: 0.0188, segments: 1}
+  - array:
+      mode: linear
+      count: 7
+      offset: [0.9583, 0.0, 0.0]
+- name: caps
+  parent: posts
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 4
+      size: [0.15, 0.15, 0.075]
+  - xform:
+      translate: [-2.875, 0.0, 1.86]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 7
+      offset: [0.9583, 0.0, 0.0]
+  - xform:
+      translate: [2.875, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: rails
+  parent: posts
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [5.838, 0.03, 0.19]
+  - xform:
+      translate: [0.0, -0.07, 0.3142]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 3
+      offset: [0.0, 0.0, 0.5208]
+  - xform:
+      translate: [2.875, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: pickets
+  parent: rails
+  color: 3
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.11, 0.03, 1.57]
+  - xform:
+      translate: [-2.853, -0.1, 0.09]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 12
+      offset: [0.5187, 0.0, 0.0]
+  - xform:
+      translate: [0.0, 0.07, -0.3142]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: tips
+  parent: pickets
+  color: 3
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 4
+      size: [0.11, 0.03, 0.11]
+  - xform:
+      translate: [-2.853, -0.1, 1.66]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 12
+      offset: [0.5187, 0.0, 0.0]
+  - xform:
+      translate: [2.853, 0.1, -0.09]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]

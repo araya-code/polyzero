@@ -1,0 +1,87 @@
+object: fence_section
+polyir_version: 1
+palette: ['#936F3B', '#9C2E3D', '#B0734C']
+budget: small
+parts:
+- name: posts
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.08, 0.08, 1.68]
+  - xform:
+      translate: [-2.725, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - bevel: {edges: top_ring, width: 0.0177, segments: 2}
+  - loopcut: {axis: z, position: 0.1}
+  - loopcut: {axis: z, position: 0.2}
+  - loopcut: {axis: z, position: 0.3}
+  - loopcut: {axis: z, position: 0.4}
+  - loopcut: {axis: z, position: 0.5}
+  - loopcut: {axis: z, position: 0.6}
+  - loopcut: {axis: z, position: 0.7}
+  - loopcut: {axis: z, position: 0.8}
+  - loopcut: {axis: z, position: 0.9}
+  - array:
+      mode: linear
+      count: 3
+      offset: [2.725, 0.0, 0.0]
+- name: caps
+  parent: posts
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.11, 0.11, 0.03]
+  - xform:
+      translate: [-2.725, 0.0, 1.68]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 3
+      offset: [2.725, 0.0, 0.0]
+  - xform:
+      translate: [2.725, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: rails
+  parent: posts
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [5.498, 0.04, 0.12]
+  - xform:
+      translate: [0.0, 0.0, 0.444]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - loopcut: {axis: x, position: 0.0833}
+  - loopcut: {axis: x, position: 0.1667}
+  - loopcut: {axis: x, position: 0.25}
+  - loopcut: {axis: x, position: 0.3333}
+  - loopcut: {axis: x, position: 0.4167}
+  - loopcut: {axis: x, position: 0.5}
+  - loopcut: {axis: x, position: 0.5833}
+  - loopcut: {axis: x, position: 0.6667}
+  - loopcut: {axis: x, position: 0.75}
+  - loopcut: {axis: x, position: 0.8333}
+  - loopcut: {axis: x, position: 0.9167}
+  - array:
+      mode: linear
+      count: 3
+      offset: [0.0, 0.0, 0.4368]
+  - xform:
+      translate: [2.725, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]

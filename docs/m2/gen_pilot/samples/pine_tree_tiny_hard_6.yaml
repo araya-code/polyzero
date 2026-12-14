@@ -1,0 +1,112 @@
+object: pine_tree
+polyir_version: 1
+palette: ['#714922', '#2B6937', '#407943', '#F0C749', '#CD3A35']
+budget: tiny
+parts:
+- name: trunk
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      segments: 6
+      size: [0.675, 0.675, 1.3]
+  - taper: {axis: z, factor: 0.75}
+- name: tier_0
+  parent: trunk
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 6
+      size: [2.84, 2.84, 3.925]
+  - xform:
+      translate: [0.0, 0.0, 0.975]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: tier_1
+  parent: tier_0
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 6
+      size: [2.03, 2.03, 2.81]
+  - xform:
+      translate: [0.0, 0.0, 2.02]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: tier_2
+  parent: tier_1
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 6
+      size: [1.46, 1.46, 2.01]
+  - xform:
+      translate: [0.0, 0.0, 1.445]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: tier_3
+  parent: tier_2
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 6
+      size: [1.04, 1.04, 1.44]
+  - xform:
+      translate: [0.0, 0.0, 1.04]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: topper
+  parent: tier_3
+  color: 3
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: icosphere
+      subdiv: 1
+      size: [0.485, 0.485, 0.485]
+  - xform:
+      translate: [0.0, 0.0, 1.246]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: ornaments_0
+  parent: tier_0
+  color: 4
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: uvsphere
+      segments: 6
+      rings: 3
+      size: [0.2, 0.2, 0.2]
+  - xform:
+      translate: [1.105, 0.0, -0.1]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array: {mode: radial, count: 6, axis: z, angle: 360}
+  - xform:
+      translate: [0.0, 0.0, 0.9812]
+      rotate: [0.0, 0.0, -120.0]
+      scale: [1.0, 1.0, 1.0]

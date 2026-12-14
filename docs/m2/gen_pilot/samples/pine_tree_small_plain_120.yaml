@@ -1,0 +1,73 @@
+object: pine_tree
+polyir_version: 1
+palette: ['#6B4226', '#2E6B3A', '#3F8A4A']
+budget: small
+parts:
+- name: trunk
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      segments: 12
+      size: [0.27, 0.27, 0.89]
+  - taper: {axis: z, factor: 0.71}
+  - loopcut: {axis: z, position: 0.25}
+  - loopcut: {axis: z, position: 0.5}
+  - loopcut: {axis: z, position: 0.75}
+- name: tier_0
+  parent: trunk
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 16
+      size: [1.66, 1.66, 2.295]
+  - extrude: {faces: bottom, distance: 0.0918, inset: 0.083}
+  - loopcut: {axis: z, position: 0.1822}
+  - loopcut: {axis: z, position: 0.3644}
+  - xform:
+      translate: [0.0, 0.0, 0.665]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: tier_1
+  parent: tier_0
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 16
+      size: [1.25, 1.25, 1.73]
+  - extrude: {faces: bottom, distance: 0.0692, inset: 0.0625}
+  - loopcut: {axis: z, position: 0.1822}
+  - loopcut: {axis: z, position: 0.3644}
+  - xform:
+      translate: [0.0, 0.0, 1.255]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: tier_2
+  parent: tier_1
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 16
+      size: [0.94, 0.94, 1.305]
+  - extrude: {faces: bottom, distance: 0.0522, inset: 0.047}
+  - loopcut: {axis: z, position: 0.2833}
+  - loopcut: {axis: z, position: 0.5667}
+  - xform:
+      translate: [0.0, 0.0, 0.95]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]

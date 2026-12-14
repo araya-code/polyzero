@@ -1,0 +1,114 @@
+object: treasure_chest
+polyir_version: 1
+palette: ['#945A45', '#734330', '#3A4E5C', '#FAD058', '#232C3C']
+budget: tiny
+parts:
+- name: body
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [1.05, 0.53, 0.44]
+  - xform:
+      translate: [0.0, 0.0, 0.04]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: lid
+  parent: body
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [1.05, 0.53, 0.09]
+  - xform:
+      translate: [0.0, 0.0, 0.44]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: bands
+  parent: body
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.07, 0.59, 0.41]
+  - xform:
+      translate: [-0.406, 0.0, 0.015]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 3
+      offset: [0.406, 0.0, 0.0]
+- name: handles
+  parent: body
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: torus
+      segments: 8
+      minor_segments: 3
+      thickness: 0.25
+      size: [0.17, 0.17, 0.0425]
+  - xform:
+      translate: [0.508, 0.0, 0.2728]
+      rotate: [0.0, 90.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - mirror: {axis: x}
+- name: lock
+  parent: body
+  color: 3
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.15, 0.05, 0.12]
+  - extrude: {faces: side_-y, distance: -0.008, inset: 0.0375}
+  - xform:
+      translate: [0.0, -0.29, 0.2936]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: hasp
+  parent: lid
+  color: 3
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.09, 0.054, 0.04]
+  - inset: {faces: side_-y, width: 0.006}
+  - xform:
+      translate: [0.0, -0.292, 0.0333]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: feet
+  parent: body
+  color: 4
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.1, 0.1, 0.04]
+  - xform:
+      translate: [0.454, -0.2044, -0.04]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - mirror: {axis: x}
+  - mirror: {axis: y}

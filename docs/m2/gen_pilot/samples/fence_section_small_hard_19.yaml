@@ -1,0 +1,119 @@
+object: fence_section
+polyir_version: 1
+palette: ['#93633C', '#C0423D', '#AA7841', '#DBCFC7']
+budget: small
+parts:
+- name: posts
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.09, 0.09, 1.9]
+  - xform:
+      translate: [-2.25, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - bevel: {edges: top_ring, width: 0.0154, segments: 2}
+  - loopcut: {axis: z, position: 0.25}
+  - loopcut: {axis: z, position: 0.5}
+  - loopcut: {axis: z, position: 0.75}
+  - array:
+      mode: linear
+      count: 5
+      offset: [1.125, 0.0, 0.0]
+- name: caps
+  parent: posts
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 4
+      size: [0.12, 0.12, 0.065]
+  - xform:
+      translate: [-2.25, 0.0, 1.9]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 5
+      offset: [1.125, 0.0, 0.0]
+  - xform:
+      translate: [2.25, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: rails
+  parent: posts
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [4.572, 0.05, 0.12]
+  - xform:
+      translate: [0.0, -0.07, 0.358]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - loopcut: {axis: x, position: 0.25}
+  - loopcut: {axis: x, position: 0.5}
+  - loopcut: {axis: x, position: 0.75}
+  - array:
+      mode: linear
+      count: 2
+      offset: [0.0, 0.0, 1.064]
+  - xform:
+      translate: [2.25, 0.0, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: pickets
+  parent: rails
+  color: 3
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.09, 0.02, 1.95]
+  - xform:
+      translate: [-2.2163, -0.105, 0.1]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 21
+      offset: [0.2216, 0.0, 0.0]
+  - xform:
+      translate: [0.0, 0.07, -0.358]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: tips
+  parent: pickets
+  color: 3
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      segments: 4
+      size: [0.09, 0.02, 0.11]
+  - xform:
+      translate: [-2.2163, -0.105, 2.05]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 21
+      offset: [0.2216, 0.0, 0.0]
+  - xform:
+      translate: [2.2163, 0.105, -0.1]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]

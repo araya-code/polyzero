@@ -1,0 +1,111 @@
+object: treasure_chest
+polyir_version: 1
+palette: ['#8B5E47', '#3F4043', '#E5B742']
+budget: tiny
+parts:
+- name: body
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.83, 0.49, 0.37]
+- name: lid
+  parent: body
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.83, 0.49, 0.24]
+  - bevel: {edges: top_ring, width: 0.108, segments: 2}
+  - xform:
+      translate: [0.0, 0.0959, 0.5644]
+      rotate: [-52.5, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: bands
+  parent: body
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.06, 0.53, 0.35]
+  - xform:
+      translate: [-0.295, 0.0, 0.01]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - array:
+      mode: linear
+      count: 3
+      offset: [0.295, 0.0, 0.0]
+- name: caps
+  parent: body
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.09, 0.09, 0.08]
+  - xform:
+      translate: [0.39, -0.22, 0.01]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - mirror: {axis: x}
+  - mirror: {axis: y}
+- name: handles
+  parent: body
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: torus
+      segments: 8
+      minor_segments: 3
+      thickness: 0.25
+      size: [0.16, 0.16, 0.04]
+  - xform:
+      translate: [0.399, 0.0, 0.2294]
+      rotate: [0.0, 90.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+  - mirror: {axis: x}
+- name: lock
+  parent: body
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.12, 0.04, 0.1]
+  - extrude: {faces: side_-y, distance: -0.008, inset: 0.03}
+  - xform:
+      translate: [0.0, -0.265, 0.2478]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: hasp
+  parent: lid
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.08, 0.044, 0.06]
+  - inset: {faces: side_-y, width: 0.009}
+  - xform:
+      translate: [0.0, -0.267, 0.0308]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
