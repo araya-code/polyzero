@@ -4,6 +4,7 @@
 BEFORE its pose (the translate of its last xform, and that xform's rotate when it is the last op),
 so moving a part only re-places a cached mesh. Final results are always rebuilt without a cache.
 """
+import marshal
 from collections import OrderedDict
 from dataclasses import dataclass
 from itertools import combinations
@@ -11,7 +12,7 @@ from itertools import combinations
 import numpy as np
 
 from ..ir.schema import IRError, Op
-from ..ir.validator import analyse
+from ..ir.validator import _plain, analyse
 from . import ops, prims, selectors
 from .mesh import KernelError, Mesh
 
@@ -59,6 +60,7 @@ class BuildCache:
         self.items = {}
         self.norm, self.frozen, self.partkey = {}, {}, {}  # D52 O2: analyse's per-part memo; _frozen(params)
         # by params object; _part_key by part.ops object (search speed only: same keys, same meshes)
+        self.placed, self.layout = {}, {}  # D52 O2 run 2: K1 moved meshes of unchanged parts; K3 part order
         self.prefix = _PrefixLRU(cfg["build_prefix_limit"]) if prefix else None
         # D52 O2: a native cache builds every op with a kernel arm (same bytes and errors, or a counted numpy
         # fallback): native="scalar" the pure-Python control arm (kernel.scalar_arm, the STOP C search kernel),
@@ -318,8 +320,14 @@ def _part_key(part, cache):
             stripped["rotate"] = [0.0, 0.0, 0.0]
         ops = list(ops)
         ops[index] = Op("xform", stripped)
-    key = (part.name, tuple((op.kind, _frozen(op.params) if j == index else _frozen_of(op.params, cache))
-                            for j, op in enumerate(ops)))
+    key = None
+    if getattr(cache, "layout", None) is not None:  # K4 (D52 O2 run 2): one marshal call (exact types; see
+        pairs = [(op.kind, op.params) for op in ops]  # validator.analyse), plain values only; else the tuple key
+        if all(type(k) is str and _plain(v) for k, v in pairs):
+            key = (part.name, marshal.dumps(pairs, 2))
+    if key is None:
+        key = (part.name, tuple((op.kind, _frozen(op.params) if j == index else _frozen_of(op.params, cache))
+                                for j, op in enumerate(ops)))
     return ops, pose, key
 
 
@@ -386,6 +394,8 @@ def build(program, cfg, cache=None, *, native=None) -> list:
     errors, program = analyse(program, cfg, getattr(cache, "norm", None))
     if errors:
         raise IRError("; ".join(errors))
+    if cache is not None and hasattr(cache, "layout"):
+        return _build_cached(program, cfg, cache)
     by_name = {p.name: p for p in program.parts}
 
     def chain(part):
@@ -422,4 +432,84 @@ def build(program, cfg, cache=None, *, native=None) -> list:
                     twin_place = _reflection(chosen) @ place
                 out.append(PartMesh(part.name + _suffix(chosen), parent, part.color,
                                     twin, frame, twin_key, twin_place))
+    return out
+
+
+def _layout(program, cache):
+    """K3 (D52 O2 run 2): the part order (depth, then name) and each part's mirror axes + mirror copies, memoised on
+    the BuildCache by the program's (name, parent, mirror) structure: the same values build() computes inline."""
+    sig = tuple((p.name, p.parent, p.mirror) for p in program.parts)
+    got = cache.layout.get(sig)
+    if got is None:
+        by_name = {p.name: p for p in program.parts}
+
+        def chain(part):
+            while part is not None:
+                yield part
+                part = by_name.get(part.parent)
+
+        order = sorted(range(len(program.parts)),
+                       key=lambda i: (sum(1 for _ in chain(program.parts[i])), program.parts[i].name))
+        axes, plan = {}, []
+        for i in order:
+            part = program.parts[i]
+            axes[part.name] = {p.mirror for p in chain(part)} - {"none"}
+            twins = []
+            for size in range(1, len(axes[part.name]) + 1):
+                for chosen in combinations(sorted(axes[part.name]), size):
+                    parent = part.parent
+                    if parent:
+                        parent += _suffix(set(chosen) & axes[parent])
+                    twins.append((chosen, part.name + _suffix(chosen), parent, "".join(chosen).encode(),
+                                  _reflection(chosen)))
+            plan.append((i, tuple(twins)))
+        got = tuple(plan)
+        if len(cache.layout) >= 10_000:
+            cache.layout.clear()
+        cache.layout[sig] = got
+    return got
+
+
+def _build_cached(program, cfg, cache):
+    """build() with a BuildCache (search): the same PartMeshes as build()'s cached branch, byte for byte. K1 (D52 O2
+    run 2): an unchanged part (the same cached pre-pose mesh, rigid and pose objects under the same parent frame
+    bytes) reuses its placed mesh, place and frame; those arrays are made read-only (shared between siblings)."""
+    frames, out = {}, []
+    parts = program.parts
+    for i, twins in _layout(program, cache):
+        part = parts[i]
+        outer = frames[part.parent] if part.parent else _EYE4
+        local, rigid, pose, key = _cached(part, cfg, cache)
+        mk = (id(local), outer.tobytes())
+        got = cache.placed.get(mk)
+        if got is not None and got[0] is local and got[1] is rigid and got[2] is pose:
+            place, mesh, frame, mirrored = got[3], got[4], got[5], got[6]
+        else:
+            place = outer @ pose
+            mesh = local.moved(place)
+            frame = outer @ (pose @ rigid)
+            for a in (place, mesh.verts, frame):
+                a.flags.writeable = False
+            mirrored = {}
+            if len(cache.placed) >= cache.limit:  # bounded like the part cache (D29)
+                cache.placed.clear()
+            cache.placed[mk] = (local, rigid, pose, place, mesh, frame, mirrored)
+        frames[part.name] = frame
+        made = mirrored.get((part.name, part.parent, part.color, id(twins)))  # K1: the same PartMeshes
+        if made is not None and made[0] is twins and made[1].key == key:
+            out.extend(made[1:])
+            continue
+        original = PartMesh(part.name, part.parent, part.color, mesh, frame, key, place)
+        made = [twins, original]
+        for chosen, name, parent, tag, m in twins:
+            got = mirrored.get(chosen)  # K1: a mirror copy of the same placed mesh is the same copy
+            if got is None:
+                twin, tframe = _reflected(original, chosen)
+                tplace = m @ place
+                for a in (twin.verts, tframe, tplace):
+                    a.flags.writeable = False
+                got = mirrored[chosen] = (twin, tframe, tplace)
+            made.append(PartMesh(name, parent, part.color, got[0], got[1], key + tag, got[2]))
+        mirrored[(part.name, part.parent, part.color, id(twins))] = tuple(made)
+        out.extend(made[1:])
     return out

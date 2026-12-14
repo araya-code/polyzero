@@ -135,3 +135,28 @@ D = run-1 median - run-2 median for numpy (new_ms_per_child + mask_ms_per_child)
 |D(control) - D(Rust)| <= max(.03 ms, 3 % of run-1 control) and the same for numpy. **Kept only if** control / Rust
 >= 2.0 on both models. Exactly one run 2; its verdict is final for the box. Deadlines: cuts committed by 16 Dec 15:00
 IST, run 2 launched by 19:00; else no run 2. Every diagnostic timing while developing is logged below.
+
+Diagnostic D1 (15 Dec 02:24, 472abb8 + uncommitted K1 + K2 (marshal key) + K3, load ~.7-1.8 as it ran, not a keep
+timing): unit ms/child well rust .206 / control .358 / numpy .494 (ratio 1.74); watchtower .263 / 1.182 / 1.718 (4.49).
+Run 1 for scale: well .266 / .419 / .552. Arm-neutral so far (each arm -.06 on well). 0 not_identical on both arms.
+
+### 4a. Cuts as built (all inside K1-K4; committed 15 Dec ~02:50)
+- K1 `build._build_cached` (the cached branch; uncached `build()` unchanged): an unchanged part (same cached pre-pose
+  mesh, rigid and pose objects, same parent-frame bytes) reuses its placed mesh, place, frame, mirror copies and
+  PartMesh objects; shared arrays read-only; memo bounded by build_cache_limit.
+- K2 `analyse(memo)`: memo keyed by `marshal.dumps(x, 2)` (version 2: no refs, no interning flag -> stable bytes;
+  exact types; subclasses refused; plain values only stored); fast path for a program whose header and part structure
+  passed before and whose every part's ops are clean (each distinct ops value normalised once); else the full
+  analyse. Memo bound to one cfg object.
+- K3 `_layout`: part order + mirror axes/copies per (name, parent, mirror) structure.
+- K4 `_part_key`: marshal v2 key (plain values only; else the tuple key).
+Diagnostics D2 (02:28, load 1.9, noisy) and D3 (02:33, load .4-.7, 2 alternating reps): well rust .190/.185,
+control .336/.344, numpy .465/.459 (ratio 1.77/1.86); watchtower rust .247/.241, control 1.160/1.167, numpy
+1.730/1.703 (4.69/4.84). Expected run-2 ratio on well ~1.8-1.9 (the remaining shared time is in frozen code: _local's
+prefix keys, numpy prims, ir normalise, the harness outcome tuple).
+Equivalence of the cuts vs the pre-cut cached branch (scripts/o2_cuts_check.py; build() takes the old branch for a
+cache without `layout`): every harness child (3 rules x 2 models) + the 66 reference programs + the 7, one long-lived
+cache per arm: 3,811 programs (3,664 built, 147 errors) **0 differences** and analyse(memo) = analyse(), for off,
+scalar and rust (docs/m2/o2/run2/cuts_check_*.json). tests/test_build_cuts.py (31: 26 invalid one-field variants after
+a primed memo incl. numpy/bool/bytes/np.str_ values, normal form, cfg binding, old-vs-new cached build both arms,
+read-only sharing) pass.

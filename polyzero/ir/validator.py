@@ -1,4 +1,5 @@
 """Static checks on a program. Geometry checks (tri count etc.) belong to the kernel."""
+import marshal
 import re
 
 from ..config import load_config
@@ -49,6 +50,67 @@ def _plain(value):
     return False
 
 
+def _head(program):
+    return (program.polyir_version, program.object, program.palette, program.budget)
+
+
+def _shape(program):
+    return ([(p.name, p.parent, p.color, p.material_slot, p.material, p.mirror) for p in program.parts],
+            len(program.palette), program.budget)
+
+
+def _fast_keys(program):
+    """K2 memo keys of a program's header and part structure (name, parent, colour, material, mirror, palette size,
+    budget: everything the program- and part-level checks read), or (None, None). marshal: exact types (see
+    analyse); entries are stored only for plain values that passed, so a hit means the same plain values."""
+    try:
+        return b"H" + marshal.dumps(_head(program), 2), b"S" + marshal.dumps(_shape(program), 2)
+    except (ValueError, TypeError):
+        return None, None
+
+
+def _ops_entry(part, cfg, memo):
+    """The memo entry (normalise results, shared Op list, clean) of a part's ops, normalised and stored on a miss;
+    None if the ops are not plain (never memoised)."""
+    pairs = [(op.kind, op.params) for op in part.ops]
+    try:
+        key = marshal.dumps(pairs, 2)  # version 2: no refs, no interning flag (stable bytes)
+    except (ValueError, TypeError):
+        return None
+    got = memo.get(key)
+    if got is None:
+        if not all(type(k) is str and _plain(v) for k, v in pairs):
+            return None
+        norm = [normalise(op.kind, op.params, cfg) for op in part.ops]
+        clean = (bool(part.ops) and part.ops[0].kind == "prim" and len(part.ops) <= cfg["limits"]["max_ops_per_part"]
+                 and all(not problems for _, problems in norm)
+                 and all(op.kind != "prim" for op in part.ops[1:]))  # no op-level error in this part
+        got = (norm, [Op(op.kind, params) for op, (params, _) in zip(part.ops, norm)], clean)
+        if len(memo) >= 100_000:
+            memo.clear()
+            memo["cfg"] = cfg
+        memo[key] = got
+    return got
+
+
+def _fast(program, cfg, memo):
+    """K2 (D52 O2 run 2, search memo only): analyse's result for a program whose header and part structure were
+    each seen in a program that passed every check, and whose every part's ops have no op-level error (normalised
+    once per distinct ops value): the same normal form, without re-checking. None -> the full analyse (which then
+    fills the memo)."""
+    head, shape = _fast_keys(program)
+    if head is None or head not in memo or shape not in memo:
+        return None
+    parts = []
+    for part in program.parts:
+        got = _ops_entry(part, cfg, memo)
+        if got is None or not got[2]:
+            return None
+        parts.append(Part(part.name, got[1], part.parent, part.color, part.material_slot, part.mirror, part.material))
+    return Program(program.object, program.polyir_version, [c.upper() for c in program.palette], program.budget,
+                   sorted(parts, key=lambda p: p.name))
+
+
 def analyse(program: Program, cfg=None, memo=None):
     """Return (errors, normal form). The normal form is None if there are errors.
 
@@ -56,6 +118,13 @@ def analyse(program: Program, cfg=None, memo=None):
     exact ops value (repr of plain values); siblings share most parts. The normal form's params may then be shared
     objects: callers must not mutate them (build does not)."""
     cfg = load_config() if cfg is None else cfg
+    if memo is not None:  # K2 (D52 O2 run 2): entries hold for one cfg object
+        if memo.get("cfg") is not cfg:
+            memo.clear()
+            memo["cfg"] = cfg
+        fast = _fast(program, cfg, memo)
+        if fast is not None:
+            return [], fast
     limits = cfg["limits"]
     errors = []
 
@@ -122,26 +191,22 @@ def analyse(program: Program, cfg=None, memo=None):
         if len(part.ops) > limits["max_ops_per_part"]:
             fail(f"{where}.ops", f"too many ops (max {limits['max_ops_per_part']})")
 
-        got, key = None, None
-        if memo is not None:
-            pairs = [(op.kind, op.params) for op in part.ops]
-            if all(type(k) is str and _plain(v) for k, v in pairs):
-                key = repr(pairs)
-                got = memo.get(key)
+        # D52 O2 run 2 (K2): the memo is looked up by marshal bytes and holds plain values only. marshal refuses
+        # subclasses of the core types and encodes the exact type (int / float / bool, -0.0, dict order), so equal
+        # bytes of a plain entry mean a structurally identical exact-typed value; a buffer object (numpy scalar) is
+        # written as bytes and can never equal a plain entry's encoding. Not plain -> normalised fresh, not stored.
+        got = _ops_entry(part, cfg, memo) if memo is not None else None
+        key = got is not None
         if got is None:
             norm = [normalise(op.kind, op.params, cfg) for op in part.ops]
             got = (norm, [Op(op.kind, params) for op, (params, _) in zip(part.ops, norm)])
-            if key is not None:
-                if len(memo) >= 100_000:
-                    memo.clear()
-                memo[key] = got
         for j, (op, (_, problems)) in enumerate(zip(part.ops, got[0])):
             path = f"{where}.ops[{j}]({op.kind})"
             if j > 0 and op.kind == "prim":
                 fail(path, "only one prim per part")
             for key_, message in problems:
                 fail(f"{path}.{key_}" if key_ else path, message)
-        ops = got[1] if key is not None else list(got[1])  # memoised: the same ops list for every sibling
+        ops = got[1] if key else list(got[1])  # memoised: the same ops list for every sibling
 
         parts.append(Part(part.name, ops, part.parent, part.color,
                           part.material_slot, part.mirror, part.material))
@@ -152,6 +217,10 @@ def analyse(program: Program, cfg=None, memo=None):
 
     if errors:
         return errors, None
+    if memo is not None:  # K2: this header and this part structure passed every check (plain values only)
+        head, shape = _fast_keys(program)
+        if head is not None and _plain(_head(program)) and _plain(_shape(program)):
+            memo[head] = memo[shape] = True
     return [], Program(program.object, program.polyir_version,
                        [c.upper() for c in palette], program.budget,
                        sorted(parts, key=lambda p: p.name))

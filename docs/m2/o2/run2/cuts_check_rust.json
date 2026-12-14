@@ -1,0 +1,9 @@
+{
+ "programs": 3811,
+ "built": 3664,
+ "errors": 147,
+ "differ": 0,
+ "analyse_differ": 0,
+ "examples": [],
+ "native": "rust"
+}
