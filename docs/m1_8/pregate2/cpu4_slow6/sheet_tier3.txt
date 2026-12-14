@@ -1,0 +1,3 @@
+columns: target game, target front, rebuild game, rebuild front
+ 1 green 20_tank IoU 0.961 identified
+ 2 green 40_robot IoU 0.979 identified

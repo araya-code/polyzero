@@ -1,0 +1,102 @@
+object: build
+polyir_version: 1
+palette: ['#D7DEE6', '#3B4252', '#5FD3F3', '#F25F5C']
+budget: tiny
+parts:
+- name: m0
+  color: 1
+  material_slot: 0
+  mirror: x
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      size: [0.2337, 0.1979, 0.8424]
+      segments: 8
+  - xform:
+      translate: [0.4001, -0.0004, 0.1251]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p0
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      size: [0.6388, 0.6578, 1.6274]
+      segments: 8
+  - xform:
+      translate: [0.006, -0.01, -0.0025]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p1
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      size: [0.6374, 0.6378, 0.9473]
+      segments: 8
+  - xform:
+      translate: [-0.0002, -0.0001, 0.7288]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p2
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [1.2398, 0.7614, 0.1265]
+  - xform:
+      translate: [0.0002, 0.0, -0.0023]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p5
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      size: [0.6303, 0.5966, 0.0705]
+      segments: 8
+  - taper: {axis: z, factor: 0.855}
+  - xform:
+      translate: [0.0002, -0.0002, 1.6548]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p6
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      size: [0.3562, 0.3855, 0.1062]
+      segments: 8
+  - xform:
+      translate: [-0.0023, -0.0014, 1.7133]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p7
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.2156, 0.0553, 0.6364]
+  - xform:
+      translate: [-0.0005, -0.3246, 0.7293]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]

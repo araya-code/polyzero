@@ -1,0 +1,10 @@
+# pregate a32278d2dcfec75f91f74e040f5e6786ab49226c tag=m1.8-gate-2 dirty=False host=Linux-7.0.0-48-generic-x86_64-with-glibc2.43 device=cpu threads=16 cuda=False torch=2.14.1+rocm7.2 load=12.43/13.98/16.47 cpu=AMD Ryzen 9 5950X 16-Core Processor gpu=None hip=n/a blender=Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29) py=/home/arjun/polyzero/.venv/bin/python polyzero=/home/arjun/polyzero/polyzero/__init__.py hashseed=0 idle=yes: Arjun 13 Dec ~20:31 'yes pc is free until tomorrow' (no other jobs)
+# python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0 
+# cpu AMD Ryzen 9 5950X 16-Core Processor  gpu None  commit a32278d2dc  config c440fcd475
+34_candelabra                t2 IoU 0.932 T ID (2nd 39_warrior_statue +0.615) parts 13 tris  280 evals 5027/8000  315.1s cIoU 0.847 ratio 1.44
+43_burger                    t1 IoU 0.944 T ID (2nd 25_cottage +0.161) parts  6 tris  498 evals 3298/4000  351.7s cIoU 0.417 ratio 1.00
+36_axe_in_stump              t1 IoU 0.951 T ID (2nd 13_tesla_coil +0.390) parts  5 tris  132 evals 2650/4000   89.5s cIoU 0.835 ratio 1.67
+tier 1: reach 2/2, identified 2/2, mean IoU 0.948, max wall 352s, mean cIoU 0.626, mean part ratio 1.33
+tier 2: reach 1/1, identified 1/1, mean IoU 0.932, max wall 315s, mean cIoU 0.847, mean part ratio 1.44
+without the 5 smoke props (not gated): reach 3/3, identified 3/3
+GATE tiers [1, 2]: reach 3/3 (need 3), identified 3/3 (need 3), gate/export failures 0 [], max wall 352s (limit 600) -> INCOMPLETE (no export)

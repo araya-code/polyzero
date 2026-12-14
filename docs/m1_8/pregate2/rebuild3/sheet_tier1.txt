@@ -1,0 +1,3 @@
+columns: target game, target front, rebuild game, rebuild front
+ 1 green 43_burger IoU 0.944 identified
+ 2 green 36_axe_in_stump IoU 0.951 identified

@@ -1,0 +1,41 @@
+# pregate a32278d2dcfec75f91f74e040f5e6786ab49226c tag=m1.8-gate-2 dirty=False host=Linux-7.0.0-48-generic-x86_64-with-glibc2.43 device=cpu threads=16 cuda=False torch=2.14.1+rocm7.2 load=3.12/3.35/3.34 cpu=AMD Ryzen 9 5950X 16-Core Processor gpu=None hip=n/a blender=Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29) py=/home/arjun/polyzero/.venv/bin/python polyzero=/home/arjun/polyzero/polyzero/__init__.py hashseed=0 idle=yes: Arjun 13 Dec ~20:31 'yes pc is free until tomorrow' (standing note for tonight's runs; advisor asked for a fresh note, see D44(12)); no other jobs
+== h1 cpu16 start 2026-12-14T04:26:53+05:30
+# python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0 
+# cpu AMD Ryzen 9 5950X 16-Core Processor  gpu None  commit a32278d2dc  config c440fcd475
+h01_gravestone               t1 IoU 0.975 T ID (2nd h17_steamroller +0.450) parts  6 tris  188 evals 3148/4000  140.7s cIoU 0.914 ratio 1.20
+h02_war_hammer               t1 IoU 0.960 T ID (2nd 33_standing_torch +0.318) parts  8 tris  160 evals 3494/4000  153.7s cIoU 0.800 ratio 1.14
+h03_mushroom                 t1 IoU 0.956 T ID (2nd 44_tiered_cake +0.329) parts  6 tris  256 evals 3299/4000  185.6s cIoU 0.692 ratio 1.00
+h04_pine_tree                t1 IoU 0.968 T ID (2nd 42_snowman +0.212) parts  6 tris  216 evals 2841/4000  151.1s cIoU 0.935 ratio 1.50
+h05_campfire                 t1 IoU 0.896 T ID (2nd h32_fruit_bowl +0.221) parts  8 tris  212 evals 3441/4000  197.1s cIoU 0.252 ratio 1.60
+h06_grain_sack               t1 IoU 0.954 T ID (2nd 14_defence_turret +0.303) parts 10 tris  226 evals 3454/4000  154.7s cIoU 0.865 ratio 2.00
+h07_anvil                    t1 IoU 0.962 T ID (2nd 02_horned_helmet +0.416) parts  9 tris  134 evals 2590/4000  100.6s cIoU 0.952 ratio 1.80
+h08_three_leg_stool          t1 IoU 0.974 T ID (2nd h20_hot_air_balloon +0.492) parts  4 tris  104 evals 2467/4000  115.2s cIoU 0.972 ratio 2.00
+h09_ice_cream_cone           t1 IoU 0.946 T ID (2nd h24_bell_tower +0.291) parts  4 tris  100 evals 2844/4000   80.2s cIoU 0.334 ratio 1.00
+h10_chess_pawn               t1 IoU 0.965 T ID (2nd h31_garden_gnome +0.247) parts  9 tris  284 evals 3506/4000  172.1s cIoU 0.965 ratio 1.80
+h11_cryo_pod                 t1 IoU 0.986 T ID (2nd 42_snowman +0.185) parts  7 tris  192 evals 3130/4000  178.8s cIoU 0.617 ratio 1.17
+h12_sawhorse                 t1 IoU 0.932 T ID (2nd 27_arch_gate +0.503) parts 11 tris  200 evals 3286/4000  186.1s cIoU 0.910 ratio 2.75
+h13_crossbow                 t2 IoU 0.901 T ID (2nd 17_rowboat +0.410) parts 10 tris  160 evals 3393/4000  144.2s cIoU 0.541 ratio 1.67
+h14_iron_cage                t2 IoU 0.776 - ID (2nd h03_mushroom +0.067) parts 11 tris  192 evals 3887/4000  238.4s cIoU 0.638 ratio 2.20  LOOK
+h15_bookshelf                t2 IoU 0.909 T ID (2nd 31_amphora +0.282) parts  7 tris  104 evals 3047/4000  135.2s cIoU 0.481 ratio 1.00
+h16_bunk_bed                 t2 IoU 0.877 T ID (2nd h23_barn_with_silo +0.274) parts 12 tris  310 evals 3875/4000  222.8s cIoU 0.533 ratio 1.71  LOOK
+h17_steamroller              t2 IoU 0.954 T ID (2nd 25_cottage +0.317) parts  9 tris  132 evals 3383/4000  161.9s cIoU 0.620 ratio 1.29
+h18_hover_bike               t2 IoU 0.962 T ID (2nd 37_wheelbarrow +0.340) parts  9 tris  108 evals 3290/4000  154.9s cIoU 0.669 ratio 1.29
+h19_sled                     t2 IoU 0.973 T ID (2nd 17_rowboat +0.324) parts  6 tris   72 evals 2461/4000   94.4s cIoU 0.851 ratio 1.50
+h20_hot_air_balloon          t2 IoU 0.890 T ID (2nd 31_amphora +0.276) parts  8 tris  288 evals 3167/4000  204.3s cIoU 0.625 ratio 1.60
+h21_go_kart                  t2 IoU 0.926 T ID (2nd 20_tank +0.197) parts  8 tris  162 evals 3441/4000  143.0s cIoU 0.635 ratio 1.14
+h22_berry_bush               t2 IoU 0.934 T ID (2nd 02_horned_helmet +0.313) parts  9 tris  294 evals 3413/4000  176.6s cIoU 0.583 ratio 1.80
+h23_barn_with_silo           t2 IoU 0.973 T ID (2nd 25_cottage +0.239) parts  6 tris  120 evals 3059/4000  113.7s cIoU 0.667 ratio 1.00
+h24_bell_tower               t2 IoU 0.964 T ID (2nd h11_cryo_pod +0.198) parts  8 tris  104 evals 2912/4000  120.6s cIoU 0.725 ratio 1.33
+h25_gazebo                   t2 IoU 0.810 - ID (2nd 38_grindstone +0.091) parts 10 tris  192 evals 3073/4000  174.7s cIoU 0.466 ratio 1.67  LOOK
+h26_birdhouse                t2 IoU 0.956 T ID (2nd h27_mailbox +0.272) parts  7 tris   92 evals 2473/4000   88.1s cIoU 0.674 ratio 1.17
+h27_mailbox                  t2 IoU 0.966 T ID (2nd h26_birdhouse +0.338) parts  7 tris  100 evals 2908/4000  110.5s cIoU 0.492 ratio 1.17
+h28_stage_spotlight          t2 IoU 0.907 T ID (2nd h26_birdhouse +0.319) parts  7 tris  138 evals 3304/4000  168.1s cIoU 0.543 ratio 1.40
+h29_wall_sconce_torch        t2 IoU 0.966 T ID (2nd h06_grain_sack +0.375) parts  8 tris  136 evals 2671/4000   93.8s cIoU 0.734 ratio 1.33
+h30_pickaxe                  t2 IoU 0.866 T ID (2nd 34_candelabra +0.490) parts  8 tris  190 evals 3737/4000  147.8s cIoU 0.808 ratio 1.33  LOOK
+h31_garden_gnome             t2 IoU 0.975 T ID (2nd h10_chess_pawn +0.143) parts  9 tris  188 evals 3024/4000  137.3s cIoU 0.658 ratio 1.50
+h32_fruit_bowl               t2 IoU 0.945 T ID (2nd 30_potion_bottle +0.185) parts 10 tris  308 evals 3528/4000  211.2s cIoU 0.374 ratio 1.67
+tier 1: reach 12/12, identified 12/12, mean IoU 0.956, max wall 197s, mean cIoU 0.767, mean part ratio 1.58
+tier 2: reach 18/20, identified 20/20, mean IoU 0.921, max wall 238s, mean cIoU 0.616, mean part ratio 1.44
+identified in the 32-prop own set only (second line, not the verdict): 32/32 (union gallery of 77: 32/32)
+GATE tiers [1, 2]: reach 30/32 (need 26), identified 32/32 (need 29), gate/export failures 0 [], max wall 238s (limit 600) -> PASS
+== h1 cpu16 done rc=0 2026-12-14T05:49:03+05:30

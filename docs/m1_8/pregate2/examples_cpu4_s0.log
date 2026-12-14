@@ -1,0 +1,19 @@
+# pregate a32278d2dcfec75f91f74e040f5e6786ab49226c tag=m1.8-gate-2 dirty=False host=Linux-7.0.0-48-generic-x86_64-with-glibc2.43 device=cpu threads=4 cuda=False torch=2.14.1+rocm7.2 load=9.94/10.71/10.12 cpu=AMD Ryzen 9 5950X 16-Core Processor gpu=None hip=n/a blender=Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29) py=/home/arjun/polyzero/.venv/bin/python polyzero=/home/arjun/polyzero/polyzero/__init__.py hashseed=0 idle=yes: Arjun 13 Dec ~20:31 'yes pc is free until tomorrow' (no other jobs)
+# python 3.14.4  torch 2.14.1+rocm7.2 threads 4 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0
+# commit a32278d2dcfec75f91f74e040f5e6786ab49226c
+barrel       s0 IoU 0.979 PASS parts  7 faces   98 evals  2475/4000  227.5s  merges [] pruned 0+0 added 0  D 1.014  cIoU 0.811 (worst 0.706) part ratio 1.75  [start:1 refine:1220 prune:14 additions:0 final:1232 final_prune:8  refine passed True repaired False]
+crate        s0 IoU 0.998 PASS parts  4 faces   24 evals  2745/4000   89.0s  merges [] pruned 0+0 added 0  D 1.024  cIoU 0.982 (worst 0.972) part ratio 1.33  [start:1 refine:1519 prune:8 additions:0 final:1212 final_prune:5  refine passed True repaired False]
+street_lamp  s0 IoU 0.949 PASS parts  6 faces   46 evals  3253/4000  115.2s  merges [] pruned 2+1 added 0  D 1.016  cIoU 0.944 (worst 0.942) part ratio 1.20  [start:1 refine:1800 prune:24 additions:0 final:1420 final_prune:8  refine passed True repaired False]
+sword        s0 IoU 0.974 PASS parts  8 faces   50 evals  2779/4000   86.9s  merges [] pruned 0+1 added 0  D 1.019  cIoU 0.968 (worst 0.948) part ratio 2.00  [start:1 refine:1526 prune:20 additions:0 final:1222 final_prune:10  refine passed True repaired False]
+table        s0 IoU 0.982 PASS parts  6 faces   42 evals  2901/4000  115.3s  merges ['mirror'] pruned 0+2 added 0  D 1.027  cIoU 0.948 (worst 0.925) part ratio 1.50  [start:3 refine:1387 prune:16 additions:268 final:1218 final_prune:9  refine passed True repaired False]
+watchtower   s0 IoU 0.975 PASS parts  5 faces   56 evals  5668/15000  176.6s  merges [] pruned 0+0 added 1  D 1.034  cIoU 0.391 (worst 0.000) part ratio 0.62  [start:1 refine:2764 prune:8 additions:402 final:2487 final_prune:6  start dropped 3  refine passed True repaired True]
+well         s0 IoU 0.918 PASS parts 15 faces  136 evals  4324/8000  354.3s  merges [] pruned 1+2 added 0  D 1.020  cIoU 0.625 (worst 0.000) part ratio 1.25  [start:1 refine:2130 prune:39 additions:400 final:1736 final_prune:18  start kept ['floating_part']  refine passed True repaired True]
+  barrel       min 0.979 mean 0.979
+  crate        min 0.998 mean 0.998
+  street_lamp  min 0.949 mean 0.949
+  sword        min 0.974 mean 0.974
+  table        min 0.982 mean 0.982
+  watchtower   min 0.975 mean 0.975
+  well         min 0.918 mean 0.918
+quality (not gated): 7/7 >= 0.90, 5/7 >= 0.95
+GATE 7/7 pass (IoU >= T = 0.85 and every full gate)

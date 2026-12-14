@@ -1,0 +1,108 @@
+object: build
+polyir_version: 1
+palette: ['#8D99AE', '#F2C14E', '#2B2D42']
+budget: tiny
+parts:
+- name: p0
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.0531, 0.0184, 0.268]
+  - taper: {axis: z, factor: 0.4459}
+  - xform:
+      translate: [-0.0001, 0.0, 0.2706]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p1
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      size: [0.0342, 0.037, 0.2233]
+      segments: 6
+  - xform:
+      translate: [-0.0001, 0.0003, 0.0204]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p2
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.0391, 0.0109, 0.3982]
+  - taper: {axis: z, factor: 0.3466}
+  - xform:
+      translate: [-0.0001, 0.0, 0.5739]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p3
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.2072, 0.0314, 0.0336]
+  - xform:
+      translate: [0.0014, 0.0, 0.24]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p4
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.0919, 0.0314, 0.0297]
+  - xform:
+      translate: [-0.0722, 0.0, 0.2433]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p5
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.0439, 0.0588, 0.0363]
+- name: p6
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.0755, 0.0314, 0.0297]
+  - xform:
+      translate: [0.0827, -0.0001, 0.2432]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p7
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.0378, 0.01, 0.0782]
+  - xform:
+      translate: [0.0004, 0.0005, 0.4979]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]

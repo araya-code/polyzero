@@ -1,0 +1,110 @@
+# pregate a32278d2dcfec75f91f74e040f5e6786ab49226c tag=m1.8-gate-2 dirty=False host=Linux-7.0.0-48-generic-x86_64-with-glibc2.43 device=cpu threads=16 cuda=False torch=2.14.1+rocm7.2 load=12.43/13.98/16.47 cpu=AMD Ryzen 9 5950X 16-Core Processor gpu=None hip=n/a blender=Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29) py=/home/arjun/polyzero/.venv/bin/python polyzero=/home/arjun/polyzero/polyzero/__init__.py hashseed=0 idle=yes: Arjun 13 Dec ~20:31 'yes pc is free until tomorrow' (no other jobs)
+== gate45
+>> /home/arjun/polyzero/.venv/bin/python -m polyzero.bench.m1_gate --set m1v2 --out out/m18_pregate2/gate_s0 --export --resume --threads 16 --names 43_burger 34_candelabra 12_satellite_dish | /home/arjun/polyzero/out/m18_pregate2/gate_s0.log
+# python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0 
+# cpu AMD Ryzen 9 5950X 16-Core Processor  gpu None  commit a32278d2dc  config c440fcd475
+43_burger                    t1 IoU 0.944 T ID (2nd 25_cottage +0.161) parts  6 tris  498 evals 3298/4000  352.0s cIoU 0.417 ratio 1.00
+34_candelabra                t2 IoU 0.932 T ID (2nd 39_warrior_statue +0.615) parts 13 tris  280 evals 5027/8000  317.2s cIoU 0.847 ratio 1.44
+12_satellite_dish            t2 IoU 0.888 T ID (2nd 31_amphora +0.266) parts 11 tris  308 evals 3764/4000  288.3s cIoU 0.571 ratio 2.20
+tier 1: reach 1/1, identified 1/1, mean IoU 0.944, max wall 352s, mean cIoU 0.417, mean part ratio 1.00
+tier 2: reach 2/2, identified 2/2, mean IoU 0.910, max wall 317s, mean cIoU 0.709, mean part ratio 1.82
+without the 5 smoke props (not gated): reach 3/3, identified 3/3
+GATE tiers [1, 2]: reach 3/3 (need 3), identified 3/3 (need 3), gate/export failures 0 [], max wall 352s (limit 600) -> PASS
+>> /home/arjun/polyzero/.venv/bin/python -m polyzero.bench.m1_gate --set m1v2 --out out/m18_pregate2/gate_s0 --export --resume --threads 16 | /home/arjun/polyzero/out/m18_pregate2/gate_s0.log
+# python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0 
+# cpu AMD Ryzen 9 5950X 16-Core Processor  gpu None  commit a32278d2dc  config c440fcd475
+01_kite_shield_stand         t1 IoU 0.984 T ID (2nd 03_armour_stand +0.461) parts  4 tris   48 evals 3037/4000   96.3s cIoU 0.647 ratio 1.00
+02_horned_helmet             t2 IoU 0.937 T ID (2nd 18_cartoon_car +0.145) parts 11 tris  318 evals 3710/4000  225.8s cIoU 0.483 ratio 3.67
+04_spear_rack                t2 IoU 0.659 - ID (2nd 36_axe_in_stump +0.200) parts  5 tris   96 evals 3292/4000  104.8s cIoU 0.305 ratio 1.00  LOOK
+05_throne                    t2 IoU 0.965 T ID (2nd 30_potion_bottle +0.340) parts  6 tris   86 evals 2470/4000   78.3s cIoU 0.859 ratio 1.20
+06_pillory_stocks            t1 IoU 0.971 T ID (2nd 27_arch_gate +0.558) parts  5 tris   96 evals 3045/4000  120.2s cIoU 0.971 ratio 1.25
+07_cauldron_tripod           t2 IoU 0.946 T ID (2nd 31_amphora +0.403) parts  9 tris  222 evals 3394/4000  240.5s cIoU 0.840 ratio 3.00
+09_four_poster_bed           t2 IoU 0.839 - ID (2nd 14_defence_turret +0.240) parts  9 tris  314 evals 3507/4000  214.2s cIoU 0.578 ratio 1.12  LOOK
+11_coat_rack                 t1 IoU 0.905 T ID (2nd 33_standing_torch +0.556) parts 12 tris  256 evals 3415/4000  163.2s cIoU 0.728 ratio 2.40
+12_satellite_dish            t2 IoU 0.888 T ID (2nd 31_amphora +0.266) parts 11 tris  308 evals 3764/4000  288.3s cIoU 0.571 ratio 2.20  (resumed)
+14_defence_turret            t2 IoU 0.959 T ID (2nd 25_cottage +0.165) parts  7 tris  196 evals 2827/4000  137.1s cIoU 0.589 ratio 1.40
+17_rowboat                   t2 IoU 0.901 T ID (2nd 18_cartoon_car +0.048) parts 10 tris  154 evals 3297/4000  151.1s cIoU 0.332 ratio 2.50
+18_cartoon_car               t2 IoU 0.957 T ID (2nd 20_tank +0.275) parts  9 tris  152 evals 3292/4000  145.9s cIoU 0.595 ratio 1.50
+21_oak_tree                  t1 IoU 0.977 T ID (2nd 31_amphora +0.424) parts  6 tris  368 evals 3680/4000  231.6s cIoU 0.953 ratio 1.50
+23_saguaro                   t1 IoU 0.965 T ID (2nd 40_robot +0.379) parts  9 tris  178 evals 3318/4000  135.2s cIoU 0.477 ratio 1.50
+24_crystal_cluster           t1 IoU 0.950 T ID (2nd 13_tesla_coil +0.349) parts  9 tris  202 evals 3068/4000  144.0s cIoU 0.879 ratio 1.50
+25_cottage                   t2 IoU 0.964 T ID (2nd 29_treasure_chest +0.240) parts  9 tris  124 evals 3295/4000  181.3s cIoU 0.691 ratio 1.50
+27_arch_gate                 t2 IoU 0.998 T ID (2nd 28_market_stall +0.519) parts  4 tris   72 evals 2442/4000   67.3s cIoU 0.950 ratio 1.33
+28_market_stall              t2 IoU 0.855 T ID (2nd 31_amphora +0.294) parts  8 tris  106 evals 3293/4000  182.2s cIoU 0.558 ratio 1.60  LOOK
+29_treasure_chest            t2 IoU 0.984 T ID (2nd 25_cottage +0.284) parts  8 tris   96 evals 2717/4000  114.7s cIoU 0.600 ratio 1.60
+30_potion_bottle             t1 IoU 0.974 T ID (2nd 44_tiered_cake +0.213) parts  3 tris  176 evals 2855/4000  105.2s cIoU 0.959 ratio 1.00
+31_amphora                   t2 IoU 0.931 T ID (2nd 30_potion_bottle +0.203) parts 11 tris  290 evals 3257/4000  187.5s cIoU 0.723 ratio 2.75
+32_lantern_post              t2 IoU 0.971 T ID (2nd 22_palm_tree +0.570) parts  8 tris  158 evals 3104/4000  131.8s cIoU 0.949 ratio 1.33
+33_standing_torch            t1 IoU 0.964 T ID (2nd 41_scarecrow +0.579) parts  6 tris  114 evals 2893/4000   94.2s cIoU 0.943 ratio 2.00
+34_candelabra                t2 IoU 0.932 T ID (2nd 39_warrior_statue +0.615) parts 13 tris  280 evals 5027/8000  317.2s cIoU 0.847 ratio 1.44  (resumed)
+35_desk_lamp                 t2 IoU 0.893 T ID (2nd 13_tesla_coil +0.602) parts 10 tris  218 evals 3397/4000  164.0s cIoU 0.529 ratio 2.00
+36_axe_in_stump              t1 IoU 0.951 T ID (2nd 13_tesla_coil +0.390) parts  5 tris  132 evals 2650/4000   89.3s cIoU 0.835 ratio 1.67
+38_grindstone                t2 IoU 0.890 T ID (2nd 31_amphora +0.161) parts  8 tris  128 evals 3387/4000  179.5s cIoU 0.761 ratio 1.33
+41_scarecrow                 t2 IoU 0.929 T ID (2nd 23_saguaro +0.468) parts  8 tris  188 evals 2786/4000  128.6s cIoU 0.679 ratio 1.14
+42_snowman                   t1 IoU 0.953 T ID (2nd 30_potion_bottle +0.241) parts  8 tris  392 evals 3224/4000  194.5s cIoU 0.548 ratio 1.14
+43_burger                    t1 IoU 0.944 T ID (2nd 25_cottage +0.161) parts  6 tris  498 evals 3298/4000  352.0s cIoU 0.417 ratio 1.00  (resumed)
+44_tiered_cake               t2 IoU 0.961 T ID (2nd 30_potion_bottle +0.201) parts  5 tris  256 evals 3300/4000  222.6s cIoU 0.389 ratio 0.83
+45_drumstick                 t1 IoU 0.981 T ID (2nd 20_tank +0.394) parts  4 tris  132 evals 3179/4000  117.2s cIoU 0.940 ratio 1.00
+03_armour_stand              t3 IoU 0.949 T ID (2nd 01_kite_shield_stand +0.259) parts  9 tris  250 evals 3614/4000  153.7s cIoU 0.630 ratio 1.29
+08_catapult                  t3 IoU 0.760 - ID (2nd 45_drumstick +0.186) parts  9 tris  280 evals 3303/4000  215.9s cIoU 0.530 ratio 1.12  LOOK
+10_office_chair              t3 IoU 0.882 T ID (2nd 29_treasure_chest +0.333) parts 12 tris  308 evals 3505/4000  230.1s cIoU 0.620 ratio 1.50
+13_tesla_coil                t3 IoU 0.945 T ID (2nd 39_warrior_statue +0.193) parts  9 tris  216 evals 2889/4000  134.3s cIoU 0.890 ratio 1.80
+15_quad_drone                t3 IoU 0.854 T ID (2nd 02_horned_helmet +0.292) parts  8 tris  230 evals 3338/4000  174.4s cIoU 0.581 ratio 1.00  LOOK
+16_hay_cart                  t3 IoU 0.928 T ID (2nd 20_tank +0.342) parts  8 tris  180 evals 3293/4000  155.9s cIoU 0.720 ratio 1.60
+19_space_fighter             t3 IoU 0.897 T ID (2nd 20_tank +0.326) parts 12 tris  374 evals 3794/4000  197.9s cIoU 0.751 ratio 2.00
+20_tank                      t3 IoU 0.961 T ID (2nd 18_cartoon_car +0.284) parts 10 tris  176 evals 3703/8000  238.4s cIoU 0.783 ratio 1.67
+22_palm_tree                 t3 IoU 0.808 - ID (2nd 01_kite_shield_stand +0.452) parts  9 tris  172 evals 3396/4000  198.2s cIoU 0.737 ratio 1.50  LOOK
+26_windmill                  t3 IoU 0.974 T ID (2nd 42_snowman +0.283) parts  7 tris  124 evals 2918/4000  153.2s cIoU 0.869 ratio 1.40
+37_wheelbarrow               t3 IoU 0.926 T ID (2nd 18_cartoon_car +0.278) parts  9 tris  158 evals 3387/4000  176.0s cIoU 0.730 ratio 1.80
+39_warrior_statue            t3 IoU 0.963 T ID (2nd 13_tesla_coil +0.267) parts  7 tris  122 evals 3296/4000  153.2s cIoU 0.919 ratio 0.88
+40_robot                     t3 IoU 0.979 T ID (2nd 26_windmill +0.335) parts 11 tris  220 evals 3917/8000  233.9s cIoU 0.814 ratio 1.10
+tier 1: reach 12/12, identified 12/12, mean IoU 0.960, max wall 352s, mean cIoU 0.775, mean part ratio 1.41
+tier 2: reach 18/20, identified 20/20, mean IoU 0.918, max wall 317s, mean cIoU 0.641, mean part ratio 1.72
+tier 3: reach 11/13, identified 13/13, mean IoU 0.910, max wall 238s, mean cIoU 0.736, mean part ratio 1.43
+without the 5 smoke props (not gated): reach 25/27, identified 27/27
+GATE tiers [1, 2]: reach 30/32 (need 26), identified 32/32 (need 29), gate/export failures 0 [], max wall 352s (limit 600) -> PASS
+== examples_gate
+>> /home/arjun/polyzero/.venv/bin/python -m polyzero.bench.build_examples --seeds 0 1 2 --threads 16 --save out/m18_pregate2/examples_gate | /home/arjun/polyzero/out/m18_pregate2/examples_gate_s012.log
+# python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0
+# commit a32278d2dcfec75f91f74e040f5e6786ab49226c
+barrel       s0 IoU 0.979 PASS parts  7 faces   98 evals  2475/4000  184.5s  merges [] pruned 0+0 added 0  D 1.014  cIoU 0.811 (worst 0.706) part ratio 1.75  [start:1 refine:1220 prune:14 additions:0 final:1232 final_prune:8  refine passed True repaired False]
+barrel       s1 IoU 0.979 PASS parts  7 faces   98 evals  2547/4000  188.7s  merges [] pruned 0+0 added 0  D 1.014  cIoU 0.811 (worst 0.706) part ratio 1.75  [start:1 refine:1291 prune:14 additions:0 final:1233 final_prune:8  refine passed True repaired False]
+barrel       s2 IoU 0.979 PASS parts  7 faces   98 evals  2546/4000  189.7s  merges [] pruned 0+0 added 0  D 1.014  cIoU 0.811 (worst 0.706) part ratio 1.75  [start:1 refine:1291 prune:14 additions:0 final:1232 final_prune:8  refine passed True repaired False]
+crate        s0 IoU 0.998 PASS parts  4 faces   24 evals  2745/4000   83.9s  merges [] pruned 0+0 added 0  D 1.024  cIoU 0.982 (worst 0.972) part ratio 1.33  [start:1 refine:1519 prune:8 additions:0 final:1212 final_prune:5  refine passed True repaired False]
+crate        s1 IoU 0.997 PASS parts  4 faces   24 evals  2747/4000   86.9s  merges [] pruned 0+0 added 0  D 1.024  cIoU 0.966 (worst 0.944) part ratio 1.33  [start:1 refine:1520 prune:8 additions:0 final:1213 final_prune:5  refine passed True repaired False]
+crate        s2 IoU 0.996 PASS parts  4 faces   24 evals  2748/4000   86.9s  merges [] pruned 0+0 added 0  D 1.024  cIoU 0.985 (worst 0.971) part ratio 1.33  [start:1 refine:1521 prune:8 additions:0 final:1213 final_prune:5  refine passed True repaired False]
+street_lamp  s0 IoU 0.949 PASS parts  6 faces   46 evals  3253/4000  115.5s  merges [] pruned 2+1 added 0  D 1.016  cIoU 0.944 (worst 0.942) part ratio 1.20  [start:1 refine:1800 prune:24 additions:0 final:1420 final_prune:8  refine passed True repaired False]
+street_lamp  s1 IoU 0.949 PASS parts  6 faces   46 evals  3253/4000  114.0s  merges [] pruned 2+1 added 0  D 1.016  cIoU 0.944 (worst 0.942) part ratio 1.20  [start:1 refine:1800 prune:24 additions:0 final:1420 final_prune:8  refine passed True repaired False]
+street_lamp  s2 IoU 0.949 PASS parts  6 faces   46 evals  3253/4000  116.3s  merges [] pruned 2+1 added 0  D 1.016  cIoU 0.944 (worst 0.942) part ratio 1.20  [start:1 refine:1800 prune:24 additions:0 final:1420 final_prune:8  refine passed True repaired False]
+sword        s0 IoU 0.974 PASS parts  8 faces   50 evals  2779/4000   90.2s  merges [] pruned 0+1 added 0  D 1.019  cIoU 0.968 (worst 0.948) part ratio 2.00  [start:1 refine:1526 prune:20 additions:0 final:1222 final_prune:10  refine passed True repaired False]
+sword        s1 IoU 0.974 PASS parts  8 faces   50 evals  2779/4000   86.8s  merges [] pruned 0+1 added 0  D 1.019  cIoU 0.968 (worst 0.948) part ratio 2.00  [start:1 refine:1526 prune:20 additions:0 final:1222 final_prune:10  refine passed True repaired False]
+sword        s2 IoU 0.974 PASS parts  8 faces   50 evals  2779/4000   86.2s  merges [] pruned 0+1 added 0  D 1.019  cIoU 0.968 (worst 0.948) part ratio 2.00  [start:1 refine:1526 prune:20 additions:0 final:1222 final_prune:10  refine passed True repaired False]
+table        s0 IoU 0.982 PASS parts  6 faces   42 evals  2901/4000  108.6s  merges ['mirror'] pruned 0+2 added 0  D 1.027  cIoU 0.948 (worst 0.925) part ratio 1.50  [start:3 refine:1387 prune:16 additions:268 final:1218 final_prune:9  refine passed True repaired False]
+table        s1 IoU 0.980 PASS parts  6 faces   42 evals  2878/4000  108.2s  merges ['mirror'] pruned 0+2 added 0  D 1.027  cIoU 0.958 (worst 0.938) part ratio 1.50  [start:3 refine:1292 prune:16 additions:268 final:1290 final_prune:9  refine passed True repaired False]
+table        s2 IoU 0.980 PASS parts  6 faces   42 evals  2805/4000  106.3s  merges ['mirror'] pruned 0+2 added 0  D 1.027  cIoU 0.958 (worst 0.938) part ratio 1.50  [start:3 refine:1291 prune:16 additions:268 final:1218 final_prune:9  refine passed True repaired False]
+watchtower   s0 IoU 0.975 PASS parts  5 faces   56 evals  5668/15000  165.6s  merges [] pruned 0+0 added 1  D 1.034  cIoU 0.391 (worst 0.000) part ratio 0.62  [start:1 refine:2764 prune:8 additions:402 final:2487 final_prune:6  start dropped 3  refine passed True repaired True]
+watchtower   s1 IoU 0.972 PASS parts  5 faces   48 evals  6569/15000  212.3s  merges [] pruned 0+0 added 1  D 1.034  cIoU 0.407 (worst 0.000) part ratio 0.62  [start:1 refine:2512 prune:8 additions:402 final:3640 final_prune:6  start dropped 3  refine passed True repaired True]
+watchtower   s2 IoU 0.968 PASS parts  4 faces   38 evals  6187/15000  201.5s  merges [] pruned 0+1 added 1  D 1.034  cIoU 0.395 (worst 0.000) part ratio 0.50  [start:1 refine:1691 prune:8 additions:670 final:3811 final_prune:6  start dropped 3  refine passed True repaired True]
+well         s0 IoU 0.918 PASS parts 15 faces  136 evals  4324/8000  306.2s  merges [] pruned 1+2 added 0  D 1.020  cIoU 0.625 (worst 0.000) part ratio 1.25  [start:1 refine:2130 prune:39 additions:400 final:1736 final_prune:18  start kept ['floating_part']  refine passed True repaired True]
+well         s1 IoU 0.918 PASS parts 15 faces  136 evals  4325/8000  307.4s  merges [] pruned 1+2 added 0  D 1.020  cIoU 0.625 (worst 0.000) part ratio 1.25  [start:1 refine:2130 prune:39 additions:400 final:1737 final_prune:18  start kept ['floating_part']  refine passed True repaired True]
+well         s2 IoU 0.918 PASS parts 15 faces  136 evals  4324/8000  308.9s  merges [] pruned 1+2 added 0  D 1.020  cIoU 0.625 (worst 0.000) part ratio 1.25  [start:1 refine:2130 prune:39 additions:400 final:1736 final_prune:18  start kept ['floating_part']  refine passed True repaired True]
+  barrel       min 0.979 mean 0.979
+  crate        min 0.996 mean 0.997
+  street_lamp  min 0.949 mean 0.949
+  sword        min 0.974 mean 0.974
+  table        min 0.980 mean 0.980
+  watchtower   min 0.968 mean 0.972
+  well         min 0.918 mean 0.918
+quality (not gated): 21/21 >= 0.90, 15/21 >= 0.95
+GATE 21/21 pass (IoU >= T = 0.85 and every full gate)
+== rebuild3
+>> /home/arjun/polyzero/.venv/bin/python -m polyzero.bench.m1_gate --set m1v2 --names 34_candelabra 43_burger 36_axe_in_stump --lift-clocks --resume --threads 16 --out out/m18_pregate2/rebuild3 | /home/arjun/polyzero/out/m18_pregate2/rebuild3.log
+# python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0 
+# cpu AMD Ryzen 9 5950X 16-Core Processor  gpu None  commit a32278d2dc  config c440fcd475
+34_candelabra                t2 IoU 0.932 T ID (2nd 39_warrior_statue +0.615) parts 13 tris  280 evals 5027/8000  315.1s cIoU 0.847 ratio 1.44
+43_burger                    t1 IoU 0.944 T ID (2nd 25_cottage +0.161) parts  6 tris  498 evals 3298/4000  351.7s cIoU 0.417 ratio 1.00
+36_axe_in_stump              t1 IoU 0.951 T ID (2nd 13_tesla_coil +0.390) parts  5 tris  132 evals 2650/4000   89.5s cIoU 0.835 ratio 1.67
+tier 1: reach 2/2, identified 2/2, mean IoU 0.948, max wall 352s, mean cIoU 0.626, mean part ratio 1.33
+tier 2: reach 1/1, identified 1/1, mean IoU 0.932, max wall 315s, mean cIoU 0.847, mean part ratio 1.44
+without the 5 smoke props (not gated): reach 3/3, identified 3/3
+GATE tiers [1, 2]: reach 3/3 (need 3), identified 3/3 (need 3), gate/export failures 0 [], max wall 352s (limit 600) -> INCOMPLETE (no export)

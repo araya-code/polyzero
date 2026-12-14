@@ -1,0 +1,4 @@
+columns: target game, target front, rebuild game, rebuild front
+ 1 green 34_candelabra IoU 0.932 identified
+ 2 green 12_satellite_dish IoU 0.888 identified
+ 3 green 07_cauldron_tripod IoU 0.946 identified
