@@ -1,0 +1,99 @@
+"""M2 step 6 tooling (R9): dataset v0 selection rules and the contamination filter's isolation and arithmetic."""
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import build_dataset_v0 as B  # noqa: E402
+import gen_contamination as C  # noqa: E402
+from polyzero.judge.soft import mean_iou  # noqa: E402
+
+
+def test_split_by_seed_residue():
+    got = {s: B.split_of(s) for s in range(80)}
+    assert [got[s] for s in (0, 35, 36, 37, 38, 39, 40, 75, 76, 77, 78, 79)] == [
+        "train", "train", "val_a", "val_b", "test", "test", "train", "train", "val_a", "val_b", "test", "test"]
+    share = {n: sum(B.split_of(s) == n for s in range(4000)) / 4000 for n, _ in B.SPLITS}
+    assert share == {"train": 0.9, "val_a": 0.025, "val_b": 0.025, "test": 0.05}
+
+
+def test_quotas_uniform_and_plain_cap():
+    kinds = {"a": ("f", ["tiny", "small"]), "b": ("f", ["small"])}
+    q = B.quotas(kinds, 1000, {("a", "tiny"): 7})
+    assert q[("a", "tiny", "plain")] == 7  # capped at the distinct hashes
+    assert sum(n for (k, _, _), n in q.items() if k == "a") == sum(n for (k, _, _), n in q.items() if k == "b") == 500
+    assert q[("b", "small", "plain")] == 100 and q[("b", "small", "hard")] == 150 and q[("b", "small", "varied")] == 250
+
+
+def _row(k, s, ok=True, h=None, role="train", p="varied", reason=None):
+    r = {"kind": k, "budget": "tiny", "preset": p, "seed": s, "ok": ok, "role": role}
+    if ok:
+        r.update(hash=h or f"{k}{s}", nf_repairs=1)
+    else:
+        r["reason"] = reason or "gate:float"
+    return r
+
+
+def test_final_applies_drops_canaries_quota_and_cross_cell_duplicates(tmp_path):
+    rows = [_row("a", s) for s in range(6)] + [_row("a", 6, ok=False)]
+    rows += [_row("b", 0, h="a1"), _row("b", 1), _row("b", 2), _row("h", 0, role="held_out")]
+    (tmp_path / "candidates.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    (tmp_path / "canaries.jsonl").write_text(json.dumps(dict(_row("a", 2), canary="good")) + "\n")
+    meta = {"quota": {"a/tiny/varied": 3, "b/tiny/varied": 2}, "shortfall": {}, "plain_cap": {}}
+    (tmp_path / "candidates_meta.json").write_text(json.dumps(meta))
+    drop = tmp_path / "drop.jsonl"
+    drop.write_text(json.dumps({"kind": "a", "budget": "tiny", "preset": "varied", "seed": 0}) + "\n")
+
+    class A:
+        out, drop_ = str(tmp_path), None
+    a = A()
+    a.drop = [str(drop)]
+    B.final(a)
+    got = [json.loads(x) for x in (tmp_path / "programs.jsonl").read_text().splitlines()]
+    keys = [(r["kind"], r["seed"]) for r in got]
+    # a: seed 0 dropped (contamination), 2 is a canary (never trained), quota 3 -> 1, 3, 4
+    # b: seed 0 has a's hash "a1" -> duplicate across cells; quota 2 -> 1, 2; held-out kinds have no quota
+    assert keys == [("a", 1), ("a", 3), ("a", 4), ("b", 1), ("b", 2), ("h", 0)]
+    assert {r["split"] for r in got if r["kind"] == "h"} == {"held_out"}
+    m = json.loads((tmp_path / "manifest.json").read_text())
+    assert m["excluded_per_kind"]["a"] == {"contamination": 1, "gate:float": 1}
+    assert m["excluded_per_kind"]["b"] == {"duplicate_across_cells": 1}
+    assert m["shortfall"] == {}
+    assert m["programs_sha256"] == B.sha(tmp_path / "programs.jsonl")
+
+
+def test_popcount_iou_equals_mean_iou():
+    rng = np.random.default_rng(0)
+    for p in (0.0, 0.05, 0.5):
+        a = rng.random((8, 128, 128)) < p
+        b = rng.random((8, 128, 128)) < 0.3
+        assert C.iou_a(C.pack(a)[None], C.pack(b))[0] == pytest.approx(mean_iou(a, b, 8), abs=1e-12)
+
+
+@pytest.mark.slow
+def test_held_mode_prints_family_counts_only(tmp_path):
+    """D45 R7: the held mode never prints a held prop name, a per-kind count or the drop list."""
+    folder = tmp_path / "hx"
+    folder.mkdir()
+    names = ["crate", "barrel"]
+    for n in names:
+        shutil.copy(ROOT / "examples" / f"{n}.yaml", folder / f"{n}.yaml")
+    (folder / "families.yaml").write_text("crate: medieval\nbarrel: medieval\n")
+    drop, sealed = tmp_path / "drop.jsonl", tmp_path / "sealed.json"
+    env = {"PYTHONHASHSEED": "0", "CUDA_VISIBLE_DEVICES": "", "HIP_VISIBLE_DEVICES": "", "ROCR_VISIBLE_DEVICES": "",
+           "OMP_NUM_THREADS": "1", "PATH": "/usr/bin:/bin"}
+    out = subprocess.run([sys.executable, str(ROOT / "scripts/gen_contamination.py"), "--refs", "held", "--folders",
+                          str(folder), "--gen", "treasure_chest:small:varied:0:6", "--drop", str(drop),
+                          "--sealed", str(sealed)], capture_output=True, text=True, env=env, timeout=900, cwd=ROOT)
+    assert out.returncode == 0, out.stderr[-2000:]
+    for n in names + ["treasure_chest", "seed"]:
+        assert n not in out.stdout
+    assert "generator family" in out.stdout and "sha256" in out.stdout
+    assert json.loads(sealed.read_text())["per_kind"]["treasure_chest"]["checked"] == 6

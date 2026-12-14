@@ -1,0 +1,280 @@
+"""M2 step 6 dataset v0, program selection (advisor 15 Dec items 10-15; D45 R7; D53 R5/R11/R13).
+
+Stage `candidates`: for every train kind, budget and preset cell, its own seed stream (seed 0, 1, 2, ...): generate,
+build, full Judge gates (a failure is a yield miss), width NF (D52 O1; repairs counted per kind; a program that is not
+normal after NF is excluded and counted, R13), NF canonical hash (dedupe within the cell stream, duplicates counted).
+Kept until the cell has its quota x --over (headroom for contamination drops) or 5 x quota seeds were tried (advisor:
+cap, shortfall recorded). Held-out kinds: 1k each, seed stream offset 1,000,000 (never trained). Canaries (R5): per
+family 16 known-good (seed stream offset 2,000,000, passing) + up to 16 known-bad (the first gate failures met in the
+candidate streams), frozen with a sha, never trained on.
+  -> OUT/candidates.jsonl, OUT/canaries.jsonl, OUT/candidates_meta.json
+
+Contamination (between the stages): scripts/gen_contamination.py on candidates.jsonl, --refs seen (Claude) and
+--refs held (Arjun) -> drop files of program ids; the drop lists are applied mechanically and never displayed.
+
+Stage `final`: apply the drop files; per cell keep candidates in seed order up to the quota; split by seed residue
+(s mod 40: 0-35 train, 36 val-A, 37 val-B, 38-39 test); duplicates across cells (same NF hash) keep the first by
+(kind, budget, preset, seed). -> OUT/programs.jsonl (id, split, cell, NF hash), OUT/manifest.json (every sha256:
+generator files, kinds_v1, actions.py, config, width_nf, this script, inputs; counts per kind/split; shortfalls).
+
+Quotas (item 12): total = round(--train / 0.9); uniform over train kinds, then uniform over each kind's budgets;
+presets plain 20 / varied 50 / hard 30 %, plain capped at the number of distinct NF hashes in its first 200 seeds
+(the rest goes to varied).
+"""
+import argparse
+import hashlib
+import json
+import multiprocessing as mp
+import os
+import sys
+import time
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+PRESET_SHARE = {"plain": 0.20, "varied": 0.50, "hard": 0.30}
+HELD_OFFSET, CANARY_OFFSET = 1_000_000, 2_000_000
+SPLITS = [("train", range(0, 36)), ("val_a", range(36, 37)), ("val_b", range(37, 38)), ("test", range(38, 40))]
+
+
+def split_of(seed):
+    r = seed % 40
+    return next(n for n, rr in SPLITS if r in rr)
+
+
+def kinds_v1():
+    d = yaml.safe_load((ROOT / "docs/m2/kinds_v1.yaml").read_text())["families"]
+    train = {k["name"]: (f, k["budgets"]) for f, v in d.items() for k in v["train"]}
+    held = {k["name"]: (f, k["budgets"]) for f, v in d.items() for k in v["held_out"]}
+    return train, held
+
+
+_CFG = None
+
+
+def _init():
+    global _CFG
+    from polyzero.gen.grammar import config
+    _CFG = config()  # the generators' own config (as polyzero.gen.report)
+
+
+def evaluate(job):
+    """(kind, budget, preset, seed) -> row: ok / reason, NF hash, NF repairs. ok = generated, all Judge gates pass,
+    width NF is normal and still passes the gates, and the NF program's actions_v1 codec round trip passes the gates."""
+    from polyzero import ir
+    from polyzero.gen import generate
+    from polyzero.judge.checks import check
+    from polyzero.kernel import build, width_nf
+    from polyzero.model.actions import decode, encode
+    k, b, p, s = job
+    row = {"kind": k, "budget": b, "preset": p, "seed": s}
+    try:
+        prog = generate(k, b, p, s, _CFG)
+        fails = [f.code for f in check(build(prog, _CFG), prog, _CFG)]
+    except Exception as e:  # noqa: BLE001 - a generator or kernel error is a yield miss, counted by type
+        row.update(ok=False, reason=f"error:{type(e).__name__}")
+        return row
+    if fails:
+        row.update(ok=False, reason="gate:" + ",".join(sorted(set(fails))))
+        return row
+    try:
+        nf, _, counts = width_nf.normalise(prog, _CFG, check=False)
+    except width_nf.NFError:
+        row.update(ok=False, reason="nf_error")
+        return row
+    row["nf_repairs"] = int(sum(v for v in counts.values()))
+    if not width_nf.is_normal(nf, _CFG) or check(build(nf, _CFG), nf, _CFG):
+        row.update(ok=False, reason="nf_gate")
+        return row
+    try:
+        dec = decode(encode(nf, _CFG), _CFG, residuals=True)
+        codec_ok = not check(build(dec, _CFG), dec, _CFG)
+    except Exception:  # noqa: BLE001
+        codec_ok = False
+    if not codec_ok:
+        row.update(ok=False, reason="codec")
+        return row
+    row.update(ok=True, hash=ir.canonical_hash(nf, _CFG))
+    return row
+
+
+def quotas(train_kinds, total, plain_cap):
+    q = {}
+    per_kind = total / len(train_kinds)
+    for k, (_, budgets) in sorted(train_kinds.items()):
+        for b in budgets:
+            cell = per_kind / len(budgets)
+            plain = min(round(cell * PRESET_SHARE["plain"]), plain_cap.get((k, b), 10**9))
+            hard = round(cell * PRESET_SHARE["hard"])
+            q[(k, b, "plain")], q[(k, b, "hard")] = plain, hard
+            q[(k, b, "varied")] = round(cell) - plain - hard
+    return q
+
+
+def stream(pool, cell, offset, want, cap, log):
+    """Seed stream of one cell from `offset`: evaluate in chunks until `want` distinct ok rows or `cap` seeds."""
+    k, b, p = cell
+    rows, seen, s = [], set(), offset
+    while sum(r["ok"] for r in rows) < want and s - offset < cap:
+        n = min(max(64, (want - sum(r["ok"] for r in rows)) * 2), offset + cap - s)
+        for r in pool.map(evaluate, [(k, b, p, x) for x in range(s, s + n)], chunksize=8):
+            if r["ok"]:
+                if r["hash"] in seen:
+                    r.update(ok=False, reason="duplicate_in_cell")
+                else:
+                    seen.add(r["hash"])
+            rows.append(r)
+        s += n
+    ok = [r for r in rows if r["ok"]][:want]
+    last = ok[-1]["seed"] if len(ok) == want else s - 1
+    return [r for r in rows if r["seed"] <= last], len(ok) < want
+
+
+def candidates(a):
+    from polyzero.gen import registry
+    train, held = kinds_v1()
+    reg = registry()
+    missing = sorted(set(train) - set(reg))
+    if missing and not a.allow_missing:
+        sys.exit(f"kinds not in the registry: {missing}")
+    train = {k: v for k, v in train.items() if k in reg}
+    held = {k: v for k, v in held.items() if k in reg}
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    total = round(a.train / 0.9)
+    ctx = mp.get_context("spawn")
+    t0 = time.time()
+    meta = {"train": a.train, "total": total, "over": a.over, "kinds": sorted(train), "held_kinds": sorted(held),
+            "missing_kinds": missing, "shortfall": {}, "plain_cap": {}}
+    with ctx.Pool(a.workers, initializer=_init) as pool, open(out / "candidates.jsonl", "w") as fh:
+        plain_cap = {}
+        for k, (_, budgets) in sorted(train.items()):
+            for b in budgets:
+                rows = pool.map(evaluate, [(k, b, "plain", s) for s in range(a.plain_probe)], chunksize=8)
+                plain_cap[(k, b)] = len({r["hash"] for r in rows if r["ok"]})
+        meta["plain_cap"] = {f"{k}/{b}": v for (k, b), v in plain_cap.items()}
+        q = quotas(train, total, plain_cap)
+        meta["quota"] = {"/".join(c): n for c, n in sorted(q.items())}
+        bad = defaultdict(list)
+        cells = [(c, 0, n, "train") for c, n in sorted(q.items())]
+        cells += [((k, b, p), HELD_OFFSET, round(a.held / len(bs) * PRESET_SHARE[p]), "held_out")
+                  for k, (_, bs) in sorted(held.items()) for b in bs for p in PRESET_SHARE]
+        for i, (cell, off, n, role) in enumerate(cells):
+            want = n if role == "held_out" else int(n * a.over + 0.999)
+            rows, short = stream(pool, cell, off, want, 5 * max(n, 1), print)
+            if short:
+                meta["shortfall"]["/".join(cell)] = {"want": want, "got": sum(r["ok"] for r in rows)}
+            for r in rows:
+                r["role"] = role
+                fh.write(json.dumps(r, sort_keys=True) + "\n")
+                if not r["ok"] and r["reason"].startswith("gate:"):
+                    fam = (train.get(r["kind"]) or held[r["kind"]])[0]
+                    if len(bad[fam]) < 16:
+                        bad[fam].append(r)
+            if (i + 1) % 20 == 0:
+                print(f"cells {i + 1}/{len(cells)} {time.time() - t0:.0f}s", flush=True)
+        good = []
+        for fam in sorted({f for f, _ in train.values()}):
+            ks = sorted(k for k, (f, _) in train.items() if f == fam)
+            jobs = [(ks[j % len(ks)], train[ks[j % len(ks)]][1][0], "varied", CANARY_OFFSET + j) for j in range(32)]
+            good += [r for r in pool.map(evaluate, jobs) if r["ok"]][:16]
+    canaries = [dict(r, canary="good") for r in good] + [dict(r, canary="bad") for f in sorted(bad) for r in bad[f]]
+    (out / "canaries.jsonl").write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in canaries))
+    meta["canaries_sha256"] = hashlib.sha256((out / "canaries.jsonl").read_bytes()).hexdigest()
+    meta["wall_s"] = time.time() - t0
+    (out / "candidates_meta.json").write_text(json.dumps(meta, indent=1, sort_keys=True))
+    print("candidates done", f"{meta['wall_s']:.0f}s", "shortfall cells:", len(meta["shortfall"]))
+
+
+def sha(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def final(a):
+    out = Path(a.out)
+    meta = json.loads((out / "candidates_meta.json").read_text())
+    drops = set()
+    for f in a.drop or []:
+        for line in Path(f).read_text().splitlines():
+            if line.strip():
+                d = json.loads(line)
+                drops.add((d["kind"], d["budget"], d["preset"], int(d["seed"])))
+    q = {tuple(k.split("/")): n for k, n in meta["quota"].items()}
+    rows = [json.loads(x) for x in (out / "candidates.jsonl").read_text().splitlines()]
+    canary = {(r["kind"], r["budget"], r["preset"], r["seed"]) for r in
+              (json.loads(x) for x in (out / "canaries.jsonl").read_text().splitlines())}
+    rows.sort(key=lambda r: (r["kind"], r["budget"], r["preset"], r["seed"]))
+    taken, hashes, out_rows = Counter(), set(), []
+    reasons = defaultdict(Counter)
+    for r in rows:
+        key = (r["kind"], r["budget"], r["preset"], r["seed"])
+        if not r["ok"]:
+            reasons[r["kind"]][r["reason"].split(":")[0] if r["reason"].startswith("error") else r["reason"]] += 1
+            continue
+        if key in drops:
+            reasons[r["kind"]]["contamination"] += 1
+            continue
+        if key in canary:
+            continue
+        cell = key[:3]
+        n = q.get(cell) if r["role"] == "train" else None
+        if n is not None and taken[cell] >= n:
+            continue
+        if r["hash"] in hashes:
+            reasons[r["kind"]]["duplicate_across_cells"] += 1
+            continue
+        hashes.add(r["hash"])
+        taken[cell] += 1
+        split = split_of(r["seed"]) if r["role"] == "train" else "held_out"
+        out_rows.append({"kind": r["kind"], "budget": r["budget"], "preset": r["preset"], "seed": r["seed"],
+                         "split": split, "hash": r["hash"], "nf_repairs": r.get("nf_repairs", 0)})
+    short = {"/".join(c): {"quota": n, "got": taken[c]} for c, n in sorted(q.items()) if taken[c] < n}
+    (out / "programs.jsonl").write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in out_rows))
+    counts = defaultdict(Counter)
+    for r in out_rows:
+        counts[r["kind"]][r["split"]] += 1
+    gen_files = sorted((ROOT / "polyzero/gen").rglob("*.py"))
+    manifest = {
+        "dataset": "v0", "built": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "pythonhashseed": os.environ.get("PYTHONHASHSEED"),
+        "splits": {n: [rr.start, rr.stop] for n, rr in SPLITS}, "programs": len(out_rows),
+        "programs_sha256": sha(out / "programs.jsonl"), "canaries_sha256": sha(out / "canaries.jsonl"),
+        "candidates_sha256": sha(out / "candidates.jsonl"),
+        "drop_files_sha256": {Path(f).name: sha(f) for f in a.drop or []},
+        "code_sha256": {str(p.relative_to(ROOT)): sha(p) for p in gen_files + [
+            ROOT / "docs/m2/kinds_v1.yaml", ROOT / "polyzero/model/actions.py", ROOT / "polyzero/configs/default.yaml",
+            ROOT / "polyzero/kernel/width_nf.py", ROOT / "scripts/build_dataset_v0.py",
+            ROOT / "scripts/gen_contamination.py"]},
+        "per_kind": {k: dict(c) for k, c in sorted(counts.items())},
+        "excluded_per_kind": {k: dict(c) for k, c in sorted(reasons.items())},
+        "nf_repairs_per_kind": {k: sum(r["nf_repairs"] for r in out_rows if r["kind"] == k) for k in sorted(counts)},
+        "shortfall": short, "candidate_shortfall": meta["shortfall"], "plain_cap": meta["plain_cap"],
+    }
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True))
+    print("programs", len(out_rows), "shortfall cells", len(short), "manifest", sha(out / "manifest.json"))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("stage", choices=["candidates", "final"])
+    ap.add_argument("--out", default="out/dataset_v0")
+    ap.add_argument("--train", type=int, default=80000)
+    ap.add_argument("--held", type=int, default=1000)
+    ap.add_argument("--over", type=float, default=1.3)
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--drop", action="append")
+    ap.add_argument("--plain-probe", type=int, default=200)
+    ap.add_argument("--allow-missing", action="store_true", help="test runs only: kinds not yet written are skipped")
+    a = ap.parse_args()
+    if a.workers > 4:
+        sys.exit("at most 4 workers")
+    if os.environ.get("PYTHONHASHSEED") != "0":
+        sys.exit("PYTHONHASHSEED=0 required")
+    (candidates if a.stage == "candidates" else final)(a)
+
+
+if __name__ == "__main__":
+    main()
