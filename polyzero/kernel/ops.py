@@ -99,18 +99,43 @@ def _check_not_inverted(old, new, code):
             raise KernelError(code)
 
 
-def inset(mesh, selected, width):
+def inset_prep(mesh, selected):
+    """The width-independent part of inset, face by face in inset's order; it stops at the first error, kept as
+    ("raise", code, detail) where inset would raise it (D50: the D22 width clamp reuses it for every bisection step)."""
+    out = []
+    for i in selected:
+        try:
+            face = mesh.faces[i]
+            points = mesh.points(face)
+            normal = mesh.normal(face)
+            n = len(face)
+            corners = []
+            for k in range(n):
+                point, before, after = points[k], points[k - 1], points[(k + 1) % n]
+                m1 = _cross3(normal, unit(point - before))
+                m2 = _cross3(normal, unit(after - point))
+                denominator = 1 + float(np.dot(m1, m2))
+                if denominator < 1e-6:
+                    raise KernelError("degenerate", "corner folds back")
+                corners.append((m1 + m2, denominator))
+        except KernelError as e:
+            out.append(("raise", e.code, e.detail))
+            return out
+        out.append((i, face, points, normal, corners))
+    return out
+
+
+def inset(mesh, selected, width, prep=None):
     """Inset each selected face. Returns (mesh, indices of the inner faces)."""
     verts = list(mesh.verts)
     faces = list(mesh.faces)
     inner = []
-    for i in selected:
-        face = mesh.faces[i]
-        points = mesh.points(face)
-        normal = mesh.normal(face)
+    for rec in inset_prep(mesh, selected) if prep is None else prep:
+        if isinstance(rec[0], str):
+            raise KernelError(rec[1], rec[2])
+        i, face, points, normal, corners = rec
         n = len(face)
-        moved = np.array([_offset_corner(points[k], points[k - 1], points[(k + 1) % n],
-                                         normal, width) for k in range(n)])
+        moved = np.array([points[k] + width * mm / den for k, (mm, den) in enumerate(corners)])
         _check_not_inverted(points, moved, "inset_too_wide")
         if np.dot(newell(moved), normal) <= EPS:
             raise KernelError("inset_too_wide")
@@ -215,7 +240,72 @@ def _around(mesh):
     return out
 
 
-def bevel(mesh, selected, width, segments, cfg):
+def bevel_prep(mesh, selected):
+    """The width-independent part of bevel's corner pass, in bevel's order: ("vertex", v, p) then one record per cut
+    ("corner" | "one" | "many"); it stops at the first error, kept as ("raise", code, detail) where bevel would
+    raise it (D50: the D22 width clamp reuses it for every bisection step)."""
+    out = []
+    try:
+        around = _around(mesh)
+    except KernelError as e:
+        return [("raise", e.code, e.detail)]
+    for v, ring in sorted(around.items()):
+        # ring[k] and ring[k + 1] share the edge (v, ring[k] previous)
+        cuts = [k for k, (_, before, _) in enumerate(ring) if edge(v, before) in selected]
+        if not cuts:
+            continue
+        if len(cuts) == 1:
+            out.append(("raise", "bevel_open_end", ""))
+            return out
+        n = len(ring)
+        p = mesh.verts[v]
+        out.append(("vertex", v, p))
+        for k, cut in enumerate(cuts):
+            start = (cuts[k - 1] + 1) % n
+            run = [ring[(start + j) % n] for j in range((cut - start) % n + 1)]
+            a, b = run[0][2], run[-1][1]  # far ends of the two selected edges
+            inside = [item[1] for item in run[:-1]]
+            faces = [face for face, _, _ in run]
+            try:
+                if not inside:  # = _offset_corner(p, verts[b], verts[a], normal, width), split at width
+                    normal = mesh.normal(mesh.faces[run[0][0]])
+                    m1 = _cross3(normal, unit(p - mesh.verts[b]))
+                    m2 = _cross3(normal, unit(mesh.verts[a] - p))
+                    denominator = 1 + float(np.dot(m1, m2))
+                    if denominator < 1e-6:
+                        raise KernelError("degenerate", "corner folds back")
+                    out.append(("corner", m1 + m2, denominator, faces))
+                elif len(inside) == 1:
+                    along = mesh.verts[inside[0]] - p
+                    u = unit(along)
+                    angles = [np.arccos(np.clip(np.dot(u, unit(mesh.verts[x] - p)), -1, 1))
+                              for x in (a, b)]
+                    sine = np.sin(sum(angles) / 2)
+                    if sine < 1e-6:
+                        raise KernelError("bevel_too_wide")
+                    out.append(("one", u, sine, 0.5 * np.linalg.norm(along), faces))
+                else:  # 2+ unselected edges: slide along their mean direction
+                    units = [unit(mesh.verts[x] - p) for x in inside]
+                    total = np.sum(units, axis=0)
+                    if np.linalg.norm(total) < 1e-6:
+                        raise KernelError("bevel_complex_corner", "edges cancel out")
+                    u = total / np.linalg.norm(total)
+                    if min(float(np.dot(u, d)) for d in units) <= 0.1:
+                        raise KernelError("bevel_complex_corner", "edges spread too wide")
+                    angles = [np.arccos(np.clip(np.dot(u, unit(mesh.verts[x] - p)), -1, 1))
+                              for x in (a, b)]
+                    sine = np.sin(sum(angles) / 2)
+                    if sine < 1e-6:
+                        raise KernelError("bevel_too_wide")
+                    checks = [(d, 0.5 * np.linalg.norm(mesh.verts[x] - p)) for x, d in zip(inside, units)]
+                    out.append(("many", u, sine, checks, faces))
+            except KernelError as e:
+                out.append(("raise", e.code, e.detail))
+                return out
+    return out
+
+
+def bevel(mesh, selected, width, segments, cfg, prep=None):
     """Chamfer (1 segment) or round (2 segments) the selected edges."""
     verts = list(mesh.verts)
 
@@ -227,55 +317,33 @@ def bevel(mesh, selected, width, segments, cfg):
     corner = {}   # (face, old vertex) -> new vertex
     sectors = {}  # old vertex -> [new vertex, ...] in rotation order
     middle = {}   # (old vertex, {sector a, sector b}) -> vertex
-    for v, ring in sorted(_around(mesh).items()):
-        # ring[k] and ring[k + 1] share the edge (v, ring[k] previous)
-        cuts = [k for k, (_, before, _) in enumerate(ring) if edge(v, before) in selected]
-        if not cuts:
+    v = p = None
+    for rec in bevel_prep(mesh, selected) if prep is None else prep:
+        kind = rec[0]
+        if kind == "raise":
+            raise KernelError(rec[1], rec[2])
+        if kind == "vertex":
+            _, v, p = rec
+            sectors[v] = []
             continue
-        if len(cuts) == 1:
-            raise KernelError("bevel_open_end")
-        n = len(ring)
-        p = mesh.verts[v]
-        sectors[v] = []
-        for k, cut in enumerate(cuts):
-            start = (cuts[k - 1] + 1) % n
-            run = [ring[(start + j) % n] for j in range((cut - start) % n + 1)]
-            a, b = run[0][2], run[-1][1]  # far ends of the two selected edges
-            inside = [item[1] for item in run[:-1]]
-            if not inside:
-                position = _offset_corner(p, mesh.verts[b], mesh.verts[a],
-                                          mesh.normal(mesh.faces[run[0][0]]), width)
-            elif len(inside) == 1:
-                along = mesh.verts[inside[0]] - p
-                u = unit(along)
-                angles = [np.arccos(np.clip(np.dot(u, unit(mesh.verts[x] - p)), -1, 1))
-                          for x in (a, b)]
-                sine = np.sin(sum(angles) / 2)
-                if sine < 1e-6 or width / sine >= 0.5 * np.linalg.norm(along):
-                    raise KernelError("bevel_too_wide")
-                position = p + width / sine * u
-            else:  # 2+ unselected edges: slide along their mean direction
-                units = [unit(mesh.verts[x] - p) for x in inside]
-                total = np.sum(units, axis=0)
-                if np.linalg.norm(total) < 1e-6:
-                    raise KernelError("bevel_complex_corner", "edges cancel out")
-                u = total / np.linalg.norm(total)
-                if min(float(np.dot(u, d)) for d in units) <= 0.1:
-                    raise KernelError("bevel_complex_corner", "edges spread too wide")
-                angles = [np.arccos(np.clip(np.dot(u, unit(mesh.verts[x] - p)), -1, 1))
-                          for x in (a, b)]
-                sine = np.sin(sum(angles) / 2)
-                if sine < 1e-6:
-                    raise KernelError("bevel_too_wide")
-                position = p + width / sine * u
-                if any(np.dot(position - p, d) >= 0.5 * np.linalg.norm(mesh.verts[x] - p)
-                       for x, d in zip(inside, units)):
-                    raise KernelError("bevel_too_wide")
-                bent.update(face for face, _, _ in run)
-            new = add(position)
-            sectors[v].append(new)
-            for face, _, _ in run:
-                corner[face, v] = new
+        if kind == "corner":
+            _, mm, denominator, faces = rec
+            position = p + width * mm / denominator
+        elif kind == "one":
+            _, u, sine, half, faces = rec
+            if width / sine >= half:
+                raise KernelError("bevel_too_wide")
+            position = p + width / sine * u
+        else:
+            _, u, sine, checks, faces = rec
+            position = p + width / sine * u
+            if any(np.dot(position - p, d) >= half for d, half in checks):
+                raise KernelError("bevel_too_wide")
+            bent.update(faces)
+        new = add(position)
+        sectors[v].append(new)
+        for face in faces:
+            corner[face, v] = new
 
     faces = []
     for i, face in enumerate(mesh.faces):

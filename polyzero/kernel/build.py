@@ -122,18 +122,21 @@ def _apply(mesh, op, cfg):
         return ops.loopcut(mesh, p["axis"], p["position"], cfg)
     if op.kind == "inset":
         chosen = selectors.faces(mesh, p["faces"], cfg)
-        out = _clamped(lambda w: ops.inset(mesh, chosen, w)[0], p["width"], cfg, mesh)
+        prep = ops.inset_prep(mesh, chosen)  # width-independent: shared by every width the D22 clamp tries
+        out = _clamped(lambda w: ops.inset(mesh, chosen, w, prep)[0], p["width"], cfg, mesh)
         return mesh if out is None else out
     if op.kind == "extrude":
         chosen = selectors.faces(mesh, p["faces"], cfg)
         if p["inset"] > 0:
-            both = _clamped(lambda w: ops.inset(mesh, chosen, w), p["inset"], cfg, mesh)
+            prep = ops.inset_prep(mesh, chosen)
+            both = _clamped(lambda w: ops.inset(mesh, chosen, w, prep), p["inset"], cfg, mesh)
             if both is not None:
                 mesh, chosen = both
         return ops.extrude(mesh, chosen, p["distance"], p["mode"], cfg)
     if op.kind == "bevel":
         chosen = selectors.edges(mesh, p["edges"], cfg)
-        out = _clamped(lambda w: ops.bevel(mesh, chosen, w, p["segments"], cfg), p["width"], cfg, mesh)
+        prep = ops.bevel_prep(mesh, chosen)  # width-independent: shared by every width the D22 clamp tries
+        out = _clamped(lambda w: ops.bevel(mesh, chosen, w, p["segments"], cfg, prep), p["width"], cfg, mesh)
         return mesh if out is None else out
     if op.kind == "mirror":
         return ops.mirror(mesh, p["axis"], cfg)
