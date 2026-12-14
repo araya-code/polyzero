@@ -1,0 +1,95 @@
+{
+ "well": {
+  "tokens": 47,
+  "children": 732,
+  "not_identical": 0,
+  "errors": 41,
+  "old_part_cache": {
+   "part_hit": 3816,
+   "part_miss": 368
+  },
+  "new_part_cache": {
+   "part_hit": 3816,
+   "part_miss": 368
+  },
+  "classes": {
+   "end": {
+    "children": 16,
+    "old_ms": 0.591,
+    "new_ms": 0.642,
+    "ops_reused": 0,
+    "ops_replayed": 0
+   },
+   "new_part": {
+    "children": 380,
+    "old_ms": 0.503,
+    "new_ms": 0.515,
+    "ops_reused": 0,
+    "ops_replayed": 192
+   },
+   "next_op": {
+    "children": 144,
+    "old_ms": 1.543,
+    "new_ms": 1.247,
+    "ops_reused": 118,
+    "ops_replayed": 79
+   },
+   "pose": {
+    "children": 192,
+    "old_ms": 3.36,
+    "new_ms": 2.89,
+    "ops_reused": 179,
+    "ops_replayed": 99
+   }
+  },
+  "old_ms_per_child": 1.459,
+  "new_ms_per_child": 1.285
+ },
+ "watchtower": {
+  "tokens": 41,
+  "children": 639,
+  "not_identical": 0,
+  "errors": 46,
+  "old_part_cache": {
+   "part_hit": 2128,
+   "part_miss": 352
+  },
+  "new_part_cache": {
+   "part_hit": 2128,
+   "part_miss": 352
+  },
+  "classes": {
+   "end": {
+    "children": 16,
+    "old_ms": 0.473,
+    "new_ms": 0.478,
+    "ops_reused": 0,
+    "ops_replayed": 0
+   },
+   "new_part": {
+    "children": 255,
+    "old_ms": 0.423,
+    "new_ms": 0.465,
+    "ops_reused": 0,
+    "ops_replayed": 128
+   },
+   "next_op": {
+    "children": 240,
+    "old_ms": 4.046,
+    "new_ms": 3.031,
+    "ops_reused": 295,
+    "ops_replayed": 154
+   },
+   "pose": {
+    "children": 128,
+    "old_ms": 47.548,
+    "new_ms": 40.513,
+    "ops_reused": 212,
+    "ops_replayed": 73
+   }
+  },
+  "old_ms_per_child": 11.225,
+  "new_ms_per_child": 9.451
+ },
+ "peak_rss_mb": 102.9
+}
