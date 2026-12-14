@@ -172,3 +172,50 @@ def test_plain_keys_are_exact():
     assert not _plain({"a": np.float64(1.0)}) and not _plain({1: 2}) and not _plain({"a": object()})
     assert repr([("t", {"w": -0.0})]) != repr([("t", {"w": 0.0})])
     assert repr([("t", {"w": 1})]) != repr([("t", {"w": 1.0})]) != repr([("t", {"w": True})])
+
+
+# ---- control arm as the STOP C search kernel (advisor 15 Dec, Q3 (ii)-(iv))
+
+def test_cache_binds_the_control_arm_through_the_constructor():
+    cache = BuildCache(CFG, prefix=True, native="scalar")
+    assert cache.native.name == "scalar"
+    assert BuildCache(CFG, prefix=True).native is None and BuildCache(CFG, native="off").native is None
+    with pytest.raises(ValueError):
+        BuildCache(CFG, native="numpy")
+    ref = BuildCache(CFG, prefix=True)
+    for path in EXAMPLES:
+        prog = ir.load(path)
+        same_bytes(build(prog, CFG, ref), build(prog, CFG, cache))
+    assert cache.native.counts["native_ops"] > 0
+
+
+def test_control_arm_refuses_a_changed_kernel(monkeypatch):
+    assert scalar_arm.mirror_hash() == scalar_arm.MIRROR_SHA  # the committed kernel is the verified one
+    monkeypatch.setattr(scalar_arm, "MIRROR_SHA", "0" * 64)
+    with pytest.raises(RuntimeError, match="mirrors changed"):
+        scalar_arm.Arm(CFG)
+
+
+def test_mirror_hash_reads_the_sources_not_wrapped_objects(monkeypatch):
+    monkeypatch.setattr(scalar_arm, "_MIRROR_GOT", [])
+    monkeypatch.setattr(B, "_clamped", lambda *a: None)  # a harness wrapper (leaf_sibling_build counts clamps)
+    assert scalar_arm.mirror_hash() == scalar_arm.MIRROR_SHA
+
+
+def test_control_arm_without_lapack_falls_back_byte_identical(monkeypatch):
+    """No numpy dgelsd found (e.g. a non-Linux numpy wheel): extrude takes the numpy step, counted, same bytes."""
+    monkeypatch.setattr(native, "_gelsd_address", lambda: 0)
+    monkeypatch.setattr(scalar_arm, "_GELSD", None)
+    ref, cache = BuildCache(CFG, prefix=True), BuildCache(CFG, prefix=True, native="scalar")
+    for path in EXAMPLES:
+        prog = ir.load(path)
+        same_bytes(build(prog, CFG, ref), build(prog, CFG, cache))
+        same_bytes(build(prog, CFG), build(prog, CFG, native=scalar_arm.Arm(CFG)))  # uncached: same
+    assert cache.native.counts["apply_fallback:no lapack"] > 0
+    assert scalar_arm.provenance()["gelsd"] is False
+
+
+def test_control_arm_provenance():
+    p = scalar_arm.provenance()
+    assert p["scalar_mirror_ok"] is True and len(p["scalar_arm_sha256"]) == 64
+    assert p["numpy"] == np.__version__

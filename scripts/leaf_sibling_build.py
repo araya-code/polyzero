@@ -425,6 +425,9 @@ def main():
     if a.native != "off":
         from polyzero import native as _nat
         report["provenance"] = _nat.provenance()
+        if a.native == "scalar":  # R11 for the control arm (advisor 15 Dec, Q3 (iv))
+            from polyzero.kernel import scalar_arm as _sca
+            report["provenance"].update(_sca.provenance())
     for m, toks in streams.items():
         q = Q(toks[0]["D"])
         children_of = []

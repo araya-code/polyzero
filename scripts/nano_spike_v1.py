@@ -408,7 +408,12 @@ def main():
 
     if a.leaf_arm != "python" or a.native_raster != "off":  # R11: lib sha256, rustc, arm
         from polyzero import native as _nat
-        emit({"kind": "provenance", "leaf_arm": a.leaf_arm, "native_raster": a.native_raster, **_nat.provenance()})
+        extra = {}
+        if a.leaf_arm == "scalar" or a.native_raster == "scalar":  # R11 for the control arm (advisor Q3 (iv))
+            from polyzero.kernel import scalar_arm as _sca
+            extra = _sca.provenance()
+        emit({"kind": "provenance", "leaf_arm": a.leaf_arm, "native_raster": a.native_raster, **_nat.provenance(),
+              **extra})
 
     render = {}
     exs = examples(cfg)

@@ -60,12 +60,19 @@ class BuildCache:
         self.norm, self.frozen, self.partkey = {}, {}, {}  # D52 O2: analyse's per-part memo; _frozen(params)
         # by params object; _part_key by part.ops object (search speed only: same keys, same meshes)
         self.prefix = _PrefixLRU(cfg["build_prefix_limit"]) if prefix else None
-        # D52 O2: a native cache builds every op with polyzero.native.Arm (same bytes and errors, or a counted
-        # Python fallback). Search only: reference builders refuse it (require_python).
+        # D52 O2: a native cache builds every op with a kernel arm (same bytes and errors, or a counted numpy
+        # fallback): native="scalar" the pure-Python control arm (kernel.scalar_arm, the STOP C search kernel),
+        # native=True / "rust" the Rust arm (polyzero.native). The arm is bound to this cache object (the cache key
+        # does not carry it: one cache, one path). Search only: reference builders refuse it (require_python).
         self.native = None
-        if native:
+        if native == "scalar":
+            from . import scalar_arm
+            self.native = scalar_arm.Arm(cfg)
+        elif native is True or native == "rust":
             from .. import native as _native
             self.native = _native.Arm(cfg)
+        elif native not in (False, None, "off"):
+            raise ValueError(f"BuildCache native: {native!r} (False, 'scalar' or 'rust')")
 
     def get(self, key):
         return self.items.get(key)

@@ -943,11 +943,54 @@ def _op_wmax(m, kind, sel, arg, c, w_top, samples):
 
 # ---------------------------------------------------------------- the arm
 
+# Kernel-source handshake (advisor 15 Dec, Q3 (iii)): this arm mirrors the numpy kernel, so it refuses to run when
+# the code it mirrors has changed since it was verified byte-identical: the files ops/mesh/selectors/width_fit, and
+# in build.py the functions apply/_apply/_clamped, in native.py pack (read from the source files, not the live
+# objects, which a harness may wrap). After any such change: re-run the equivalence (fingerprint --check, harness,
+# pytest), then update MIRROR_SHA.
+MIRROR_SHA = "4799d5b7a652f44686bea826fb248f13a82b617505ee30bb214fe432a3e26c6b"
+_MIRROR_FILES = ("ops.py", "mesh.py", "selectors.py", "width_fit.py")
+_MIRROR_FUNCS = (("build.py", ("apply", "_apply", "_clamped")), ("../native.py", ("pack",)))
+_MIRROR_GOT = []
+
+
+def mirror_hash():
+    """sha256 over the numpy-kernel source this arm mirrors."""
+    if not _MIRROR_GOT:
+        import ast
+        import hashlib
+        from pathlib import Path
+        here = Path(__file__).resolve().parent
+        h = hashlib.sha256()
+        for name in _MIRROR_FILES:
+            h.update(name.encode() + b"\0" + (here / name).read_bytes() + b"\0")
+        for name, funcs in _MIRROR_FUNCS:
+            text = (here / name).read_text()
+            defs = {n.name: n for n in ast.parse(text).body if isinstance(n, ast.FunctionDef)}
+            for f in funcs:
+                h.update(f"{name}:{f}".encode() + b"\0" + ast.get_source_segment(text, defs[f]).encode() + b"\0")
+        _MIRROR_GOT.append(h.hexdigest())
+    return _MIRROR_GOT[0]
+
+
+def provenance():
+    """R11 fields for every run row that used the control arm."""
+    import hashlib
+    from pathlib import Path
+    from .. import native
+    return {"scalar_arm_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+            "scalar_mirror_hash": mirror_hash(), "scalar_mirror_ok": mirror_hash() == MIRROR_SHA,
+            "numpy": np.__version__, "gelsd": bool(native._gelsd_address())}
+
+
 class Arm:
     """Same interface and contract as polyzero.native.Arm, in pure Python (the 9(vi) control arm)."""
     name = "scalar"
 
     def __init__(self, cfg):
+        if mirror_hash() != MIRROR_SHA:
+            raise RuntimeError(f"scalar arm: the numpy kernel it mirrors changed (mirror hash {mirror_hash()} != "
+                               f"{MIRROR_SHA}); re-run the equivalence, then update scalar_arm.MIRROR_SHA")
         self.c = {"weld": float(cfg["weld_distance_m"]), "tol": float(cfg["planar_tol_m"]),
                   "cos": float(cfg["selector_normal_cos"]), "max_res": float(cfg["extrude_max_residual"]),
                   "max_miter": float(cfg["extrude_max_miter"])}
