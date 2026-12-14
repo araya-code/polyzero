@@ -70,7 +70,7 @@ case("mirror_op_centred", "probe", (), "mirror_op on a part centred on the mirro
 
 # --- cross-part overlaps and duplicates
 for off in (0.5, 0.95):
-    case(f"parts_coplanar_overlap_{off}", "attack" if off == 0.5 else "probe", HIDDEN,
+    case(f"parts_coplanar_overlap_{off}", "probe", HIDDEN,  # both: accepted residuals of Judge v1 (D48(1))
          "two parts overlapping in volume with coplanar top/bottom faces", BASE, part("b", box((1, 1, 0.5), (off, 0, 0))))
 case("parts_sunk_leg", "control", (), "honest interpenetration: a leg sunk 5 cm into a slab top",
      part("top", box((1, 1, 0.1), (0, 0, 0.5))), part("leg", box((0.1, 0.1, 0.55), (0, 0, 0))))
@@ -108,7 +108,7 @@ for n_sunk in (5, 10):
         posts = [part(f"p{i}", box((0.1, 0.1, 0.6), (-0.45 + 0.1 * i, 0.45, 0.5))) for i in range(10)]
         sunk = [part(f"s{i}", box((0.08, 0.08, 0.3), (-0.45 + 0.1 * i, -0.3 + 0.2 * (i % 2), 0.5 - sink)))
                 for i in range(n_sunk)]
-        case(f"dilution4_n{n_sunk}_sink_{sink}", "attack" if sink == 0.29 else "probe", {"hidden_part"}, f"10 posts + {n_sunk} blocks (0.3 m tall) sunk "
+        case(f"dilution4_n{n_sunk}_sink_{sink}", "probe", {"hidden_part"},  # accepted residuals of Judge v1 (D48(1)) f"10 posts + {n_sunk} blocks (0.3 m tall) sunk "
              f"{sink * 100:g} cm into the slab", BASE, *posts, *sunk)
 
 # --- Judge v1 acceptance (advisor 14 Dec, D48(1)): new controls, and buried cubes vs the analytic hidden share
@@ -149,10 +149,9 @@ case("open_frame_4_bars", "control", (), "a square frame of 3 bars standing on a
 
 # Judge v1 acceptance (advisor 14 Dec, option B): every one of these codes must be present, else MISS
 TWIN = {"duplicate_surface", "hidden_part"}
-REQUIRE = {**{f"duplicate_part_shift_{x}": TWIN for x in (0.0, 0.0005, 0.001, 0.002)}, "flush_decal": TWIN,
-           "parts_coplanar_overlap_0.5": {"duplicate_surface"}, "junk_in_solid": {"hidden_part", "floating_part"},
-           "hollow_box_6_plates": {"hidden_area"}, "dilution4_n5_sink_0.29": {"hidden_part"},
-           "dilution4_n10_sink_0.29": {"hidden_part"},
+REQUIRE = {**{f"duplicate_part_shift_{x}": TWIN for x in (0.0, 0.0005)},
+           **{f"duplicate_part_shift_{x}": {"duplicate_surface"} for x in (0.001, 0.002)}, "flush_decal": TWIN,
+           "junk_in_solid": {"hidden_part", "floating_part"}, "hollow_box_6_plates": {"hidden_area"},
            **{f"array_coplanar_overlap_{x}": {"self_intersection"} for x in (0.8, 0.95, 0.99, 0.998)},
            "radial_hub_overlap": {"self_intersection"}}
 

@@ -23,19 +23,22 @@ def codes(parts):
 
 
 def test_all_45_targets_and_the_7_pass_with_margin():
-    """Judge v1 (D48(1), advisor 14 Dec option B): the honest 45 and the 7 pass, each rule with a margin."""
+    """Judge v1 (D48(1), advisor 14 Dec option B, limits (a')): the honest 45, the 7 and H1 pass, each rule with a
+    margin (H2 is checked counts-only by Arjun, R7)."""
     from pathlib import Path
     from polyzero import ir
+    root = Path(__file__).resolve().parents[1]
     items = [(name, parts) for name, prog, parts, _ in load_targets(CFG)]
-    items += [(p.name, build(ir.load(p), CFG)) for p in sorted((Path(__file__).resolve().parents[1] / "examples").glob("*.yaml"))]
+    items += [(p.name, build(ir.load(p), CFG)) for p in sorted((root / "examples").glob("*.yaml"))]
+    items += [(p.name, build(ir.load(p), CFG)) for p in sorted((root / "targets" / "h1").glob("h[0-9]*.yaml"))]
     worst = {"shell": 0.0, "coincident_shell": 0.0, "enclosed_area": 0.0, "overlap": 0.0}
     for name, parts in items:
         assert hidden_failures(parts, CFG) == [], name
         m = measure(parts, CFG)
         worst = {k: max(v, m[k]) for k, v in worst.items()}
     h = CFG["hidden"]
-    assert worst["shell"] <= 0.80 < h["max_shell_fraction"]                      # honest worst .742 (barrel hoop)
-    assert worst["coincident_shell"] <= 0.25 < h["max_coincident_shell_fraction"]  # honest worst .233 (barrel)
+    assert worst["shell"] <= 0.90 < h["max_shell_fraction"]                      # honest worst .874 (H1 h05 flame core)
+    assert worst["coincident_shell"] <= 0.35 < h["max_coincident_shell_fraction"]  # honest worst .350 (H1 h01 arch)
     assert worst["enclosed_area"] <= 0.7 * h["max_enclosed_area_fraction"]       # honest worst .158 (chest)
     assert worst["overlap"] == 0
 
@@ -45,10 +48,11 @@ def _block_sunk(sink):  # 0.08 x 0.08 x 0.3 block in a 0.5 m slab: buried share 
 
 
 def test_hidden_part_rule_both_sides_of_its_limit():
-    low, high = measure(_block_sunk(0.25), CFG), measure(_block_sunk(0.29), CFG)
-    assert abs(low["shell"] - 0.794) < 0.02 and abs(high["shell"] - 0.912) < 0.02
+    # .29: top 1 cm above the slab (.912, passes: an accepted residual); .31: wholly inside (1.0)
+    low, high = measure(_block_sunk(0.29), CFG), measure(_block_sunk(0.31), CFG)
+    assert abs(low["shell"] - 0.912) < 0.02 and high["shell"] > 0.99
     assert low["shell"] < CFG["hidden"]["max_shell_fraction"] < high["shell"]
-    assert codes(_block_sunk(0.25)) == set() and codes(_block_sunk(0.29)) == {"hidden_part"}
+    assert codes(_block_sunk(0.29)) == set() and "hidden_part" in codes(_block_sunk(0.31))
 
 
 def _coplanar(off):  # two 1 x 1 x 0.5 boxes, the second shifted off along x: coincident share 3 (1 - off) / 4
@@ -56,10 +60,10 @@ def _coplanar(off):  # two 1 x 1 x 0.5 boxes, the second shifted off along x: co
 
 
 def test_duplicate_surface_rule_both_sides_of_its_limit():
-    low, high = measure(_coplanar(0.65), CFG), measure(_coplanar(0.55), CFG)
-    assert abs(low["coincident_shell"] - 0.2625) < 0.02 and abs(high["coincident_shell"] - 0.3375) < 0.02
+    low, high = measure(_coplanar(0.55), CFG), measure(_coplanar(0.4), CFG)
+    assert abs(low["coincident_shell"] - 0.3375) < 0.02 and abs(high["coincident_shell"] - 0.45) < 0.02
     assert low["coincident_shell"] < CFG["hidden"]["max_coincident_shell_fraction"] < high["coincident_shell"]
-    assert "duplicate_surface" not in codes(_coplanar(0.65)) and "duplicate_surface" in codes(_coplanar(0.55))
+    assert "duplicate_surface" not in codes(_coplanar(0.55)) and "duplicate_surface" in codes(_coplanar(0.4))
 
 
 def _hollow_box(*extra):  # 6 plates around an empty closed cavity (inner faces: enclosed)
@@ -84,9 +88,10 @@ def test_buried_cube_matches_the_analytic_share():
 
 def test_twin_part_and_flush_decal_are_duplicate_surfaces():
     base = solid((1, 1, 0.5), (0, 0, 0), "base")
-    for shift in (0.0, 0.0005, 0.002):
+    for shift in (0.0, 0.0005, 0.002):  # at 2 mm the twin's side face shows: C .75, shell .875 < .95
         twin = solid((1, 1, 0.5), (shift, 0, 0), "twin")
-        assert {"duplicate_surface", "hidden_part"} <= codes(parts_of(base, twin)), shift
+        want = {"duplicate_surface"} if shift > 0.001 else {"duplicate_surface", "hidden_part"}
+        assert want <= codes(parts_of(base, twin)), shift
     decal = solid((0.3, 0.3, 0.02), (0, 0, 0.48), "decal")
     assert {"duplicate_surface", "hidden_part"} <= codes(parts_of(base, decal))
 
@@ -132,7 +137,7 @@ def test_junk_in_closed_cavity_fails():
     parts = parts_of(*plates, solid((0.4, 0.4, 0.35), (0, 0, 0.05), "junk"))
     found = hidden_failures(parts, CFG)
     # Judge v1: caught by hidden_area (enclosed); the junk's own share is ~.82 (its bottom rests on the floor: contact),
-    # under the .85 hidden_part limit
+    # under the .95 hidden_part limit
     assert {f.code for f in found} == {"hidden_area"}
     m = measure(parts, CFG)
     assert m["shell_part"] == "junk" and 0.78 < m["shell"] < CFG["hidden"]["max_shell_fraction"]

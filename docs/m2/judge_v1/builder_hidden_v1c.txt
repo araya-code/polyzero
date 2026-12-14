@@ -1,0 +1,10 @@
+h1_gate h07_anvil ['hidden_part'] shell 0.950 C 0.045 N 0.005
+pregate2 02_horned_helmet ['hidden_part'] shell 0.968 C 0.025 N 0.091
+pregate2 33_standing_torch ['duplicate_surface'] shell 0.858 C 0.470 N 0.093
+pregate2 34_candelabra ['duplicate_surface'] shell 0.812 C 0.440 N 0.000
+max ('h1_gate/cpu16_s0/progs', 'coincident_shell') 0.330
+max ('h1_gate/cpu16_s0/progs', 'enclosed_area') 0.217
+max ('h1_gate/cpu16_s0/progs', 'shell') 0.950
+max ('pregate2/gate_s0/progs', 'coincident_shell') 0.470
+max ('pregate2/gate_s0/progs', 'enclosed_area') 0.163
+max ('pregate2/gate_s0/progs', 'shell') 0.968

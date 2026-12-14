@@ -136,10 +136,10 @@ features:
 hidden:
   res: 512
   low_orbit_elevation_deg: -20.0   # extra low orbit views (same count as render.orbit_views) so undersides count as seen
-  # Judge v1 (D48(1), advisor 14 Dec option B): sample classes C coincident / E embedded / N enclosed (hidden.py)
+  # Judge v1 (D48(1), advisor 14 Dec option B, limits (a'): honest worst over the 45, the 7, H1 (+ H2 counts-only) + >= .05): sample classes C coincident / E embedded / N enclosed (hidden.py)
   max_enclosed_area_fraction: 0.30 # hidden_area: whole-model N share (honest worst .158, chest); v0 key max_area_fraction removed
-  max_shell_fraction: 0.85         # hidden_part: one connected piece of a part, C+E+N share (honest worst .742, barrel hoop; v0 0.60)
-  max_coincident_shell_fraction: 0.30  # duplicate_surface: one shell's C share (honest worst .233, barrel)
+  max_shell_fraction: 0.95         # hidden_part: one connected piece of a part, C+E+N share (honest worst .874, H1 h05 flame core; v0 0.60)
+  max_coincident_shell_fraction: 0.40  # duplicate_surface: one shell's C share (honest worst .350, H1 h01 arch)
   subpixel_area_px2: 1.0           # a triangle smaller than this in a view counts as seen if its centroid is not occluded
   depth_eps_px: 2                  # depth-test tolerance, in pixels of the view
   max_same_part_overlap: 0.01      # shells of one part inside each other (the D23 coplanar gap)
