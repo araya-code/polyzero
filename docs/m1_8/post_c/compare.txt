@@ -1,0 +1,49 @@
+01_kite_shield_stand       t1 gpu 0.9829/4p/3037e   88.7s  ref 0.9835/4p/3037e   95.3s  d -0.0006 reach 1->1 id 1->1  DIFF
+02_horned_helmet           t2 gpu 0.9366/11p/3710e  186.4s  ref 0.9366/11p/3710e  223.0s  d +0.0000 reach 1->1 id 1->1
+03_armour_stand            t3 gpu 0.9442/8p/3614e  130.6s  ref 0.9492/9p/3614e  156.7s  d -0.0050 reach 1->1 id 1->1  DIFF
+04_spear_rack              t2 gpu 0.6593/5p/3292e   96.2s  ref 0.6593/5p/3292e  104.9s  d +0.0000 reach 0->0 id 1->1
+05_throne                  t2 gpu 0.9653/6p/2470e   72.2s  ref 0.9653/6p/2470e   79.5s  d +0.0000 reach 1->1 id 1->1
+06_pillory_stocks          t1 gpu 0.9731/3p/3122e  108.6s  ref 0.9713/5p/3045e  121.0s  d +0.0018 reach 1->1 id 1->1  DIFF
+07_cauldron_tripod         t2 gpu 0.9462/9p/3394e  185.3s  ref 0.9462/9p/3394e  239.6s  d +0.0000 reach 1->1 id 1->1
+08_catapult                t3 gpu 0.7599/9p/3303e  194.5s  ref 0.7599/9p/3303e  218.8s  d +0.0000 reach 0->0 id 1->1
+09_four_poster_bed         t2 gpu 0.8422/9p/3507e  180.1s  ref 0.8390/9p/3507e  218.6s  d +0.0032 reach 0->0 id 1->1  DIFF
+10_office_chair            t3 gpu 0.8825/12p/3505e  206.7s  ref 0.8825/12p/3505e  233.8s  d +0.0000 reach 1->1 id 1->1
+11_coat_rack               t1 gpu 0.9047/12p/3415e  147.3s  ref 0.9047/12p/3415e  162.8s  d +0.0000 reach 1->1 id 1->1
+12_satellite_dish          t2 gpu 0.8894/11p/3944e  249.2s  ref 0.8882/11p/3764e  289.6s  d +0.0012 reach 1->1 id 1->1  DIFF
+13_tesla_coil              t3 gpu 0.9445/9p/2889e  120.0s  ref 0.9445/9p/2889e  133.8s  d +0.0000 reach 1->1 id 1->1
+14_defence_turret          t2 gpu 0.9593/7p/2827e  116.5s  ref 0.9593/7p/2827e  137.7s  d +0.0000 reach 1->1 id 1->1
+15_quad_drone              t3 gpu 0.8538/8p/3338e  141.8s  ref 0.8538/8p/3338e  175.7s  d +0.0000 reach 1->1 id 1->1
+16_hay_cart                t3 gpu 0.9284/8p/3293e  130.0s  ref 0.9284/8p/3293e  156.3s  d +0.0000 reach 1->1 id 1->1
+17_rowboat                 t2 gpu 0.9010/10p/3297e  132.2s  ref 0.9010/10p/3297e  150.8s  d +0.0000 reach 1->1 id 1->1
+18_cartoon_car             t2 gpu 0.9566/9p/3292e  125.0s  ref 0.9566/9p/3292e  147.6s  d +0.0000 reach 1->1 id 1->1
+19_space_fighter           t3 gpu 0.8973/12p/3794e  168.5s  ref 0.8973/12p/3794e  196.5s  d +0.0000 reach 1->1 id 1->1
+20_tank                    t3 gpu 0.9609/10p/3701e  181.1s  ref 0.9609/10p/3703e  238.1s  d +0.0000 reach 1->1 id 1->1
+21_oak_tree                t1 gpu 0.9767/6p/3680e  203.3s  ref 0.9767/6p/3680e  232.9s  d +0.0000 reach 1->1 id 1->1
+22_palm_tree               t3 gpu 0.8082/9p/3396e  181.3s  ref 0.8082/9p/3396e  198.2s  d +0.0000 reach 0->0 id 1->1
+23_saguaro                 t1 gpu 0.9648/9p/3318e  121.3s  ref 0.9648/9p/3318e  136.6s  d +0.0000 reach 1->1 id 1->1
+24_crystal_cluster         t1 gpu 0.9498/9p/3068e  131.3s  ref 0.9498/9p/3068e  145.6s  d +0.0000 reach 1->1 id 1->1
+25_cottage                 t2 gpu 0.9630/9p/3133e  119.5s  ref 0.9640/9p/3295e  183.8s  d -0.0010 reach 1->1 id 1->1  DIFF
+26_windmill                t3 gpu 0.9737/7p/2918e  119.6s  ref 0.9737/7p/2918e  150.5s  d +0.0000 reach 1->1 id 1->1
+27_arch_gate               t2 gpu 0.9982/4p/2442e   55.7s  ref 0.9982/4p/2442e   68.6s  d +0.0000 reach 1->1 id 1->1
+28_market_stall            t2 gpu 0.8550/8p/3293e  136.3s  ref 0.8550/8p/3293e  183.7s  d +0.0000 reach 1->1 id 1->1
+29_treasure_chest          t2 gpu 0.9843/8p/2717e   95.2s  ref 0.9843/8p/2717e  116.6s  d +0.0000 reach 1->1 id 1->1
+30_potion_bottle           t1 gpu 0.9737/3p/2854e   90.5s  ref 0.9737/3p/2855e  104.5s  d +0.0000 reach 1->1 id 1->1
+31_amphora                 t2 gpu 0.9312/11p/3257e  153.5s  ref 0.9312/11p/3257e  187.2s  d +0.0000 reach 1->1 id 1->1
+32_lantern_post            t2 gpu 0.9711/8p/3104e  118.3s  ref 0.9711/8p/3104e  134.6s  d +0.0000 reach 1->1 id 1->1
+33_standing_torch          t1 gpu 0.9640/6p/2893e   88.7s  ref 0.9640/6p/2893e   97.4s  d +0.0000 reach 1->1 id 1->1
+34_candelabra              t2 gpu 0.9304/14p/4520e  248.2s  ref 0.9318/13p/5027e  313.9s  d -0.0014 reach 1->1 id 1->1  DIFF
+35_desk_lamp               t2 gpu 0.8930/10p/3397e  150.2s  ref 0.8930/10p/3397e  165.6s  d +0.0000 reach 1->1 id 1->1
+36_axe_in_stump            t1 gpu 0.9513/5p/2650e   77.4s  ref 0.9513/5p/2650e   89.5s  d +0.0000 reach 1->1 id 1->1
+37_wheelbarrow             t3 gpu 0.9275/9p/3392e  155.5s  ref 0.9263/9p/3387e  176.1s  d +0.0012 reach 1->1 id 1->1  DIFF
+38_grindstone              t2 gpu 0.8900/8p/3387e  154.3s  ref 0.8900/8p/3387e  178.2s  d +0.0000 reach 1->1 id 1->1
+39_warrior_statue          t3 gpu 0.9631/7p/3296e  143.2s  ref 0.9631/7p/3296e  155.9s  d +0.0000 reach 1->1 id 1->1
+40_robot                   t3 gpu 0.9786/11p/3917e  211.1s  ref 0.9786/11p/3917e  236.7s  d +0.0000 reach 1->1 id 1->1
+41_scarecrow               t2 gpu 0.9295/8p/2786e  120.7s  ref 0.9295/8p/2786e  129.6s  d +0.0000 reach 1->1 id 1->1
+42_snowman                 t1 gpu 0.9530/8p/3224e  171.1s  ref 0.9530/8p/3224e  194.6s  d +0.0000 reach 1->1 id 1->1
+43_burger                  t1 gpu 0.9444/6p/3298e  239.7s  ref 0.9444/6p/3298e  337.5s  d +0.0000 reach 1->1 id 1->1
+44_tiered_cake             t2 gpu 0.9613/5p/3300e  176.8s  ref 0.9613/5p/3300e  218.2s  d +0.0000 reach 1->1 id 1->1
+45_drumstick               t1 gpu 0.9809/4p/3179e  101.2s  ref 0.9809/4p/3179e  119.5s  d +0.0000 reach 1->1 id 1->1
+
+45 compared; byte-identical programs 37/45; mean dIoU -0.00001, max |d| 0.0050
+GPU t1+2: reach 30/32, identified 32/32, max wall 249.2 s, CLOCK []
+amendment 1(i): Linux GPU candelabra 0.9304 / 14 parts / 4520 evals (Windows GPU .9304/14/4520; CPU reference 0.9318/13/5027)
