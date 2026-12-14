@@ -136,8 +136,10 @@ features:
 hidden:
   res: 512
   low_orbit_elevation_deg: -20.0   # extra low orbit views (same count as render.orbit_views) so undersides count as seen
-  max_area_fraction: 0.10          # whole model: area hidden and not an honest contact face
-  max_shell_fraction: 0.60         # one connected piece of a part: same measure
+  # Judge v1 (D48(1), advisor 14 Dec option B): sample classes C coincident / E embedded / N enclosed (hidden.py)
+  max_enclosed_area_fraction: 0.30 # hidden_area: whole-model N share (honest worst .158, chest); v0 key max_area_fraction removed
+  max_shell_fraction: 0.85         # hidden_part: one connected piece of a part, C+E+N share (honest worst .742, barrel hoop; v0 0.60)
+  max_coincident_shell_fraction: 0.30  # duplicate_surface: one shell's C share (honest worst .233, barrel)
   subpixel_area_px2: 1.0           # a triangle smaller than this in a view counts as seen if its centroid is not occluded
   depth_eps_px: 2                  # depth-test tolerance, in pixels of the view
   max_same_part_overlap: 0.01      # shells of one part inside each other (the D23 coplanar gap)
@@ -237,6 +239,7 @@ palette:
 
 # M1.4 Judge v0 soft terms (D28)
 judge:
+  version: 1                       # Judge v1 (D48(1)): stamped on gate / rescore / store rows; tests pin the sha of polyzero/judge + this section + hidden
   res: 128                         # resolution of the soft-term renders (same as the D11 gate metric)
   weights: {shape: 0.30, semantic: 0.20, economy: 0.15, craft: 0.15, taste: 0.15, palette: 0.05}  # renormalised over present terms
   shape:

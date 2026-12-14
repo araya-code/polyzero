@@ -100,3 +100,7 @@ def test_versions_track_code_and_config():
     assert v["polyir"] == CFG["polyir_version"] and len(v["kernel"]) == 16
     other = {**CFG, "judge": {**CFG["judge"], "res": CFG["judge"]["res"] + 1}}
     assert versions(other)["judge"] != v["judge"] and versions(other)["kernel"] == v["kernel"]
+
+
+def test_versions_carry_the_judge_version():  # D48(1)
+    assert versions(CFG)["judge"].startswith(f"v{CFG['judge']['version']}-")

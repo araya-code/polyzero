@@ -55,11 +55,13 @@ def source_hash(*folders):
 
 
 def versions(cfg):
-    """The versions a Judge measure depends on: PolyIR, Judge (code + judge/m1/render config) and kernel/renderer."""
+    """The versions a Judge measure depends on: PolyIR, Judge (code + judge/m1/render/limits/hidden config; judge
+    carries judge.version, D48(1)) and kernel/renderer."""
     pkg = Path(__file__).resolve().parents[1]
-    blocks = json.dumps({k: cfg.get(k) for k in ("judge", "m1", "render", "limits")}, sort_keys=True, default=str)
+    blocks = json.dumps({k: cfg.get(k) for k in ("judge", "m1", "render", "limits", "hidden")}, sort_keys=True, default=str)
     return {"polyir": cfg["polyir_version"],
-            "judge": source_hash(pkg / "judge") + "-" + hashlib.sha256(blocks.encode()).hexdigest()[:8],
+            "judge": f"v{cfg['judge'].get('version', 0)}-" + source_hash(pkg / "judge") + "-"
+                     + hashlib.sha256(blocks.encode()).hexdigest()[:8],
             "kernel": source_hash(pkg / "kernel", pkg / "render")}
 
 

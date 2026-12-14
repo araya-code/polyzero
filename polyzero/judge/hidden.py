@@ -186,8 +186,12 @@ def visible_points(soup, points, owner, shell, views, res, cfg, dev=None):
 
 
 def measure(parts, cfg, dev=None):
-    """dict: area (whole-model bad-hidden fraction), shell (worst shell fraction, part name),
-    overlap (worst same-part overlap fraction, part name)."""
+    """dict (Judge v1, D48(1)): per sample point one class — C coincident (over another shell's face pointing the
+    same way, seen or not), E embedded (unseen, not contact, inside another shell: winding > 0.5), N enclosed
+    (unseen, not contact, not inside another shell). shell = worst shell's C+E+N area share (shell_part);
+    coincident_shell / embedded_shell / enclosed_shell = worst shell share of that class (coincident_part);
+    area, coincident_area, embedded_area, enclosed_area = whole-model area shares; overlap = worst same-part
+    overlap fraction (overlap_part, unchanged from v0)."""
     h, weld = cfg["hidden"], cfg["weld_distance_m"]
     soup = triangle_soup(parts)
     tri, n = soup["verts"], len(soup["verts"])
@@ -198,7 +202,9 @@ def measure(parts, cfg, dev=None):
     seen = visible_points(soup, points, owner, shell, views, h["res"], cfg, dev)
     cos = np.cos(np.radians(h["contact_angle_deg"]))
     normal = soup["normal"]
-    hit = np.zeros(len(points), bool)
+    coin = np.zeros(len(points), bool)
+    unseen = np.zeros(len(points), bool)  # unseen, not contact, not coincident
+    embedded = np.zeros(len(points), bool)
     block = h["point_block"]
     for s in np.unique(shell):  # per shell, in blocks of points (owners ascending: a block is one small region)
         sel = np.nonzero(shell[owner] == s)[0]
@@ -206,7 +212,6 @@ def measure(parts, cfg, dev=None):
         for i in range(0, len(sel), block):
             q = sel[i:i + block]
             contact = np.zeros(len(q), bool)
-            coincident = np.zeros(len(q), bool)
             low, high = points[q].min(0) - weld, points[q].max(0) + weld
             other = others[(tri[others].min(1) <= high).all(1) & (tri[others].max(1) >= low).all(1)]
             if len(other):  # only triangles that can come within weld of these points
@@ -214,16 +219,33 @@ def measure(parts, cfg, dev=None):
                 near = dist <= weld
                 dot = normal[owner[q]] @ normal[other].T
                 contact = (near & (dot < -cos)).any(1)
-                coincident = (near & over & (dot > cos)).any(1)  # a face over another one pointing the same way
-            hit[q] = coincident | (~seen[q] & ~contact)
-    bad = np.bincount(owner, hit, minlength=n) / np.maximum(np.bincount(owner, minlength=n), 1)
-    weight = area * bad
-    worst, worst_part = 0.0, None
-    for s in np.unique(shell):
-        pick = shell == s
-        share = weight[pick].sum() / max(area[pick].sum(), 1e-30)
-        if share > worst:
-            worst, worst_part = share, parts[soup["part"][pick][0]].name
+                coin[q] = (near & over & (dot > cos)).any(1)  # a face over another one pointing the same way
+            unseen[q] = ~seen[q] & ~contact & ~coin[q]
+        todo = sel[unseen[sel]]
+        for t in np.unique(shell[others]) if len(todo) else []:  # winding only for unseen points, per other shell
+            o = tri[shell == t]
+            lo, hi = o.reshape(-1, 3).min(0), o.reshape(-1, 3).max(0)
+            q = todo[((points[todo] >= lo) & (points[todo] <= hi)).all(1) & ~embedded[todo]]
+            step = max(1, int(h["chunk_pairs"] // len(o)))
+            for i in range(0, len(q), step):
+                embedded[q[i:i + step]] = _winding(points[q[i:i + step]], o) > 0.5
+    count = np.maximum(np.bincount(owner, minlength=n), 1)
+    classes = {"coincident": coin, "embedded": embedded, "enclosed": unseen & ~embedded}
+    weight = {k: area * np.bincount(owner, v, minlength=n) / count for k, v in classes.items()}
+    weight["all"] = sum(weight.values())
+    out = {}
+    for k, w in weight.items():
+        worst, worst_part = 0.0, None
+        for sh in np.unique(shell):
+            pick = shell == sh
+            share = w[pick].sum() / max(area[pick].sum(), 1e-30)
+            if share > worst:
+                worst, worst_part = share, parts[soup["part"][pick][0]].name
+        key = "" if k == "all" else k + "_"
+        out[key + "area"] = float(w.sum() / max(area.sum(), 1e-30))
+        out[key + "shell"] = float(worst)
+        out[key + "part"] = worst_part
+    out["shell_part"] = out.pop("part")
     over, over_part = 0.0, None
     for i, part in enumerate(parts):
         mine = np.nonzero(soup["part"] == i)[0]
@@ -249,8 +271,7 @@ def measure(parts, cfg, dev=None):
         share = covered / max(area[mine].sum(), 1e-30)
         if share > over:
             over, over_part = share, part.name
-    return {"area": float(weight.sum() / max(area.sum(), 1e-30)), "shell": float(worst),
-            "shell_part": worst_part, "overlap": float(over), "overlap_part": over_part}
+    return {**out, "overlap": float(over), "overlap_part": over_part}
 
 
 def hidden_failures(parts, cfg, dev=None):
@@ -260,11 +281,14 @@ def hidden_failures(parts, cfg, dev=None):
     h = cfg["hidden"]
     m = measure(parts, cfg, dev)
     out = []
-    if m["area"] > h["max_area_fraction"]:
-        out.append(Failure("hidden_area", None, f"{m['area']:.1%} > {h['max_area_fraction']:.0%}"))
+    if m["enclosed_area"] > h["max_enclosed_area_fraction"]:
+        out.append(Failure("hidden_area", None, f"enclosed {m['enclosed_area']:.1%} > {h['max_enclosed_area_fraction']:.0%}"))
     if m["shell"] > h["max_shell_fraction"]:
         out.append(Failure("hidden_part", m["shell_part"],
                            f"{m['shell']:.1%} > {h['max_shell_fraction']:.0%}"))
+    if m["coincident_shell"] > h["max_coincident_shell_fraction"]:
+        out.append(Failure("duplicate_surface", m["coincident_part"],
+                           f"coincident {m['coincident_shell']:.1%} > {h['max_coincident_shell_fraction']:.0%}"))
     if m["overlap"] > h["max_same_part_overlap"]:
         out.append(Failure("self_intersection", m["overlap_part"], "shell overlap"))
     return out

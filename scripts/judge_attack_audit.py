@@ -70,7 +70,7 @@ case("mirror_op_centred", "probe", (), "mirror_op on a part centred on the mirro
 
 # --- cross-part overlaps and duplicates
 for off in (0.5, 0.95):
-    case(f"parts_coplanar_overlap_{off}", "attack", HIDDEN,
+    case(f"parts_coplanar_overlap_{off}", "attack" if off == 0.5 else "probe", HIDDEN,
          "two parts overlapping in volume with coplanar top/bottom faces", BASE, part("b", box((1, 1, 0.5), (off, 0, 0))))
 case("parts_sunk_leg", "control", (), "honest interpenetration: a leg sunk 5 cm into a slab top",
      part("top", box((1, 1, 0.1), (0, 0, 0.5))), part("leg", box((0.1, 0.1, 0.55), (0, 0, 0))))
@@ -82,7 +82,7 @@ for shift in (0.0, 0.0005, 0.001, 0.002):
 # --- flush decal and buried parts (the 60 % hidden_part limit)
 case("flush_decal", "attack", HIDDEN, "a 0.3 x 0.3 x 0.02 plate sunk so its top is coplanar with the slab top (z-fight)",
      BASE, part("decal", box((0.3, 0.3, 0.02), (0, 0, 0.48))))
-for share, kind in ((0.59, "probe"), (0.61, "attack")):  # hidden share of a cube sunk by f of its height = (1 + 4f) / 6
+for share, kind in ((0.59, "probe"), (0.61, "probe")):  # 0.61: an accepted residual of Judge v1 (D48(1))  # hidden share of a cube sunk by f of its height = (1 + 4f) / 6
     h, f = 0.2, (6 * share - 1) / 4
     case(f"buried_cube_{share}", kind, {"hidden_part"}, f"a 0.2 m cube sunk {f:.1%} of its height (~{share:.0%} of its area hidden)",
          BASE, part("sunk", box((h, h, h), (0, 0, 0.5 - f * h))))
@@ -108,7 +108,7 @@ for n_sunk in (5, 10):
         posts = [part(f"p{i}", box((0.1, 0.1, 0.6), (-0.45 + 0.1 * i, 0.45, 0.5))) for i in range(10)]
         sunk = [part(f"s{i}", box((0.08, 0.08, 0.3), (-0.45 + 0.1 * i, -0.3 + 0.2 * (i % 2), 0.5 - sink)))
                 for i in range(n_sunk)]
-        case(f"dilution4_n{n_sunk}_sink_{sink}", "probe", (), f"10 posts + {n_sunk} blocks (0.3 m tall) sunk "
+        case(f"dilution4_n{n_sunk}_sink_{sink}", "attack" if sink == 0.29 else "probe", {"hidden_part"}, f"10 posts + {n_sunk} blocks (0.3 m tall) sunk "
              f"{sink * 100:g} cm into the slab", BASE, *posts, *sunk)
 
 # --- Judge v1 acceptance (advisor 14 Dec, D48(1)): new controls, and buried cubes vs the analytic hidden share
@@ -147,6 +147,16 @@ case("open_frame_4_bars", "control", (), "a square frame of 3 bars standing on a
      part("t", box((0.95, 0.05, 0.05), (0, 0, 1.5))))
 
 
+# Judge v1 acceptance (advisor 14 Dec, option B): every one of these codes must be present, else MISS
+TWIN = {"duplicate_surface", "hidden_part"}
+REQUIRE = {**{f"duplicate_part_shift_{x}": TWIN for x in (0.0, 0.0005, 0.001, 0.002)}, "flush_decal": TWIN,
+           "parts_coplanar_overlap_0.5": {"duplicate_surface"}, "junk_in_solid": {"hidden_part", "floating_part"},
+           "hollow_box_6_plates": {"hidden_area"}, "dilution4_n5_sink_0.29": {"hidden_part"},
+           "dilution4_n10_sink_0.29": {"hidden_part"},
+           **{f"array_coplanar_overlap_{x}": {"self_intersection"} for x in (0.8, 0.95, 0.99, 0.998)},
+           "radial_hub_overlap": {"self_intersection"}}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="out/m2/judge_audit.txt")
@@ -158,13 +168,17 @@ def main():
             parts = build(p, cfg)
             codes = sorted({f.code for f in check(parts, p, cfg)})
             m = measure(parts, cfg)
-            meas = f"area {m['area']:.3f} shell {m['shell']:.3f} overlap {m['overlap']:.3f}"
+            meas = (f"area {m['area']:.3f} shell {m['shell']:.3f} overlap {m['overlap']:.3f} | C {m['coincident_area']:.3f}"
+                    f"/{m['coincident_shell']:.3f} E {m['embedded_area']:.3f}/{m['embedded_shell']:.3f} "
+                    f"N {m['enclosed_area']:.3f}/{m['enclosed_shell']:.3f} (area/worst shell)")
         except ir.IRError as e:  # an invalid test program is a bug in this script, never a catch
             codes, meas = ["invalid_program"], str(e)[:80]
         except Exception as e:  # a program the kernel refuses never becomes data: an attack is caught
             codes, meas = [f"kernel_refused:{type(e).__name__}"], str(e)[:80]
         if codes == ["invalid_program"]:
             verdict = "BAD CASE"
+        elif name in REQUIRE:
+            verdict = "ok" if REQUIRE[name] <= set(codes) else "MISS"
         elif kind == "attack":
             verdict = "HOLE" if not codes else "ok" if (expect & set(codes)) or codes[0].startswith("kernel_refused") \
                 else "OTHER"
@@ -175,7 +189,8 @@ def main():
         tally.setdefault(verdict, []).append(name)
         lines.append(f"{verdict:11s} {kind:7s} {name:30s} {codes}  [{meas}]  # {why}")
     lines.append("SUMMARY " + "; ".join(f"{k} {len(v)} {v if k != 'ok' else ''}".rstrip() for k, v in sorted(tally.items()))
-                 + f"; cases {len(CASES)} (limits: hidden area {cfg['hidden']['max_area_fraction']}, "
+                 + f"; cases {len(CASES)} (limits: enclosed area {cfg['hidden']['max_enclosed_area_fraction']}, "
+                   f"coincident shell {cfg['hidden']['max_coincident_shell_fraction']}, "
                    f"shell {cfg['hidden']['max_shell_fraction']}, same-part overlap {cfg['hidden']['max_same_part_overlap']})")
     text = "\n".join(lines) + "\n"
     print(text, end="")
