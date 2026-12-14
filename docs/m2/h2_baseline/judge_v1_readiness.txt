@@ -1,0 +1,6 @@
+judge v1: 48 targets, build errors 0, failing any hidden rule 0
+  hidden_part        failing  0  max shell 0.888  limit 0.95  margin >= 0.05: yes
+  duplicate_surface  failing  0  max coincident_shell 0.329  limit 0.40  margin >= 0.05: yes
+  hidden_area        failing  0  max enclosed_area 0.120  limit 0.30  margin >= 0.05: yes
+  self_intersection  failing  0
+READINESS OK -> freeze
