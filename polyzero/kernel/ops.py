@@ -77,10 +77,15 @@ def loopcut(mesh, axis, position, cfg):
     return out
 
 
+def _cross3(a, b):
+    """np.cross of two 3-vectors with the same float operations (a1*b2 - a2*b1, ...), without its ~30 us overhead."""
+    return np.array([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]])
+
+
 def _offset_corner(point, before, after, normal, width):
     """Move a polygon corner inwards so that both its edges shift by width."""
-    m1 = np.cross(normal, unit(point - before))
-    m2 = np.cross(normal, unit(after - point))
+    m1 = _cross3(normal, unit(point - before))
+    m2 = _cross3(normal, unit(after - point))
     denominator = 1 + float(np.dot(m1, m2))
     if denominator < 1e-6:
         raise KernelError("degenerate", "corner folds back")

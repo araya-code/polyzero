@@ -32,7 +32,7 @@ def pairs(face):
 
 def newell(points):
     """Normal whose length is twice the polygon's area."""
-    return _cross(points, np.roll(points, -1, axis=0)).sum(axis=0)
+    return _cross(points, np.concatenate((points[1:], points[:1]))).sum(axis=0)  # = np.roll(points, -1, axis=0)
 
 
 def unit(v):
@@ -51,8 +51,8 @@ def _cross(a, b):
 
 def corner_angles(points, normal):
     """Interior angle in degrees at each corner; above 180 means reflex."""
-    a = np.roll(points, -1, axis=0) - points
-    b = np.roll(points, 1, axis=0) - points
+    a = np.concatenate((points[1:], points[:1])) - points
+    b = np.concatenate((points[-1:], points[:-1])) - points
     c = _cross(a, b)
     angle = np.degrees(np.arctan2(np.linalg.norm(c, axis=1), (a * b).sum(axis=1)))
     angle = np.where(c @ normal < -EPS, 360 - angle, angle)
@@ -158,7 +158,7 @@ class Mesh:
         with np.errstate(all="ignore"):
             for idx in by_k.values():
                 pts = self.verts[np.array([self.faces[i] for i in idx])]          # (n, k, 3)
-                nrm = _cross(pts, np.roll(pts, -1, axis=1)).sum(axis=1)          # newell
+                nrm = _cross(pts, np.concatenate((pts[:, 1:], pts[:, :1]), axis=1)).sum(axis=1)          # newell
                 length = np.sqrt((nrm * nrm).sum(axis=1))
                 unsure = np.abs(length - EPS) <= m * np.maximum(length, EPS)
                 small = length < EPS
@@ -167,8 +167,8 @@ class Mesh:
                 dev = np.abs((rel * n[:, None, :]).sum(axis=2)).max(axis=1)
                 extent = np.abs(rel).max(axis=(1, 2))
                 unsure |= np.abs(dev - tol) <= m * np.maximum(tol, extent)
-                a = np.roll(pts, -1, axis=1) - pts
-                b = np.roll(pts, 1, axis=1) - pts
+                a = np.concatenate((pts[:, 1:], pts[:, :1]), axis=1) - pts
+                b = np.concatenate((pts[:, -1:], pts[:, :-1]), axis=1) - pts
                 c = _cross(a, b)
                 cn = np.sqrt((c * c).sum(axis=2))
                 side = (c * n[:, None, :]).sum(axis=2)
