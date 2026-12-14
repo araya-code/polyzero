@@ -88,6 +88,7 @@ Same machine, threads 4, views 4, grid 4. p96 ran with `--no-batched`; p48 ran t
 - **Order note:** run 3 output was opened at ~12:25–12:45, before the advisor asked (12:45) to freeze the STOP C sizing items first. B = 8, K = 16 and the 10 % network share were already committed at 08:54 (499ef8a), before run 3 started; see DECISIONS D47.
 
 ## Still open
+- **Watchtower build miss (3.5 ms, the largest leaf cost there): profiled 14 Dec ~13:45** (300 single-part ops changes, 1 thread, cProfile): `Mesh.finalize` → `is_flat_and_convex` per face = **~71 %** of the rebuild (per-face numpy calls: `np.roll`, `_cross`, `newell`, `corner_angles`). A vectorised check (faces grouped by vertex count, same element-wise float ops) should cut most of it. It decides whether a face is fanned, so it is a speed-backlog item under the byte-identity A/B rule (the 7, the 45, generated programs), proposed for the advisor, not applied.
 - Part encoder: a stub; the real D30-digest part features are not measured.
 - ORT fp32/int8 (plan step 3) not measured: an optional `[runtime]` extra, and nothing is installed in the gate venv. int8
   agreement can only be judged on trained weights (rule: >= 98 % top-1, value MAE gap <= .01), so it is deferred to step 7.
