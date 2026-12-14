@@ -1,0 +1,44 @@
+{
+ "treasure_chest": {
+  "n": 500,
+  "drop_80": 59,
+  "share": 0.118,
+  "p50": 0.751,
+  "p90": 0.807,
+  "max": 0.891,
+  "by_ref": {
+   "crate": 49,
+   "29_treasure_chest": 10
+  }
+ },
+ "fence_section": {
+  "n": 500,
+  "drop_80": 0,
+  "share": 0.0,
+  "p50": 0.218,
+  "p90": 0.32,
+  "max": 0.471,
+  "by_ref": {}
+ },
+ "pine_tree": {
+  "n": 500,
+  "drop_80": 5,
+  "share": 0.01,
+  "p50": 0.715,
+  "p90": 0.77,
+  "max": 0.806,
+  "by_ref": {
+   "26_windmill": 3,
+   "42_snowman": 2
+  }
+ },
+ "rocket": {
+  "n": 498,
+  "drop_80": 0,
+  "share": 0.0,
+  "p50": 0.488,
+  "p90": 0.549,
+  "max": 0.612,
+  "by_ref": {}
+ }
+}
