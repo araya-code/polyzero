@@ -1,7 +1,12 @@
-"""M1.3 hidden-geometry gate (D27): stops the search burying parts inside others.
+"""M1.3 hidden-geometry gate (D27; Judge v1, D48(1)): stops the search burying parts inside others.
 
-A triangle is hidden if no pixel of any view that it faces shows it. A hidden triangle is excused
-where it lies within weld distance of another shell (an honest contact face); the rest is "bad".
+Judge v1 measures at sample points: each triangle split into equal sub-triangles (finer for long edges,\nsample_points), a point per sub-triangle centroid. A point is seen if some view its triangle
+faces shows it (its pixel holds its triangle, or the depth there is not in front of it). An unseen point is
+excused where it lies within weld distance of another shell whose face points against its own (an honest
+contact face: normals facing each other); a point within weld over (not beside) another shell's face pointing the same way
+is a coincident (duplicate / z-fighting) surface and is bad whether seen or not; every other unseen point is bad.
+(v0 decided visibility per triangle and excused any point within weld: half-buried faces counted as seen and
+twin parts or flush decals as contact; docs/m2/judge_audit_v0.md holes 1-3 and probe 4.)
 Any buried solid is at least 2 mm thick (sliver rule), so its far faces are never within 1 mm of
 another surface and always count. Needs torch (the id-buffer comes from render.raster).
 """
@@ -13,6 +18,35 @@ from ..render.rig import _view, project
 # 7 fixed interior points per triangle
 BARY = np.array([[1 / 3, 1 / 3, 1 / 3], [.6, .2, .2], [.2, .6, .2], [.2, .2, .6],
                  [.2, .4, .4], [.4, .2, .4], [.4, .4, .2]])
+
+
+def sub_centroids(level):
+    """Barycentric centroids of the level x level regular subdivision of a triangle: (level**2, 3), equal areas."""
+    out = []
+    for i in range(level):
+        for j in range(level - i):
+            out.append(((i + 1 / 3) / level, (j + 1 / 3) / level))
+            if i + j <= level - 2:
+                out.append(((i + 2 / 3) / level, (j + 2 / 3) / level))
+    a = np.array(out)
+    return np.column_stack([a, 1 - a.sum(1)])
+
+
+def sample_points(tri, radius, h):
+    """Judge v1 sample points: each triangle split level x level (level from its longest edge over
+    sample_step x frame radius, clipped to [min, max]); a point per sub-triangle centroid, equal weights.
+    Returns points (P, 3) and owner (P,) triangle index, owners ascending."""
+    edge = np.max([np.linalg.norm(tri[:, i] - tri[:, (i + 1) % 3], axis=1) for i in range(3)], axis=0)
+    level = np.clip(np.ceil(edge / (h["sample_step"] * radius)), h["sample_level_min"], h["sample_level_max"]).astype(int)
+    points, owner = [], []
+    for lv in np.unique(level):
+        pick = np.nonzero(level == lv)[0]
+        bary = sub_centroids(int(lv))
+        points.append(np.einsum("bk,tkj->tbj", bary, tri[pick]).reshape(-1, 3))
+        owner.append(np.repeat(pick, len(bary)))
+    points, owner = np.concatenate(points), np.concatenate(owner)
+    order = np.argsort(owner, kind="stable")
+    return points[order], owner[order]
 
 
 def shells(soup, weld):
@@ -42,6 +76,12 @@ def shells(soup, weld):
 
 def _distance(points, tri):
     """Smallest distance from each of m points to a set of k triangles: (m,)."""
+    return _distances(points, tri).min(1)
+
+
+def _distances(points, tri, overlap=False):
+    """Distance from each of m points to each of k triangles: (m, k). overlap=True also returns (m, k) bool:
+    the point's foot on the triangle's plane lies inside the triangle (the point is over it, not beside it)."""
     a, b, c = tri[:, 0], tri[:, 1], tri[:, 2]
     p = points[:, None]
     normal = np.cross(b - a, c - a)
@@ -59,7 +99,8 @@ def _distance(points, tri):
         return np.linalg.norm(p - (x + t[..., None] * xy), axis=2)
 
     edge = np.minimum(np.minimum(segment(a, b), segment(b, c)), segment(c, a))
-    return np.where(inside, np.abs(height), edge).min(1)
+    dist = np.where(inside, np.abs(height), edge)
+    return (dist, inside) if overlap else dist
 
 
 def _winding(points, tri):
@@ -110,6 +151,40 @@ def visible(soup, views, res, cfg, dev=None):
     return seen
 
 
+def visible_points(soup, points, owner, shell, views, res, cfg, dev=None):
+    """Bool per sample point: seen in a view its triangle faces, where its pixel holds its own triangle, nothing,
+    or a triangle of its own shell not in front of it by more than the depth tolerance (a point near its
+    triangle's edge); or its triangle is sub-pixel there and its centroid not occluded (the v0 rule). Another
+    shell's surface at the pixel always hides it: points buried a few mm under another part are not seen."""
+    tri, n = soup["verts"], len(soup["verts"])
+    depth, ids = rasterise(soup, views, res, cfg, dev)
+    depth, ids = depth.cpu().numpy(), ids.cpu().numpy()
+    px, py, pz = project(points, views, res)
+    seen = np.zeros(len(points), bool)
+    for k, v in enumerate(views):
+        facing = (soup["normal"] @ v["back"] > 0)[owner]
+        inside = (px[k] >= 0) & (px[k] < res) & (py[k] >= 0) & (py[k] < res)
+        iy, ix = np.clip(py[k].astype(int), 0, res - 1), np.clip(px[k].astype(int), 0, res - 1)
+        eps = cfg["hidden"]["depth_eps_px"] * 2 * v["half"] / res
+        at = ids[k][iy, ix]
+        mine = (at == owner) | (at < 0) | ((shell[np.maximum(at, 0)] == shell[owner]) & (pz[k] <= depth[k][iy, ix] + eps))
+        seen |= facing & inside & mine
+    small_seen = np.zeros(n, bool)
+    centroid = tri.mean(1)
+    cx, cy, cz = project(centroid, views, res)
+    for k, v in enumerate(views):  # the v0 sub-pixel rule, for the whole triangle; not edge-on (v0 let a large
+        # face seen exactly edge-on count as sub-pixel when float noise made it "facing")
+        corners = project(tri.reshape(-1, 3), [v], res)
+        x, y = corners[0][0].reshape(n, 3), corners[1][0].reshape(n, 3)
+        small = np.abs((x[:, 1] - x[:, 0]) * (y[:, 2] - y[:, 0])
+                       - (x[:, 2] - x[:, 0]) * (y[:, 1] - y[:, 0])) / 2 < cfg["hidden"]["subpixel_area_px2"]
+        inside = (cx[k] >= 0) & (cx[k] < res) & (cy[k] >= 0) & (cy[k] < res)
+        zb = depth[k][np.clip(cy[k].astype(int), 0, res - 1), np.clip(cx[k].astype(int), 0, res - 1)]
+        ok = (soup["normal"] @ v["back"] > cfg["hidden"]["subpixel_min_facing"]) & small & inside & (cz[k] <= zb + cfg["hidden"]["depth_eps_px"] * 2 * v["half"] / res)
+        small_seen |= ok
+    return seen | small_seen[owner]
+
+
 def measure(parts, cfg, dev=None):
     """dict: area (whole-model bad-hidden fraction), shell (worst shell fraction, part name),
     overlap (worst same-part overlap fraction, part name)."""
@@ -118,23 +193,30 @@ def measure(parts, cfg, dev=None):
     tri, n = soup["verts"], len(soup["verts"])
     area = _areas(tri)
     shell = shells(soup, weld)
-    seen = visible(soup, views_for(soup, cfg), h["res"], cfg, dev)
-    bad = np.zeros(n)
-    unseen = np.nonzero(~seen)[0]
-    for s in np.unique(shell[unseen]):  # vectorised per shell (same result as per triangle)
-        mine = unseen[shell[unseen] == s]
-        points = np.einsum("bk,tkj->tbj", BARY, tri[mine]).reshape(-1, 3)
-        near = np.zeros(len(points), bool)
-        other = tri[shell != s]
-        if len(other):  # only triangles that can come within weld of these points
-            low, high = points.min(0) - weld, points.max(0) + weld
-            keep = (other.min(1) <= high).all(1) & (other.max(1) >= low).all(1)
-            other = other[keep]
-        if len(other):
-            step = max(1, int(h["chunk_pairs"] // len(other)))
-            for i in range(0, len(points), step):
-                near[i:i + step] = _distance(points[i:i + step], other) <= weld
-        bad[mine] = (~near).reshape(len(mine), len(BARY)).mean(1)
+    views = views_for(soup, cfg)
+    points, owner = sample_points(tri, views[0]["half"] / cfg["render"]["frame_margin"], h)
+    seen = visible_points(soup, points, owner, shell, views, h["res"], cfg, dev)
+    cos = np.cos(np.radians(h["contact_angle_deg"]))
+    normal = soup["normal"]
+    hit = np.zeros(len(points), bool)
+    block = h["point_block"]
+    for s in np.unique(shell):  # per shell, in blocks of points (owners ascending: a block is one small region)
+        sel = np.nonzero(shell[owner] == s)[0]
+        others = np.nonzero(shell != s)[0]
+        for i in range(0, len(sel), block):
+            q = sel[i:i + block]
+            contact = np.zeros(len(q), bool)
+            coincident = np.zeros(len(q), bool)
+            low, high = points[q].min(0) - weld, points[q].max(0) + weld
+            other = others[(tri[others].min(1) <= high).all(1) & (tri[others].max(1) >= low).all(1)]
+            if len(other):  # only triangles that can come within weld of these points
+                dist, over = _distances(points[q], tri[other], overlap=True)
+                near = dist <= weld
+                dot = normal[owner[q]] @ normal[other].T
+                contact = (near & (dot < -cos)).any(1)
+                coincident = (near & over & (dot > cos)).any(1)  # a face over another one pointing the same way
+            hit[q] = coincident | (~seen[q] & ~contact)
+    bad = np.bincount(owner, hit, minlength=n) / np.maximum(np.bincount(owner, minlength=n), 1)
     weight = area * bad
     worst, worst_part = 0.0, None
     for s in np.unique(shell):

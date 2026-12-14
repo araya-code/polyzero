@@ -141,6 +141,12 @@ hidden:
   subpixel_area_px2: 1.0           # a triangle smaller than this in a view counts as seen if its centroid is not occluded
   depth_eps_px: 2                  # depth-test tolerance, in pixels of the view
   max_same_part_overlap: 0.01      # shells of one part inside each other (the D23 coplanar gap)
+  sample_step: 0.02                # Judge v1: sub-triangle edge <= this x frame radius ...
+  sample_level_min: 3              # ... each triangle split into level^2 equal parts, level within [min, max]
+  sample_level_max: 12
+  subpixel_min_facing: 0.1        # Judge v1: the sub-pixel rule needs normal . view direction above this (not edge-on)
+  contact_angle_deg: 30            # Judge v1 (D48): within weld, normals within this of opposite = contact, of same = coincident (bad)
+  point_block: 256                 # speed only: Judge v1 sample points per distance batch (one small region each)
   chunk_pairs: 2000000             # speed only: point x triangle pairs per distance batch (memory cap)
 
 # M1.6 occupancy from renders (D38(3), search/carve.py)

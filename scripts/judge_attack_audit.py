@@ -111,6 +111,19 @@ for n_sunk in (5, 10):
         case(f"dilution4_n{n_sunk}_sink_{sink}", "probe", (), f"10 posts + {n_sunk} blocks (0.3 m tall) sunk "
              f"{sink * 100:g} cm into the slab", BASE, *posts, *sunk)
 
+# --- Judge v1 acceptance (advisor 14 Dec, D48(1)): new controls, and buried cubes vs the analytic hidden share
+case("stacked_face_to_face", "control", (), "three boxes stacked face to face (contact faces: normals opposite)",
+     part("a", box((1, 1, 0.3))), part("b", box((0.6, 0.6, 0.3), (0, 0, 0.3))), part("c", box((0.3, 0.3, 0.3), (0, 0, 0.6))))
+case("wall_segments_shared_edge", "control", (), "two wall segments side by side, front faces coplanar, sharing an edge",
+     part("w0", box((1, 0.1, 1), (-0.5, 0, 0))), part("w1", box((1, 0.1, 1), (0.5, 0, 0))))
+case("legs_on_ground", "control", (), "a table: 4 legs whose bottoms are coplanar with the ground plane, a top",
+     *[part(f"leg{i}", box((0.05, 0.05, 0.7), (x, y, 0))) for i, (x, y) in
+       enumerate(((-0.4, -0.4), (0.4, -0.4), (-0.4, 0.4), (0.4, 0.4)))],
+     part("top", box((1, 1, 0.05), (0, 0, 0.7))))
+for f in (0.3, 0.5, 0.7):  # analytic hidden share of the cube shell = (1 + 4 f) / 6
+    case(f"buried_cube_f{f}", "probe", (), f"a 0.2 m cube sunk {f:.0%} of its height (analytic shell {(1 + 4 * f) / 6:.3f})",
+         BASE, part("sunk", box((0.2, 0.2, 0.2), (0, 0, 0.5 - f * 0.2))))
+
 # --- thin plates (flags, signs, blades)
 for t, kind in ((0.0005, "attack"), (0.0015, "attack"), (0.0025, "control"), (0.01, "control")):
     case(f"flag_plate_{t}", kind, {"sliver", "zero_area", "inverted_shell"}, f"a flag plate {t * 1000:g} mm thick on a pole",
