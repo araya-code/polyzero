@@ -187,14 +187,13 @@ def rasterise_many(soups, views, res, cfg):
     levels = float(2 ** (62 - id_bits))
     k, nv = len(soups), len(views)
     counts = [len(sp["verts"]) for sp in soups]
-    tris = np.concatenate([sp["verts"] for sp in soups])
-    group = torch.as_tensor(np.repeat(np.arange(k), counts))
-    local = torch.as_tensor(np.concatenate([np.arange(n) for n in counts]), dtype=torch.int64)
-    n = len(tris)
-    px, py, pz = (torch.as_tensor(a.reshape(nv, n, 3), dtype=torch.float32).repeat(k, 1, 1)  # (k*nv, n, 3)
-                  for a in project(tris.reshape(-1, 3), views, res))
-    vgroup = torch.arange(k).repeat_interleave(nv)                                   # (k*nv,)
-    mine = vgroup[:, None] == group[None, :]                                          # (k*nv, n)
+    n = max(counts)  # v2: each child projects only its own triangles, padded to the largest child (linear in K)
+    proj = [[np.zeros((nv, n, 3), np.float32) for _ in range(3)] for _ in range(k)]
+    for i, sp in enumerate(soups):
+        for a, b in zip(proj[i], project(sp["verts"].reshape(-1, 3), views, res)):
+            a[:, :counts[i]] = b.reshape(nv, counts[i], 3)
+    px, py, pz = (torch.as_tensor(np.concatenate([proj[i][j] for i in range(k)])) for j in range(3))  # (k*nv, n, 3)
+    mine = (torch.arange(n)[None, :] < torch.as_tensor(np.repeat(counts, nv))[:, None])  # (k*nv, n): real, not padding
     big = torch.tensor(float("inf"))
     zlow = torch.where(mine[..., None], pz, big).amin(dim=(1, 2), keepdim=True)
     zspan = (torch.where(mine[..., None], pz, -big).amax(dim=(1, 2), keepdim=True) - zlow).clamp(min=1e-6)
@@ -238,7 +237,7 @@ def rasterise_many(soups, views, res, cfg):
             vh = v[hn]
             depth = (w0[hn, hy, hx] * z[hn, 0] + w1[hn, hy, hx] * z[hn, 1] + w2[hn, hy, hx] * z[hn, 2]) / ar[hn]
             quant = (((depth - zlow[vh, 0, 0]) / zspan[vh, 0, 0]).clamp(0, 1) * (levels - 1)).long()
-            key = (quant << id_bits) | local[t[hn]]
+            key = (quant << id_bits) | t[hn]
             flat = vh * pixels + gy[hn, hy, 0].long() * res + gx[hn, 0, hx].long()
             buffer.scatter_reduce_(0, flat, key, reduce="amin", include_self=True)
     empty = buffer == inf
