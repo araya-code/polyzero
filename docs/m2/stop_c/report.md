@@ -18,3 +18,8 @@ twice as long (richer parts, medium rockets 88 decisions).
 
 Per-kind notes (D49 condition 3): fence small_colour .33, rocket axisym .25 (pooled bars met).
 Builder wall per eval (D47 (7), report only): not re-measured here.
+
+## Rule 1 profile (D50), watchtower nano5 fp32 v4 g4 K16 beam 8, parts 96 clean pass: 3.306 ms per valued child
+build miss 1.359 (41 %) · batched leaf render 0.806 (24 %) · leaf head 0.525 (16 %) · trunk/K 0.334 (10 %) · canvas/K 0.168 (5 %) · rgb diff 0.078 (2 %) · part encode 0.036 (1 %). Bar 595/s = 1.681 ms -> need -1.625 ms (build -> 0 alone: ~513/s).
+Build miss inside (cProfile, 1000 misses, last part's prim size changed): finalize ~36 % (2.4 calls/miss; flat_convex_mask 22 %), whole-program validation (analyse + normalise) ~21 %, rotation matrices via np.eye ~14 %, cache-key hashing (_frozen) ~8 %; Program round trip 0.1 ms. Well ~ same (1.10 ms).
+Advisor (~19:20): order build -> render -> head; each with the old path kept + an equivalence test (mesh sha / pixel-identical canvas / logits 1e-5 + same argmax + same programs); hit rates only from step 8's real sibling pattern (K 16 children of one parent, one part changed); cap caches, report peak RAM (D29); re-measure both models; 1-day box, one alone run.
