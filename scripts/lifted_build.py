@@ -22,7 +22,10 @@ from polyzero.bench.refine_examples import ROOT, environment
 from polyzero.config import load_config
 from polyzero.search import discrete as E
 from polyzero.search import refine as R
+import importlib  # noqa: E402
+_b = importlib.import_module("polyzero.kernel.build")
 
+_b.reference_only()  # D52 9(i): never a native arm
 ap = argparse.ArgumentParser()
 ap.add_argument("names", nargs="*")
 ap.add_argument("--out", required=True)

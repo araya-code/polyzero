@@ -374,6 +374,8 @@ def main():
                     help="D50: leaf render gathers colour only, batched over the K children (checked equal to v1)")
     ap.add_argument("--head-shared", action="store_true",
                     help="D50: also time LeafHead.forward_shared (parent memory K/V once per expansion; same function)")
+    ap.add_argument("--leaf-arm", choices=["python", "rust", "scalar"], default="python",
+                    help="D52 O2: which kernel arm's build (+ mask) ms/child from --leaf-build is charged per child")
     ap.add_argument("--native-raster", choices=["off", "rust", "scalar"], default="off",
                     help="D52 O2: leaf render key buffer in Rust or the pure-Python control arm (v2 only; checked "
                          "byte-identical to torch on every row)")
@@ -403,6 +405,10 @@ def main():
         rows.append(row)
         f.write(json.dumps(row) + "\n")
         f.flush()
+
+    if a.leaf_arm != "python" or a.native_raster != "off":  # R11: lib sha256, rustc, arm
+        from polyzero import native as _nat
+        emit({"kind": "provenance", "leaf_arm": a.leaf_arm, "native_raster": a.native_raster, **_nat.provenance()})
 
     render = {}
     exs = examples(cfg)
@@ -447,9 +453,20 @@ def main():
                     lb = json.loads(Path(a.leaf_build).read_text())
                     if lb.get("rule") != "empirical":
                         raise SystemExit("--leaf-build must be a rule-empirical leaf_sibling_build run (D50 amendment 2)")
-                    build_s = lb[path.stem]["new_ms_per_child"] / 1e3
-                    if lb.get("mask"):  # D52 O1: the decoder's width mask is paid per child too
-                        build_s += lb[path.stem]["mask"]["mask_ms_per_child"] / 1e3
+                    row = lb[path.stem]
+                    if a.leaf_arm == "python":
+                        build_s = row["new_ms_per_child"] / 1e3
+                        if lb.get("mask"):  # D52 O1: the decoder's width mask is paid per child too
+                            build_s += row["mask"]["mask_ms_per_child"] / 1e3
+                    else:  # D52 O2: the kernel arm's masked build + its op_wmax, measured in the same leaf run
+                        if lb.get("native") != a.leaf_arm or row["arm"]["arm_not_identical"]:
+                            raise SystemExit(f"--leaf-arm {a.leaf_arm}: --leaf-build is not a byte-identical "
+                                             f"--native {a.leaf_arm} run")
+                        build_s = row["arm"]["arm_ms_per_child"] / 1e3
+                        if lb.get("mask"):
+                            if row["mask"]["arm_wmax_not_identical"]:
+                                raise SystemExit("--leaf-arm: the arm's w_max differs")
+                            build_s += row["mask"]["arm_mask_ms_per_child"] / 1e3
                 for grid in a.grids:
                     m = PolyBrain(cfg, d, layers, heads, views=vn, res=res, grid=grid).eval()
                     with torch.inference_mode():
@@ -509,7 +526,8 @@ def main():
                                       "valued_children_per_s": round(1 / child, 1),
                                       "e2e_valued_per_s_at_k": round(1 / per_valued, 1),
                                       "head_params": n_params(head), "build_s": round(build_s, 6),
-                                      "build_first_op_s": round(first_op_s, 6), "leaf_build": a.leaf_build})
+                                      "build_first_op_s": round(first_op_s, 6), "leaf_build": a.leaf_build,
+                                      "leaf_arm": a.leaf_arm, "native_raster": a.native_raster})
                                 print(f"{path.stem} {preset} v{vn} g{grid} beam {beam} K {k:2d} {hk:11s}: "
                                       f"expansions {1 / trunk:6.1f}/s valued {1 / child:6.1f}/s "
                                       f"e2e {1 / per_valued:6.1f}/s", flush=True)

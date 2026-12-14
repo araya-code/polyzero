@@ -203,6 +203,9 @@ def _line(r, T):
 
 
 def main(argv=None):
+    import importlib
+    _b = importlib.import_module("polyzero.kernel.build")
+    _b.reference_only()  # D52 9(i): never a native arm
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", choices=["m1v2", "examples", "h1", "h2"], default="m1v2")
     ap.add_argument("--names", nargs="+")

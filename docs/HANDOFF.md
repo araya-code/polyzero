@@ -4,7 +4,22 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (14 Dec ~21:30, native Linux) — START HERE
+## RESUME HERE (14 Dec ~23:00, native Linux, overnight run) — START HERE
+- **STRICT RULE — progress check every 30 min (Arjun, 15 Dec, after 3.5 h lost to a ROCm deadlock):** every
+  background job is checked at least every 30 min for PROGRESS (its log grows / its output advances), not only that
+  its PID is alive. Launch every long job with `scripts/ops/watchdog.sh LOG PID...` as its background watcher (it exits
+  with STALL when the log has not grown for 30 min). On a stall: inspect at once (threads, wchan, log), kill and fix.
+  CPU jobs and pytest always run with `CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES=` and a `timeout`.
+- **D52 O2 (Rust hot path):** native op layer + op_wmax (native/src/kernel.rs, finalize.rs, wmax.rs, abi.rs; ctypes C ABI,
+  handshake) and the lockstep pure-Python control arm (polyzero/kernel/scalar_arm.py). Byte identical everywhere (extrude
+  uses numpy's own dgelsd): fingerprint 4498 differ 0 (Python / Rust / control); harness uniform, empirical, empirical +
+  mask, both arms, 0 differences, w_max identical, 0 too-wide under the mask. Analyse + part-key memo on BuildCache.
+  Reference builders refuse a native arm (build.reference_only / require_python). tests/test_native.py.
+- **Next:** keep/reject timing `out/o2/keep.sh` (protocol: docs/m2/o2/o2_log.md section 2; >= 2.0 on well AND watchtower),
+  then advisor (xhigh), then STOP C re-measure `out/stopc2/stopc2.sh ARM`, then step 6. Diagnostic smoke: watchtower ~4x,
+  well ~1.6x (well is mostly shared Python orchestration).
+
+## Earlier: 14 Dec ~21:30
 - **Handover to a new session** (Arjun, 14 Dec ~21:20: "stop the work and push everything … another Claude account will start where you left"). Prompt: **docs/NEXT_SESSION_PROMPT.md**.
 - **D52 recorded** (advisor xhigh APPROVE WITH CHANGES, all applied, review in docs/m2/stop_c/advisor_d52_review.md): STOP C stays FAIL at 10 %; share unchanged; O1 width-fit mask + normal form now (measure clamps per kind first); O2 Rust hot-path prototype with a pure-Python control arm (2 days, conditions 9(i)-(vii)); STOP C re-measure pre-registered with an outcome table (>= 595 / 328-595 -> 20 % / < 328); train nano5/10/15; step 8 arms A/B/C pre-registered (val-A/val-B split).
 - **D53 recorded:** Seed AI adoptions + rules R1-R14.

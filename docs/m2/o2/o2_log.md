@@ -17,3 +17,40 @@ torch vs `--native-raster rust` (both byte-identical to the torch v1 leaf on eve
 At 595/s (1.68 ms), watchtower can spend 1.68 - 0.75 - 0.29 = **0.64 ms** on build + mask. It spends 1.85 ms now, so it
 needs about 2.9x. That is above the advisor's 0.3 ms cut-off, so the op port (B) goes ahead.
 The watchtower build is dominated by the pose class: 128 children x 3.68 ms = 63 % of build ms.
+
+## 1. Op port + control arm + equivalence (14 Dec, before any keep/reject timing)
+- Native op layer (native/src/kernel.rs, finalize.rs, wmax.rs; abi.rs C ABI with mesh handles): loopcut, inset,
+  bevel, taper, extrude (incl. extrude-inset), finalize + coincident, selectors, and op_wmax (inset / bevel w_max with
+  the vectorised planarity scan). Prims, xform, mirror, array stay Python (xform reuses the parent handle's topology).
+- **Extrude is byte tier, not two tier.** Its lstsq calls numpy's own LAPACK (`scipy_dgelsd_64_` in numpy.libs, address
+  handed over by Python), with numpy's protocol (lwork query, Fortran order, lda/ldb, rcond 1e-6). 60,000 random
+  cases: x and rank byte-identical. So every native op is held to bytes. This is stricter than pre-registered (3)(b);
+  it was fixed before any timing.
+- Control arm polyzero/kernel/scalar_arm.Arm: the same algorithm in pure Python scalars, op by op in lockstep (same
+  float ops in the same order; the same dgelsd for lstsq), same apply/finalize/wmax contract.
+- Guards (BLAS guard band + fallback as pre-registered): kernel_fingerprint --check (4498):
+  - Rust: differ 0, fallbacks only "too wide" (402, D22 bisection stays Python).
+  - Control: differ 0, same counts.
+- Harness empirical + mask: arm_not_identical 0 and w_max not identical 0, for both arms (well, watchtower).
+- Shared-overhead cut (helps every arm and the Python path; same keys, same meshes): analyse memo per part (exact repr
+  key over plain values only) + ops list shared across siblings + _part_key memo per part.ops object, on BuildCache
+  (search only).
+
+Diagnostic smoke (NOT the keep/reject run; not alone: guards ran beside it), ms/child, build + mask:
+
+| | well Rust | well control | watchtower Rust | watchtower control |
+|---|---|---|---|---|
+| before the memo | 0.376 | 0.515 | 0.358 | 1.290 |
+| after the memo | 0.266 | 0.419 | 0.303 | 1.244 |
+
+Watchtower ~4x, well ~1.6x: the well leaf is mostly Python orchestration shared by both arms (per part: cache key,
+pose, `moved`, PartMesh; ~5.6 parts per child), so the kernel share is small. The pre-registered rule (>= 2.0 on both
+models) is decided only by the clean run below.
+
+## 2. Keep/reject timing protocol (fixed before it runs)
+out/o2/keep.sh at a clean commit, alone (load < 1 before every step; no pytest or other PolyZero job), CPU only,
+OMP 1, PYTHONHASHSEED 0. `leaf_sibling_build.py --rule empirical --mask --native {rust,scalar}`, 3 reps per arm,
+interleaved (rust, scalar) x 3. Unit per model = arm_ms_per_child + arm_mask_ms_per_child (the arm's masked leaf build,
+new prefix cache, + its op_wmax). Per arm per model: the median of the 3 reps. Ratio = control / Rust. Rust is kept
+only if the ratio >= 2.0 on well AND watchtower (D52 amendment O2 (2)); every rep must also have arm_not_identical 0
+and arm_wmax_not_identical 0, else the run is void.

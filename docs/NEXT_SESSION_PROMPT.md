@@ -25,6 +25,11 @@ running on any PC, CPU included.
   Never handle my credentials. Push only when I ask.
 - Wait for a background job by PID (`while kill -0 PID; do sleep 30; done`), never with `pgrep -f` (a hook blocks it).
   Track every detached job with a background watcher. Heartbeat every 30 min on long runs, and do real work meanwhile.
+- **STRICT RULE — progress check every 30 min (Arjun, 15 Dec, after 3.5 h lost to a ROCm deadlock):** every
+  background job is checked at least every 30 min for PROGRESS (its log grows / its output advances), not only that
+  its PID is alive. Launch every long job with `scripts/ops/watchdog.sh LOG PID...` as its background watcher (it exits
+  with STALL when the log has not grown for 30 min). On a stall: inspect at once (threads, wchan, log), kill and fix.
+  CPU jobs and pytest always run with `CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES=` and a `timeout`.
 - Timing runs run alone (load < 1), with no pytest or other PolyZero jobs during them. At most 2 CPU-4 jobs at once.
 - **H2 isolation (D45 R7):** never open targets/h2 files and never read the raw rows/log of an H2 run. Only
   scripts/h2_aggregates.py output and counts. I run H2 scripts myself.

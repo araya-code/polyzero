@@ -94,6 +94,9 @@ def cross_os(cross, rows, a, T, identify_fn=None, floors=None):
 
 
 def main():
+    import importlib
+    _b = importlib.import_module("polyzero.kernel.build")
+    _b.reference_only()  # D52 9(i): never a native arm
     ap = argparse.ArgumentParser()
     ap.add_argument("--m1v2", required=True)
     ap.add_argument("--examples", required=True)

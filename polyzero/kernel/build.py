@@ -86,9 +86,18 @@ _TOO_WIDE = {"inset_too_wide", "bevel_too_wide"}
 _observer = None
 
 
+_REFERENCE = [False]  # set by reference_only(): this process builds references; a native arm raises (D52 9(i))
+
+
+def reference_only():
+    """Reference builders (ref_build, m1_gate, lifted_build) call this first: from then on every build in this
+    process refuses a native arm (require_python). The NF trace refuses one by itself (its observer is set)."""
+    _REFERENCE[0] = True
+
+
 def require_python(cache=None, native=None):
-    """Reference builders (judge, dataset, NF/trace, ref_build, m1_gate, lifted_build) call this: they never build
-    with the native arm (D52 9(i))."""
+    """Raise if a native arm reaches a reference build (D52 9(i)): the judge, dataset, NF/trace, ref_build, m1_gate
+    and lifted_build never build with it."""
     if native is not None or getattr(cache, "native", None) is not None:
         raise RuntimeError("a reference build must use the Python kernel path, not a native arm (D52 9(i))")
 
@@ -365,6 +374,8 @@ def build(program, cfg, cache=None, *, native=None) -> list:
     polyzero.native.Arm; uncached builds only, for the equivalence guards): the native step, same bytes."""
     if native is not None and cache is not None:
         raise ValueError("native: pass it on the BuildCache for a cached build")
+    if _REFERENCE[0] or getattr(_observer, "uncached_only", False):  # the NF trace (width_nf) observer
+        require_python(cache, native)
     errors, program = analyse(program, cfg, getattr(cache, "norm", None))
     if errors:
         raise IRError("; ".join(errors))
