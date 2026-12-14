@@ -80,3 +80,12 @@ empirical + mask), each child's per-part soups and whole soup, plus the 45 (52 s
 per part + whole): 43,742 soups in 3,020 batches, **0 mismatches** (docs/m2/o2/raster_check.json, with provenance).
 tests/test_raster_native.py (25 tests: the raster_identity edge cases, padded batches, tiny torch chunks, every example
 per part at 64x4 / 64x6 / 101x4, the scalar control arm on small soups): pass. The Rust raster stays kept.
+
+### 3b. STOP C driver + verdict (advisor Q4), committed before the run
+scripts/ops/stopc2.sh ARM CODE_COMMIT [OUT]: ARM in {rust, scalar, python}; refuses a dirty tree, HEAD != CODE_COMMIT +
+docs only, CODE_COMMIT not named in DECISIONS, Rust lib sha256 / src hash != keep run 1's provenance, scalar_arm sha256
+!= the control-arm row's (87a42a8e…), an existing log. quiet() past 30 min, or a failed leaf build / spike -> VOID
+(never read; relaunch once). scripts/stopc2_verdict.py reads the pre-registered selection mechanically (prefix_head,
+fp32_shared, v4 g4 beam 8 K16, worse of well/watchtower, p48 + p96, nano5/10/15) and maps it to the band table; rows
+chosen / python / derived numpy + Rust raster (e2e' = 1/(1/e2e - build_s_chosen + build_s_numpy)). Dry run on the D50
+evidence reproduces report.md (316.5 / 295.5).
