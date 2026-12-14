@@ -29,12 +29,12 @@ floating_part), hollow 6-plate box (hidden_area .48), flag plates < 2 mm (sliver
 Why it matters for M2: a learner rewarded by this Judge can find holes 1-3 (duplicates and flush decals add
 silhouette-neutral or IoU-positive parts). Before policy data (step 4), checkpoint C decides which to close.
 
-## Probe 4 (14 Dec, D48(1) step 1): dilution with larger sinks — the 10 % whole-model limit is not enforced in practice
-`scripts/judge_attack_audit.py` cases `dilution4_n{5,10}_sink_{0.25,0.29}` (output `docs/m2/judge_audit_probe4.txt`; the slab is 0.5 m thick, its top at z 0.25, so "sink" 0.25 / 0.29 buries 15 / 19 cm of a 0.3 m block):
+## Probe 4 (14 Dec, D48(1) step 1): dilution with larger sinks — the hidden limits are not enforced in practice
+`scripts/judge_attack_audit.py` cases `dilution4_n{5,10}_sink_{0.25,0.29}` (output `docs/m2/judge_audit_probe4.txt`). Box prims sit on their base: the slab spans z 0–0.5 and a 0.08 × 0.08 × 0.3 m block placed at z 0.5 − sink is buried `sink` deep, i.e. 25 cm = 83 % or 29 cm = 97 % of its height (checked by building the slab: z 0.0–0.5).
 | case | measured area | measured shell | approx. analytic (hand calc, box faces) |
 |---|---|---|---|
-| n5, sink .25 (blocks 50 % buried) | .004 | .059 | shell ~.50 |
-| n5, sink .29 (63 % buried) | .020 | .390 | shell ~.62 |
-| n10, sink .25 | .010 | .169 | shell ~.50 |
-| n10, sink .29 | .038 | .390 | shell ~.62; whole model ~14 % hidden (> the 10 % limit) |
-No gate fires in any of them. The cause is hole 3 (visibility per triangle centroid: a box side is 2 triangles, so a half-buried side counts as mostly seen), not a separate rule gap: with per-sample (BARY) visibility the shells measure near their analytic value and the whole-model area crosses 10 % where it should. **Acceptance for judge v1 adds:** these four cases measure within ±.02 (shell) of the analytic value, and n10/sink .29 fails hidden_area.
+| n5, sink .25 | .004 | .059 | block shell ~.79 (> the .60 hidden_part limit) |
+| n5, sink .29 | .020 | .390 | block shell ~.91; whole model ~7 % |
+| n10, sink .25 | .010 | .169 | block shell ~.79 |
+| n10, sink .29 | .038 | .390 | block shell ~.91; whole model ~14 % (> the 10 % hidden_area limit) |
+No gate fires in any of them, though each block is far past the 60 % part limit and n10/.29 is past the 10 % model limit. The cause is hole 3 (visibility per triangle centroid), not a separate rule gap; it is much larger than the buried_cube_0.61 case suggested. **Acceptance for judge v1 adds:** these four cases fail hidden_part (and n10/.29 hidden_area), with shells within ±.02 of the analytic value.
