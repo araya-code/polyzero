@@ -70,8 +70,24 @@ nano10 is about 7% slower in the prefix design (274 at v4/g4) and about 30% slow
 - **So 400 leaf/s on CPU-4 is reachable with the prefix design + batched children.** The figure still has to be re-derived at
   STOP C (advisor), not assumed.
 
+## Run 3 (14 Dec 12:20-12:25, CPU-4, after the H2 baseline): 96 vs 48 part tokens + linear batched raster
+Same machine, threads 4, views 4, grid 4. p96 ran with `--no-batched`; p48 ran the batched rows. Data `nano_spike_v1_run3_p{96,48}.jsonl`, log out/m2/nano_spike_v1_run3.log.
+
+| example, trunk, design (fp32, b16 / beam 8 K 16) | 96 tokens | 48 tokens |
+|---|---|---|
+| well nano5, full trunk per leaf (net / e2e) | 157 / 109 | 317 / 167 |
+| well nano10, full trunk per leaf | 88 / 70 | 167 / 113 |
+| well nano5, prefix: expansions / valued / e2e | 182 / 281 / 256 | 296 / 289 / 272 |
+| well nano10, prefix | 99 / 261 / 224 | 166 / 274 / 248 |
+| watchtower nano5, prefix | 178 / 150 / 143 | 301 / 153 / 148 |
+| watchtower nano10, prefix | 97 / 144 / 132 | 165 / 148 / 140 |
+
+- **Part tokens:** halving the tokens doubles the full-trunk network rate and raises the trunk expansions/s 1.65×, but valued children/s in the prefix design move only 1–5 %: the leaf is dominated by non-network work (build miss + per-child render + diff).
+- **The watchtower stays at ~150 valued/s either way:** its build miss (3.5 ms, the 16-segment parts) is the largest single cost. That is the case to fix (D30 cache / cheaper rebuild of one part), not the network.
+- **Linear batched raster (`rasterise_many`, per-child projection padded to the largest child):** byte-identical to separate calls in **12/12** (depth + triangle ids; well and watchtower, views 4 and 6, K 8/16/32). Per child 0.33–0.87 ms at views 4 (1.04–1.10 ms at views 6, K 32 watchtower) vs 1.9–2.1 ms per separate call. The valued/s rows above still use per-child render: the batched raster is not yet inside the leaf loop.
+- **Order note:** run 3 output was opened at ~12:25–12:45, before the advisor asked (12:45) to freeze the STOP C sizing items first. B = 8, K = 16 and the 10 % network share were already committed at 08:54 (499ef8a), before run 3 started; see DECISIONS D47.
+
 ## Still open
 - Part encoder: a stub; the real D30-digest part features are not measured.
-- 96 vs 48 part tokens (plan step 3): run 3 is queued after the H2 baseline.
 - ORT fp32/int8 (plan step 3) not measured: an optional `[runtime]` extra, and nothing is installed in the gate venv. int8
   agreement can only be judged on trained weights (rule: >= 98 % top-1, value MAE gap <= .01), so it is deferred to step 7.

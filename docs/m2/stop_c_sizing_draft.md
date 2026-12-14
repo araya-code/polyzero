@@ -1,46 +1,35 @@
-# STOP C sizing: draft for the advisor (14 Dec 2026, written during the H2 baseline; nothing applied)
+# STOP C sizing v2 (14 Dec 2026): pre-registered rule, advisor review applied
 
-The plan sets Nano as "the largest trunk with ≥ 400 leaf evals/s on CPU-4". The advisor asked for that figure to be derived again from a budget, not lowered to fit the spike. This draft puts the measured inputs and a proposed derivation in one place for STOP C.
+v1 (499ef8a, 08:54) proposed a Nano bar from the Standard leaf budget. The advisor (14 Dec ~12:45) rejected v1 as written: the CPU-16→CPU-4 factor was unsourced and pointed the wrong way, and B, K and the decision count were not pre-registered. v2 applies the advisor's changes 1–9. It is frozen in DECISIONS **D47**. STOP C itself is applied only after D_mean has been measured on the pilot generators (after step 4).
 
-## Measured inputs
+## Measured inputs (unchanged from v1)
 | quantity | value | source |
 |---|---|---|
-| Judge eval in the M1.8 builder, CPU-4 (wall / evals, whole build) | **0.062–0.073 s** (H1 slow-6), 0.067–0.133 s (pre-gate 2 slow-6) | docs/m1_8/h1_gate, pregate2 |
-| Same on CPU-16 | 0.047 s mean (H1, 32 props) | docs/m1_8/h1_gate |
+| **Builder wall per eval** (whole M1.8 build wall ÷ evals; not the Judge's own cost), CPU-4 | 0.062–0.073 s (H1 slow-6), 0.067–0.133 s (pre-gate 2 slow-6) | docs/m1_8/h1_gate, pregate2 |
+| Same, CPU-16 | 0.047 s mean (H1, 32 props) | docs/m1_8/h1_gate |
 | Evals per tiny-budget build (M1.8) | mean 3173 (H1), budget 4000 | same |
-| Nano leaf, prefix design (nano5, views 4, grid 4) | trunk 3.3–4.8 ms per expansion (shared); per valued child ~0.6 ms network + 2.66 ms non-network (render 1.9) | nano_spike_v1 run 1 |
-| Same with batched-children render (spike) | render 0.45–0.9 ms per child, byte-identical; estimate **~2.0 ms per valued child, ~500/s** | run 2 |
-| Codec length | ~21 tokens per program (the 45 + the 7) | M2 plan, codec draft |
+| H2 baseline wall mean, CPU-16 | 268.2 s → gate (b) bar **89.4 s** | docs/m2/h2_baseline |
+| Nano leaf, prefix design | runs 1–3 | docs/m2/nano_spike_v1.md |
 
-## What the numbers say
-1. **A Judge eval costs as much as 30–35 valued leaves.** On CPU-4 an eval is about 65 ms; a valued leaf is about 2–3.4 ms. The ARCHITECTURE_V2 §4 precondition (Judge ≤ 10 ms per eval) is far from met: refine with the Judge costs 20–30× more per step than the policy.
-2. **Fast (small prop ≤ 30 s on CPU-4) is limited by the Judge, not by Nano.**
-   - Greedy + value-checked K = 16 children per decision × ~21 decisions = **~340 leaves ≈ 1 s** at 300/s.
-   - At about 65 ms per eval, the remaining ~29 s pays for only **~450 Judge evals**, about 1/7 of what M1.8 spends (3173).
-   - So Fast stands or falls on how good the policy's proposal is and how few refine evals it needs, not on Nano speed.
-3. **Standard (beam of B blockouts + refine)**:
-   - B = 8 gives ~2,700 leaves, about 9 s at 300/s. The network time still fits.
-   - Gate (b) asks for a mean wall of at most 1/3 of the baseline. The H2 baseline (12:20, docs/m2/h2_baseline) has wall mean **268.2 s** on CPU-16, so the bar is **~89 s** mean on CPU-16, which allows roughly 1,900 Judge evals at 0.047 s (CPU-16), about 60 % of M1.8's 3173.
-4. **Deep / MCTS (≤ 5 min on CPU-4)** is where leaf/s binds. With half the time for network leaves (150 s):
+## The rule (D47)
+1. **Bar (CPU-16 requirement, measured on CPU-4, no CPU factor):**
+   `bar = B · K · D_mean ÷ (share · 89.4 s)` valued leaves/s, end to end, measured on **CPU-4**. Nano on 16 threads is no slower than on 4, so checking a CPU-16 requirement on CPU-4 is conservative.
+2. **B = 8, K = 16** (committed in v1 at 08:54, before run 3). **D_mean** = mean decisions per program over the gate's budget mix (tiny 20 / small 20 / medium 8), measured on the pilot generators' output + the 7 (never H1/H2, never the 45 alone). If step 8 uses a larger B·K, the bar is recomputed **upward only**.
+3. **share = 10 %** of the gate (b) wall goes to the network. Reason: network time is pure overhead against ablation (c), which has the same eval budget; refine keeps ≥ 90 % of the (b) wall, about (0.9 · 89.4) / 0.047 ≈ 1,700 evals on CPU-16. Sensitivity reported at 5 / 10 / 20 %. *Pending Arjun's sign-off as a product trade-off (refine budget vs policy).*
+   - Example (not the bar): with D_mean = 21 (the 45 + 7, mostly tiny), bar = 2,688 / 8.94 ≈ **301/s**; at 5 % ≈ 601/s; at 20 % ≈ 150/s.
+4. **A "leaf"** = build miss + batched render + diff + part encode + network + trunk amortised at **K = 16** (not K 32), fp32, CPU-4, measured on the **well and the watchtower**; the **worse of the two** counts.
+5. **400 leaf/s stays as the recorded M3 entry bar for Deep/MCTS.** It may be re-derived only from a measured MCTS leaf budget that is fixed before Nano is measured again. *Whether the M2 bar may differ from the plan's "≥ 400" is a plan amendment: pending Arjun.*
+6. **Trunk choice = the plan's rule: the largest trunk that meets the bar.** No "then by quality" at STOP C (random weights; STOP D decides quality). nano15 is in the plan but was not measured in v1: it is measured in run 4 under this rule (CPU-4, 48 tokens, views 4, grid 4).
+7. **Builder wall per eval** is a separate pre-registered STOP C item: **report + feasibility check, not a pass bar** (≤ 10 ms is the §3.2 target before v0.1, i.e. M5). STOP C records s/eval on CPU-4 and CPU-16 at the frozen judge_version on a fixed set (the 7 + the H1 slow-6) and the refine-eval allowance `(1 − share) · 89.4 / s_eval`. Step 8 eval budgets must fit inside that allowance.
+8. 48 vs 96 part tokens: decided at STOP C on the leaf of item 4 (run 3: valued/s differs 1–5 %; the network-only rate 2×).
 
-   | leaf rate | leaves in 150 s |
-   |---|---|
-   | 100/s | 15k |
-   | 300/s | 45k |
-   | 500/s | 75k |
-
-   The 400 figure matches a ~60k-leaf Deep budget, but no measured requirement says Deep needs 60k leaves.
-
-## Proposed STOP C rule (for the advisor to set or change)
-- **Nano bar = leaf/s ≥ leaves(Standard, B = 8, K = 16) ÷ network share of the Standard wall budget.**
-  - Leaves(Standard) is about 2,700.
-  - If the network share is 10 % of the ~89 s Standard mean on CPU-16 (H2 baseline 268.2 s ÷ 3), that is ~300 leaves/s on CPU-16; with the same CPU-16→CPU-4 factor as before (1.8–3.6×), the bar is about **85–170 valued children/s on CPU-4**. (With the earlier placeholder of 50 s it was 150–300/s.)
-  - Both measured designs (prefix 296; full trunk 170) clear or meet it, and batched children (~500) clear it with room.
-- **Deep leaf/s is report-only until M3**, when MCTS exists and its leaf budget can be measured instead of assumed.
-- **Pick the trunk by the bar, then by quality.** nano10 costs only about 7 % in the prefix design (274 vs 296), so it is the likely pick if STOP D (Fast mean IoU ≥ .85) needs the capacity.
-- **What matters more for M2 speed:** the Judge cost per refine eval on CPU-4, a separate speed backlog item (D30 caches, fewer parts varied per step). Fast is limited by refine evals, not by the network.
+## Where the measured designs stand (for orientation only; the bar waits for D_mean)
+- Prefix design, per-child render, K 16, fp32, 48 tokens (run 3): well 289 (nano5) / 274 (nano10); **watchtower 153 / 148**, the worse case, held down by its 3.5 ms build miss.
+- Batched render is byte-identical (12/12) and cuts render to 0.33–0.87 ms per child, but it is not yet inside the leaf loop. The leaf of item 4 needs it there before STOP C is measured.
+- So under the 10 % example (~301/s) neither trunk passes on the watchtower today. The levers are the watchtower build miss (D30 cache / cheaper rebuild of one part) and batched render in the leaf, not the network.
 
 ## Still to measure before STOP C
-- 96 vs 48 part tokens (spike run 3, running from 12:22).
-- The linear batched raster (per-child projection, padded; written, not yet run), with byte equality against separate calls.
+- D_mean on the pilot generators (after step 4).
+- Run 4: nano15, and the leaf of item 4 with batched render inside the loop (well + watchtower, K 16, 48 and 96 tokens).
+- Builder wall per eval on the fixed set (item 7).
 - Real part-encoder cost (the D30-digest cache hit makes it near zero for parts already built).
