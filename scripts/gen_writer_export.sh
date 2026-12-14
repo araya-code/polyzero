@@ -26,6 +26,8 @@ for l in L:
         if l.strip() == "": skip = False; out.append(l)
         continue
     skip = False
+    if "#" in l and re.search(r"\bH[12]\b|\bh[0-9]{2}\b", l.split("#", 1)[1]):
+        l = l.split("#")[0].rstrip() + "  # (comment removed: names held-out props)"  # step 6: no H1/H2 prop names
     if "s_per_eval_cpu4:" in l:
         l = l.split("#")[0].rstrip() + "  # CPU-4 s/eval of the clocked stages (see DECISIONS; not exported)"
     out.append(l)
