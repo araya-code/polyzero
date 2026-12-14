@@ -1,0 +1,160 @@
+{
+ "res": 64,
+ "views": [
+  4,
+  6
+ ],
+ "programs_45": 52,
+ "stats": {
+  "uniform/well/changed/v4": {
+   "batches": 257,
+   "soups": 3977,
+   "mismatch": 0
+  },
+  "uniform/well/whole/v4": {
+   "batches": 45,
+   "soups": 679,
+   "mismatch": 0
+  },
+  "uniform/well/changed/v6": {
+   "batches": 257,
+   "soups": 3977,
+   "mismatch": 0
+  },
+  "uniform/well/whole/v6": {
+   "batches": 45,
+   "soups": 679,
+   "mismatch": 0
+  },
+  "uniform/watchtower/changed/v4": {
+   "batches": 153,
+   "soups": 2318,
+   "mismatch": 0
+  },
+  "uniform/watchtower/whole/v4": {
+   "batches": 39,
+   "soups": 578,
+   "mismatch": 0
+  },
+  "uniform/watchtower/changed/v6": {
+   "batches": 153,
+   "soups": 2318,
+   "mismatch": 0
+  },
+  "uniform/watchtower/whole/v6": {
+   "batches": 39,
+   "soups": 578,
+   "mismatch": 0
+  },
+  "empirical/well/changed/v4": {
+   "batches": 264,
+   "soups": 4168,
+   "mismatch": 0
+  },
+  "empirical/well/whole/v4": {
+   "batches": 45,
+   "soups": 699,
+   "mismatch": 0
+  },
+  "empirical/well/changed/v6": {
+   "batches": 264,
+   "soups": 4168,
+   "mismatch": 0
+  },
+  "empirical/well/whole/v6": {
+   "batches": 45,
+   "soups": 699,
+   "mismatch": 0
+  },
+  "empirical/watchtower/changed/v4": {
+   "batches": 155,
+   "soups": 2433,
+   "mismatch": 0
+  },
+  "empirical/watchtower/whole/v4": {
+   "batches": 39,
+   "soups": 607,
+   "mismatch": 0
+  },
+  "empirical/watchtower/changed/v6": {
+   "batches": 155,
+   "soups": 2433,
+   "mismatch": 0
+  },
+  "empirical/watchtower/whole/v6": {
+   "batches": 39,
+   "soups": 607,
+   "mismatch": 0
+  },
+  "empirical+mask/well/changed/v4": {
+   "batches": 198,
+   "soups": 3014,
+   "mismatch": 0
+  },
+  "empirical+mask/well/whole/v4": {
+   "batches": 45,
+   "soups": 533,
+   "mismatch": 0
+  },
+  "empirical+mask/well/changed/v6": {
+   "batches": 198,
+   "soups": 3014,
+   "mismatch": 0
+  },
+  "empirical+mask/well/whole/v6": {
+   "batches": 45,
+   "soups": 533,
+   "mismatch": 0
+  },
+  "empirical+mask/watchtower/changed/v4": {
+   "batches": 127,
+   "soups": 1901,
+   "mismatch": 0
+  },
+  "empirical+mask/watchtower/whole/v4": {
+   "batches": 39,
+   "soups": 495,
+   "mismatch": 0
+  },
+  "empirical+mask/watchtower/changed/v6": {
+   "batches": 127,
+   "soups": 1901,
+   "mismatch": 0
+  },
+  "empirical+mask/watchtower/whole/v6": {
+   "batches": 39,
+   "soups": 495,
+   "mismatch": 0
+  },
+  "45/parts/v4": {
+   "batches": 52,
+   "soups": 417,
+   "mismatch": 0
+  },
+  "45/whole/v4": {
+   "batches": 52,
+   "soups": 52,
+   "mismatch": 0
+  },
+  "45/parts/v6": {
+   "batches": 52,
+   "soups": 417,
+   "mismatch": 0
+  },
+  "45/whole/v6": {
+   "batches": 52,
+   "soups": 52,
+   "mismatch": 0
+  }
+ },
+ "mismatch_batches": 0,
+ "provenance": {
+  "native_lib_sha256": "902b0b8485412af6ccbccace13b9a9694804d1b3231784a7ff9cf38463dfb0c7",
+  "native_src_hash": 16823846420504684972,
+  "native_abi": 1,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "native_loaded": true,
+  "native_why_not": null,
+  "gelsd": true
+ }
+}

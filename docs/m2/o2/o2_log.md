@@ -72,3 +72,11 @@ the 45 before STOP C (else torch raster); one run 2 allowed after declared share
 neutrality, deadline 16 Dec 15:00 cuts / 19:00 launch); the control arm may become the STOP C search kernel through its
 own DECISIONS row + guards. Contingency: if the chosen arm fails 9(v), the band is read from the numpy + Rust-raster
 derived row of the same STOP C run.
+
+### 3a. Raster-keys condition (advisor Q1) — PASS (15 Dec ~02:15)
+scripts/raster_check.py: rasterise_many native (Rust key buffer) vs torch, torch.equal on depth + ids, sibling batches
+of 16 as the leaf stacks them, res 64, views 4 and 6. Every harness child (well + watchtower; uniform, empirical,
+empirical + mask), each child's per-part soups and whole soup, plus the 45 (52 s0 programs of docs/m1_8/ref_cpu16/progs,
+per part + whole): 43,742 soups in 3,020 batches, **0 mismatches** (docs/m2/o2/raster_check.json, with provenance).
+tests/test_raster_native.py (25 tests: the raster_identity edge cases, padded batches, tiny torch chunks, every example
+per part at 64x4 / 64x6 / 101x4, the scalar control arm on small soups): pass. The Rust raster stays kept.
