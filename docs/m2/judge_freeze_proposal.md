@@ -19,3 +19,13 @@ M2 plan step 2 says "Freeze judge_version" and the Judge attack audit (docs/m2/j
 ## Needs
 - Advisor: which option, and the acceptance tests for each fix (the audit cases flip to caught; the 21 caught + 5 controls unchanged; the 45/7/H1 rescore deltas listed).
 - Arjun: sign-off, because B changes the Judge after the M1.8 gate (any Judge change is a new judge_version, advisor + Arjun).
+
+## Advisor review (14 Dec ~12:50): option B, APPROVE WITH CHANGES
+1. Run probe 4 (dilution with larger sinks) first, so v1 closes every hole at once.
+2. One measurement change for holes 1–2: in `hidden.measure`, a BARY sample within weld of another shell is contact only if the normals face each other (dot < −cos θ); same-direction = bad. Hole 3: visibility per BARY sample, not per centroid (`visible()`).
+3. Acceptance: twin 0 / 0.5 mm, flush_decal, buried_cube_0.61 flip to caught; the 21 caught keep their codes; the 5 controls stay clean; new controls clean (face-to-face stacked boxes, coplanar side-by-side wall segments sharing an edge, ground-coplanar leg bottoms); buried cubes 0.3/0.5/0.7 within ±.02 of analytic; `--rescore` deltas for the 45, the 7, H1; full-gate eval time v1 vs v0 on the 45.
+4. **Bars do not move:** ID 44 and the 268.2 s speed reference stay as D45 set them; per-family reach compared to the v0 baseline as pre-registered; the v1-rescored baseline is a reported line only, never a bar. (This replaces the "re-derive the bars" sentence of the recommendation above.)
+5. H2 under R7: tag `h2-base-j1` = h2-base + the cherry-picked Judge v1 commit (diff only polyzero/judge, config judge/hidden keys, tests), own worktree, never open targets/h2; a v0 `--rescore` of the H2 rows first (0 field differences, count only), then v1; per-prop rows stay in polyzero-h2base/out; Claude reads only an extended `h2_aggregates.py` (verdict-change counts per family/tier, no names) -> docs/m2/h2_baseline/rescore_j1_summary.txt.
+6. Freeze mechanics: `judge.version` in config, stamped on gate/rescore/store rows; a test pins the sha of polyzero/judge/*.py + the judge config section to the version; the M2 gate refuses mixed versions.
+7. Land v1 before STOP B if possible, else re-measure STOP B yield under v1 before step 6. The writer was told (no H2 content): no coincident or flush-coplanar cross-part faces, grammar assert.
+8. Needs Arjun: sign-off on judge v1, on the frozen-bar rule (4), and on the H2 rescore as a D45 amendment (rescore only, aggregates only).
