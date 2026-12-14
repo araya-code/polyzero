@@ -1,6 +1,6 @@
 # STOP C sizing v2 (14 Dec 2026): pre-registered rule, advisor review applied
 
-v1 (499ef8a, 08:54) proposed a Nano bar from the Standard leaf budget. The advisor (14 Dec ~12:45) rejected v1 as written: the CPU-16→CPU-4 factor was unsourced and pointed the wrong way, and B, K and the decision count were not pre-registered. v2 applies the advisor's changes 1–9. It is frozen in DECISIONS **D47**. STOP C itself is applied only after D_mean has been measured on the pilot generators (after step 4).
+v1 (499ef8a, 08:54) proposed a Nano bar from the Standard leaf budget. The advisor (14 Dec ~12:26) rejected v1 as written: the CPU-16→CPU-4 factor was unsourced and pointed the wrong way, and B, K and the decision count were not pre-registered. v2 applies the advisor's changes 1–9. It is frozen in DECISIONS **D47**. STOP C itself is applied only after D_mean has been measured on the pilot generators (after step 4).
 
 ## Measured inputs (unchanged from v1)
 | quantity | value | source |

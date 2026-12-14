@@ -4,10 +4,10 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (14 Dec ~13:30, native Linux) — START HERE
+## RESUME HERE (14 Dec ~12:30, native Linux) — START HERE
 - **Spike run 3 recorded** (nano_spike_v1.md): 48 vs 96 tokens -> network 2x, valued/s only +1-5 %; watchtower ~150 valued/s held by its 3.5 ms build miss; linear batched raster byte-identical 12/12 (0.33-1.1 ms/child).
 - **STOP C sizing (D47, a87a931):** advisor REJECTED v1 as written (unsourced CPU factor); v2 pre-registered: bar = B·K·D_mean ÷ (share · 89.4 s) on CPU-4, B 8 K 16, share 10 %, D_mean from the pilot generators (so STOP C waits for step 4), leaf defined (batched render inside the loop, worse of well/watchtower), 400 kept as the M3 Deep bar, nano15 to measure in run 4. **Pending Arjun:** the 10 % share and whether the M2 bar may differ from the plan's ≥ 400 (plan amendment).
-- **Step 4 running (writer subagent, started ~13:25):** brief v2 (advisor APPROVE WITH CHANGES, applied) `docs/m2/step4_brief_draft.md`, prompt `docs/m2/step4_writer_prompt.md`; isolated export `/home/arjun/gen-writer` (scripts/gen_writer_export.sh from b7c7839, no .git). When it reports: audit-grep its transcript for forbidden paths, review bugs only (change 10), copy back polyzero/gen/**, tests/test_gen.py, out/gen_pilot -> wip/m2, run tests, then STOP B (advisor).
+- **Step 4 running (writer subagent, started ~12:30):** brief v2 (advisor APPROVE WITH CHANGES, applied) `docs/m2/step4_brief_draft.md`, prompt `docs/m2/step4_writer_prompt.md`; isolated export `/home/arjun/gen-writer` (scripts/gen_writer_export.sh from b7c7839, no .git). When it reports: audit-grep its transcript for forbidden paths, review bugs only (change 10), copy back polyzero/gen/**, tests/test_gen.py, out/gen_pilot -> wip/m2, run tests, then STOP B (advisor).
 - Next spike work (code only while the writer runs; run 4 when the CPU is quiet): batched render inside the leaf loop + nano15.
 
 ## RESUME HERE (14 Dec ~12:35, native Linux) (superseded)

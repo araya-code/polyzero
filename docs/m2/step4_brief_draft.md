@@ -1,4 +1,4 @@
-# M2 step 4 — generator framework + 4 pilot kinds: writer brief v2 (14 Dec; advisor APPROVE WITH CHANGES ~12:45, changes 1–10 applied)
+# M2 step 4 — generator framework + 4 pilot kinds: writer brief v2 (14 Dec; advisor APPROVE WITH CHANGES ~12:26, changes 1–10 applied)
 
 Per the M2 plan (step 4, D45 R7) the code is written by a **fresh subagent** that has not seen the eval sets. Main Claude reviews only for bugs and the STOP B checks (change 10), then the advisor runs STOP B. Section "Writer prompt" below is the writer's whole context.
 
