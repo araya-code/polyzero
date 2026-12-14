@@ -4,7 +4,25 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (15 Dec ~02:45, native Linux, overnight run) — START HERE
+## RESUME HERE (15 Dec ~04:15, native Linux, overnight run) — START HERE
+- **Done tonight:** O2 run 2 NOT kept (well 1.83 / watchtower 4.69, valid; final for this box; Rust raster keys stay).
+  **STOP C re-measure: band 328-595 -> 20 % share, M2 trunk nano15** (scalar control arm = search kernel; DECISIONS
+  row "D52 STOP C re-measure"; contingencies nano5/nano10 in docs/m2/stop_c/stopc2_run/verdict_contingency.json).
+  9(v) identity runs at the first usable step-7 checkpoint, before step 8.
+- **Step 6 in progress** (advisor xhigh APPROVE WITH CHANGES: docs/m2/stop_c/advisor_stopc2_review.md items 6-15):
+  - Writers: two per family in 4 waves, run as isolated subagents in their own worktrees /home/arjun/gen-writer-<w>.
+    Prompt `scripts/gen_writer_prompt.py`, template docs/m2/step6_writer_prompt.md, export `scripts/gen_writer_export.sh`.
+    Tool-log audit `scripts/gen_writer_audit.py TRANSCRIPT DEST SLUG` (must exit 0 before a merge). grammar.py is frozen.
+    Grammar changes are made by a fresh isolated subagent, never by the main session.
+    **Wave 1 (medieval-A, nature-A) is running.** Then buildings-A + scifi-A; medieval-B + nature-B; buildings-B + scifi-B.
+  - Contamination: `scripts/gen_contamination.py` (stage A popcount, calibrated exact: max diff 0.0 over 25,397 pairs,
+    docs/m2/step6/contam_calibration.md). `--refs seen` = Claude. **`--refs held --folders targets/h1 targets/h2` is
+    for ARJUN to run** (it prints family counts only; the drop list and sealed file are not printed).
+  - Dataset: `scripts/build_dataset_v0.py candidates` -> contamination drop files -> `final` (manifest + shas).
+    No real training before the v0 manifest sha is frozen.
+- **30-min progress rule:** every job gets watchdog.sh / filewatch.sh (subagent transcripts) / cputick.sh.
+
+## RESUME HERE (15 Dec ~02:45, native Linux, overnight run) (superseded)
 - **O2 run 1 (9000a42): Rust op layer NOT kept** (well 1.58 < 2.0; watchtower 4.01). Advisor (xhigh) rulings in
   docs/m2/o2/o2_log.md section 3: raster keys kept (byte check PASS, 3a); ONE run 2 allowed after declared shared cuts
   (section 4: frozen sha256 list, arm-neutral validity rule, deadlines 16 Dec 15:00 cuts / 19:00 launch); the scalar
