@@ -89,3 +89,49 @@ docs only, CODE_COMMIT not named in DECISIONS, Rust lib sha256 / src hash != kee
 fp32_shared, v4 g4 beam 8 K16, worse of well/watchtower, p48 + p96, nano5/10/15) and maps it to the band table; rows
 chosen / python / derived numpy + Rust raster (e2e' = 1/(1/e2e - build_s_chosen + build_s_numpy)). Dry run on the D50
 evidence reproduces report.md (316.5 / 295.5).
+
+## 4. Run 2 declaration (advisor 15 Dec, Q2), written BEFORE any cut (15 Dec ~02:35 IST)
+Run 1 evidence frozen in docs/m2/o2/run1/ (keep.sh, log, 6 JSONs, SHA256SUMS). Run 1 stays "not kept" forever.
+
+**Diagnostic (logged, not a keep timing; 15 Dec 02:19, 492da5c, load .2-.7, timing wrappers add a little):** Rust arm,
+ms per child, well / watchtower: unit .274 / .317; analyse .078 / .066; Mesh.moved .070 / .084; `_local` (kernel incl.
+numpy prims) .086 / .142; `_cached` overhead ~.03 / ~.04. Well binds: the shared time must fall by >= .113 ms/child.
+
+**Closed list of cuts** (exact, R2; only on the BuildCache-gated search path; the uncached / reference `build()` path
+untouched; every memo bounded; they rely only on value sharing between siblings, which the harness's fresh decoded
+Programs and the real M2 search both have):
+- K1 `build()` cached branch: reuse the moved mesh of an unchanged part (memo on the BuildCache keyed by the part's
+  cache key + `place.tobytes()`; the shared verts array is made read-only).
+- K2 `analyse(..., memo)` memo path only (polyzero/ir/validator.py): a cheaper exact per-part key and memoised
+  per-part field checks (same errors, same normal form).
+- K3 `build()` cached branch: depth order / mirror axes / chain computed once per program structure (memo), and
+  the PartMesh assembly.
+- K4 `_cached` / `_part_key` / `_frozen_of` / BuildCache (polyzero/kernel/build.py): the part-key memo hit path and
+  the cost of hashing the cache key.
+Nothing else changes. mesh.py and build.apply / _apply / _clamped are not touched (the control arm's mirror hash).
+
+**Frozen (sha256; any diff voids run 2):**
+```
+45474753236ab3569221a38adfcbc6b3f28f54b43f7960714a8c4a5e1026c45e  native/src/*.rs (name NUL bytes NUL, sorted)
+902b0b8485412af6ccbccace13b9a9694804d1b3231784a7ff9cf38463dfb0c7  native/target/release/libpz_native.so
+1fe7c9caf7a174c7de8c05c5145b77354260e8a01048037b34b04754fe2c6c4b  polyzero/native.py
+87a42a8e0d1e7776da059fc2a8f5459404ff1b817b4915596e4ae7b1dc254d71  polyzero/kernel/scalar_arm.py
+a6c6b19356c09be48fa6a35bbd6fe366bccc400903add205db6337bf8f05fa22  scripts/leaf_sibling_build.py
+877abf91a029ffb11d262771eb87aaf2f1fee2825b59440ac1d90f231aa0d8e8  out/o2/keep.sh (= docs/m2/o2/run1/keep.sh)
+cf9311900ddebef2f410cb2c6bb680a641d5fa780ff54b83f7d68d8abd57dc7a  polyzero/configs/default.yaml
+41a0d0511c878c5ea84e93f35f7cd1055d41612fe16e7ab69a23d9b7c3e20f5c  polyzero/kernel/mesh.py
+cf76e6469303c048f7c4cd508d73ca1e4658a8c268256e0402665b781e15df55  polyzero/kernel/ops.py
+b4e790b8c3085d3ad03d9fde1100a903d7ccfdf21856b391bf0d7b6b85c3dd02  polyzero/kernel/selectors.py
+aa84eb93ca0e3a77df83b80ea82bc64185157a91ce4a86063597891a2dc4f3f5  polyzero/kernel/width_fit.py
+124832918082c6da0f02425f2e69950b5e4a7a51911d1493b2abe9d4030a6076  polyzero/kernel/prims.py
+c1beb90caeab3844653ece5491667e4fda24954ebf5a03b4d4193d340d8dfb89  build._native_step (ast source segment)
+68f08e50dbd36d145c955ba02b419e6941bcc283144e1b1705ab89b753cd1a35  build._local (ast source segment)
+87758cb4c2a9735567e1fe4e7893ada63f9bca393e53a4120e24bb57738f3d60  build.apply + _apply + _clamped (ast segments)
+```
+**Before run 2:** fingerprint 4498 `--check` off / rust / scalar; harness 3 rules x 2 arms 0 differences; pytest
+POLYZERO_NATIVE=0 and =1. **Run 2:** the same out/o2/keep.sh, 3 interleaved reps, alone, through
+scripts/ops/run2.sh (checks the frozen list first, saves to docs/m2/o2/run2/). **Valid only if** per model, with
+D = run-1 median - run-2 median for numpy (new_ms_per_child + mask_ms_per_child), control and Rust: D(Rust) >= 0 and
+|D(control) - D(Rust)| <= max(.03 ms, 3 % of run-1 control) and the same for numpy. **Kept only if** control / Rust
+>= 2.0 on both models. Exactly one run 2; its verdict is final for the box. Deadlines: cuts committed by 16 Dec 15:00
+IST, run 2 launched by 19:00; else no run 2. Every diagnostic timing while developing is logged below.
