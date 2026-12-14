@@ -175,7 +175,7 @@ def render_rows(cfg, path, res, views_n, reps):
     return out
 
 
-def rasterise_many(soups, views, res, cfg, stacked=False):
+def rasterise_many(soups, views, res, cfg, stacked=False, native=False):
     """SPIKE ONLY (advisor option 10): the K children of one expansion in ONE rasterise call. Same per-pixel maths as
     polyzero/render/raster.py rasterise() per child (projection, per-(child, view) depth span, local triangle ids,
     bucket windows; scatter-amin is order-independent), so the output must equal K separate calls byte for byte:
@@ -199,6 +199,15 @@ def rasterise_many(soups, views, res, cfg, stacked=False):
     zspan = (torch.where(mine[..., None], pz, -big).amax(dim=(1, 2), keepdim=True) - zlow).clamp(min=1e-6)
     pixels, inf = res * res, torch.iinfo(torch.int64).max
     m = k * nv
+    if native:  # D52 O2 prototype: the bucket loop in Rust (polyzero/native.py), same key buffer byte for byte;
+        # native="scalar": the pure-Python control arm (polyzero/kernel/scalar_arm.py), same contract
+        if native == "scalar":
+            from polyzero.kernel import scalar_arm as _native
+        else:
+            from polyzero import native as _native
+        buffer = torch.from_numpy(_native.raster_keys(px.numpy(), py.numpy(), pz.numpy(), np.repeat(counts, nv),
+                                                      zlow.numpy(), zspan.numpy(), res, eps, id_bits, levels - 1))
+        return _unpack(buffer, zlow, zspan, k, nv, m, res, id_bits, levels, stacked)
     buffer = torch.full((m * pixels,), inf, dtype=torch.int64)
     x0 = (px.amin(dim=2) - 0.5).floor().clamp(min=0)
     x1 = (px.amax(dim=2) - 0.5).ceil().clamp(max=res - 1)
@@ -240,6 +249,11 @@ def rasterise_many(soups, views, res, cfg, stacked=False):
             key = (quant << id_bits) | t[hn]
             flat = vh * pixels + gy[hn, hy, 0].long() * res + gx[hn, 0, hx].long()
             buffer.scatter_reduce_(0, flat, key, reduce="amin", include_self=True)
+    return _unpack(buffer, zlow, zspan, k, nv, m, res, id_bits, levels, stacked)
+
+
+def _unpack(buffer, zlow, zspan, k, nv, m, res, id_bits, levels, stacked):
+    pixels, inf = res * res, torch.iinfo(torch.int64).max
     empty = buffer == inf
     ids = torch.where(empty, torch.full_like(buffer, -1), buffer & ((1 << id_bits) - 1))
     quant = (buffer >> id_bits).float() / (levels - 1)
@@ -274,7 +288,7 @@ def batched_rows(cfg, path, res, views_n, ks, reps):
     return rows
 
 
-def leaf_render_rows(cfg, path, res, views_n, ks, reps, v2=False):
+def leaf_render_rows(cfg, path, res, views_n, ks, reps, v2=False, native=False):
     """D47 leaf render: K children of one expansion, ONE batched rasterise + per-child channels + composite
     against the cached rest-of-model canvas (the parent state); checks the composite colours equal the full raster."""
     p = ir.load(path)
@@ -320,18 +334,20 @@ def leaf_render_rows(cfg, path, res, views_n, ks, reps, v2=False):
             d_rest_all = torch.stack([e[1] for e in kids])
             c_rest_all = torch.stack([e[2] for e in kids])
 
-            def step():
-                d, t = rasterise_many([e[0] for e in kids], views, res, cfg, stacked=True)
+            def step(native=native):
+                d, t = rasterise_many([e[0] for e in kids], views, res, cfg, stacked=True, native=native)
                 hit = t >= 0
                 c = torch.where(hit, table[t.clamp(min=0) + off], torch.full_like(t, -1))
                 return list(torch.where(d < d_rest_all, c, c_rest_all))
 
             same_as_v1 = all(torch.equal(a, b) for a, b in zip(step(), v1()))
+            if native:  # D52 O2: the native key buffer must give the torch leaf byte for byte (9(iv) elementwise)
+                same_as_v1 = same_as_v1 and all(torch.equal(a, b) for a, b in zip(step(), step(False)))
         sec = timed(step, max(3, reps // 4), 1)
         mism = sum(int((c != full).sum()) for c in step())
         rows.append({"example": path.stem, "res": res, "views": views_n, "children": k,
                      "leaf_render_s": sec, "leaf_render_per_child_s": sec / k, "composite_mismatch_pixels": mism,
-                     "leaf_render_v2": v2, "v2_equal_v1": same_as_v1})
+                     "leaf_render_v2": v2, "v2_equal_v1": same_as_v1, "native_raster": native or "off"})
     return rows
 
 
@@ -358,10 +374,15 @@ def main():
                     help="D50: leaf render gathers colour only, batched over the K children (checked equal to v1)")
     ap.add_argument("--head-shared", action="store_true",
                     help="D50: also time LeafHead.forward_shared (parent memory K/V once per expansion; same function)")
+    ap.add_argument("--native-raster", choices=["off", "rust", "scalar"], default="off",
+                    help="D52 O2: leaf render key buffer in Rust or the pure-Python control arm (v2 only; checked "
+                         "byte-identical to torch on every row)")
     ap.add_argument("--leaf-build", default=None,
                     help="D50 amendment: scripts/leaf_sibling_build.py JSON (rule empirical); its new-cache ms/child "
                          "replaces the first-op build miss in the leaf (the first-op miss is still reported)")
     a = ap.parse_args()
+    if a.native_raster != "off" and not a.leaf_render_v2:
+        raise SystemExit("--native-raster needs --leaf-render-v2 (the v1 leaf has no native path)")
     if torch.cuda.is_available():
         raise SystemExit("refusing: hide the GPU (CUDA/HIP/ROCR_VISIBLE_DEVICES empty); the spike is CPU only")
     torch.set_num_threads(a.threads)
@@ -407,7 +428,8 @@ def main():
     leafr = {}
     for path in (exs if a.leaf_batched else []):
         for vn in a.views:
-            for r in leaf_render_rows(cfg, path, res, vn, a.children, a.reps, a.leaf_render_v2):
+            for r in leaf_render_rows(cfg, path, res, vn, a.children, a.reps, a.leaf_render_v2,
+                                      {"off": False, "rust": True, "scalar": "scalar"}[a.native_raster]):
                 leafr[(path.stem, vn, r["children"])] = r["leaf_render_per_child_s"]
                 emit({"kind": "leaf_render", **r})
                 print(f"leaf render {path.stem} v{vn} K {r['children']:2d}: {r['leaf_render_per_child_s'] * 1e3:.2f} ms/child"
@@ -426,6 +448,8 @@ def main():
                     if lb.get("rule") != "empirical":
                         raise SystemExit("--leaf-build must be a rule-empirical leaf_sibling_build run (D50 amendment 2)")
                     build_s = lb[path.stem]["new_ms_per_child"] / 1e3
+                    if lb.get("mask"):  # D52 O1: the decoder's width mask is paid per child too
+                        build_s += lb[path.stem]["mask"]["mask_ms_per_child"] / 1e3
                 for grid in a.grids:
                     m = PolyBrain(cfg, d, layers, heads, views=vn, res=res, grid=grid).eval()
                     with torch.inference_mode():

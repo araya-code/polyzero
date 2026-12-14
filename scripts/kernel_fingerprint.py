@@ -60,8 +60,16 @@ def main():
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--write")
     g.add_argument("--check")
+    ap.add_argument("--native", action="store_true",
+                    help="D52 O2: build with the native finalize hook (polyzero.native); must match the reference")
     a = ap.parse_args()
     cfg = load_config()
+    if a.native:
+        import importlib
+        from polyzero import native
+        if native.lib() is None:
+            sys.exit("--native: the native library is not built (native/: cargo build --release) or is disabled")
+        importlib.import_module("polyzero.kernel.build")._native_finalize = native.finalize_check
     got, cache = {}, None
     for name, prog in items(cfg):
         if name.startswith("sib/") and name.endswith("/1/0"):

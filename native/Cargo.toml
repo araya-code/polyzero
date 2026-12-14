@@ -1,0 +1,22 @@
+[package]
+name = "pz_native"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "PolyZero D52 O2 prototype: search-only native hot path (C ABI, loaded with ctypes; std only)"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = false
+# No target-cpu flags: baseline x86-64 ISA (D52 9(iii)); Rust never contracts a*b+c into FMA without explicit
+# mul_add, and there is no fast-math, so float32/float64 results follow IEEE op by op.
