@@ -1,0 +1,1 @@
+2026-12-13 08:17 IST: Arjun: "Yes, PC is free" (asked: PC idle for the next ~6 h for the 66-row Linux CPU-16 reference run: no games, Unity, Blender renders or heavy apps). Governor performance; load sampled every 60 s in out/linux16_ref/uptime.log.

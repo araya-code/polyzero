@@ -1,0 +1,5 @@
+columns: target game, target front, rebuild game, rebuild front
+ 1 amber h14_iron_cage IoU 0.776 identified
+ 2 green h16_bunk_bed IoU 0.877 identified
+ 3 green h32_fruit_bowl IoU 0.945 identified
+ 4 green h20_hot_air_balloon IoU 0.890 identified

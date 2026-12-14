@@ -26,6 +26,9 @@ from . import carve as C
 from .cmaes import CMAES
 from .compact import compact
 from .decompose import exposure, fit, opened, part_ops, pieces
+from .colour_vox import min_region, voxel_colours
+from .edges import edge_voxels
+from .colour_vox import regions as colour_regions
 from .palette import palette
 from .refine import _Search, refine
 
@@ -162,6 +165,24 @@ def recolour(program, blind, cfg, pal):
     return _program(parts, pal, program.budget)
 
 
+def keep_start(score, keep_codes):
+    """A16 (D42): keep a failing start for the refine to repair iff the full gates ran (score not None),
+    failed, and every failure code is in `keep_codes` (build.start_keep_codes, [floating_part]: the
+    refine's start snap / contact slope repairs gaps). Anything else, or an empty list: the old rule
+    (drop the smallest part)."""
+    return score is not None and bool(score["failures"]) and all(f.code in keep_codes for f in score["failures"])
+
+
+def keep_colour_start(plain, colour, cfg, plain_fails=0, colour_fails=0):
+    """M1.8 (b), D41: keep the colour start only if it builds, fails no more full gates than the plain
+    start (`*_fails` = full-gate failure counts; colour regions can leave floating pieces, which the
+    search gates only penalise and the start check then drops), and its Judge SHAPE term beats the
+    plain start's by more than `colour_vox.min_shape_gain` (ties and palette-only gains: plain)."""
+    if colour is None or colour_fails > plain_fails:
+        return False
+    return plain is None or colour.shape > plain.shape + cfg["colour_vox"]["min_shape_gain"]
+
+
 def _alternatives(prim):
     """Other prim types for the same box (thin parts are box/cyl coin-flips in voxels)."""
     out = []
@@ -217,7 +238,7 @@ def build_from_target(blind, judge, cfg, seed=0):
     cap = cfg["budget_tiers"][tier]["max_parts"]
     tri_cap = 1.25 * cfg["budget_tiers"][tier]["tris"][1]
     began = time.perf_counter()
-    report = {"stages": [], "merges": [], "pruned": [], "added": []}
+    report = {"stages": [], "merges": [], "pruned": [], "added": [], "final_pruned": []}
 
     def stage(name, evals_before, extra=None):
         report["stages"].append(dict({"stage": name, "evals": judge.evals - evals_before,
@@ -231,10 +252,43 @@ def build_from_target(blind, judge, cfg, seed=0):
     judge.scale(d_blind)  # D38(1): the builder's D comes from the hull box
     report["d_blind"] = d_blind
     pal = palette(blind, cfg)
-    fits = [f for _, f in pieces(hull, grid, cfg, math.ceil(b["start_cap"] * cap))]
-    parts = [{"name": f"p{i}", "color": 0, "ops": part_ops(f, blind, cfg)} for i, f in enumerate(fits)]
-    prog = recolour(_program(parts, pal, tier), blind, cfg, pal)
-    cur = judge.evaluate(prog)
+    # M1.8 (b): a start from the occupancy components and, if the colour regions split some
+    # component, one from the colour regions. Colour is only a hint (D41): the colour start is kept
+    # only if it passes the hard search gates and the Judge's SHAPE term beats the plain start by
+    # more than `colour_vox.min_shape_gain` (ties and palette-only gains: plain). Colour regions are
+    # not always prim-shaped (table: rails + legs), so they can spend the start cap on poor fits.
+    start_cap = math.ceil(b["start_cap"] * cap)
+
+    cue = edge_voxels(hull, grid, blind, cfg) if cfg["edges"]["enabled"] else None  # outline cuts
+
+    def start(regs, col=None):
+        f_ = [f for _, f in pieces(hull, grid, cfg, start_cap, regs, col, cue)]
+        ps = [{"name": f"p{i}", "color": f["colour"], "ops": part_ops(f, blind, cfg)} for i, f in enumerate(f_)]
+        p_ = recolour(_program(ps, pal, tier), blind, cfg, pal)
+        return f_, p_, judge.evaluate(p_)
+
+    cv = cfg["colour_vox"]
+    report["colour_start"] = None  # None: no colour start tried; "cuts"; else whether it was kept
+    if cv["enabled"] and cv["mode"] == "cuts":
+        # "cuts" (A14): one start; colour boundaries are cut candidates and colour impurity counts in the cut gain
+        cols, seen = voxel_colours(hull, grid, blind, pal, cfg)
+        fits, prog, cur = start(None, (cols, seen))
+        report["colour_start"] = "cuts"
+    else:
+        fits, prog, cur = start(None)
+    if cv["enabled"] and cv["mode"] == "start":
+        cols, seen = voxel_colours(hull, grid, blind, pal, cfg)
+        regs = colour_regions(cols, seen, grid.n, min_region(seen, cfg), start_cap)
+        if len(regs) > C.components(hull, grid.n, cfg["decompose"]["min_voxels"]).max():
+            f2, p2, c2 = start(regs)
+            nfail = lambda p: (lambda r: 10 ** 6 if r is None else len(r["failures"]))(judge.full(p))
+            fp, fc = nfail(prog), nfail(p2)
+            keep = keep_colour_start(cur, c2, cfg, fp, fc)
+            report["colour_start"] = bool(keep)
+            report["starts"] = {k: None if c is None else {"shape": round(c.shape, 4), "iou": round(c.iou, 4), "parts": len(p.parts), "full_fails": nf}
+                                for k, c, p, nf in (("plain", cur, prog, fp), ("colour", c2, p2, fc))}
+            if keep:
+                fits, prog, cur = f2, p2, c2
 
     # 2 compaction: fit index i lives in part p{i} until merged
     owner = {i: f"p{i}" for i in range(len(fits))}
@@ -257,6 +311,9 @@ def build_from_target(blind, judge, cfg, seed=0):
         s = judge.full(prog)
         if s is not None and not s["failures"] or len(prog.parts) <= 1:
             break
+        if keep_start(s, b["start_keep_codes"]):
+            report["start_kept"] = sorted({f.code for f in s["failures"]})  # the refine's start snap / contact term repairs these
+            break
         parts = sorted(_parts(prog), key=_volume)[1:]
         prog = _program(parts, pal, tier)
         report.setdefault("start_dropped", 0)
@@ -268,7 +325,7 @@ def build_from_target(blind, judge, cfg, seed=0):
     r = judge.refine(prog, seed, max_evals=max(n, 50), p_evals=b["p_evals"][tier], seconds=clock(max(n, 50)), enum=False)
     prog = recolour(ir.from_dict(r.program), blind, cfg, pal)
     cur = judge.evaluate(prog)
-    stage("refine", e0, {"iou": r.iou, "passed": r.passed, "out_of_evals": r.out_of_evals,
+    stage("refine", e0, {"iou": r.iou, "passed": r.passed, "repaired": r.repaired, "out_of_evals": r.out_of_evals, "snap_ties": r.snap_ties,
                         "clock_out": any(st[0] == "out of time" for st in r.stages) and not r.out_of_evals,
                         "final_out_of_time": r.final_out_of_time, "enum_out_of_time": bool((r.enum_report or {}).get("out_of_time"))})
     e0 = judge.evals
@@ -333,9 +390,48 @@ def build_from_target(blind, judge, cfg, seed=0):
     n = max(total - judge.evals - e_cost, share["final"] // 2, 50)  # all unspent evals, >= the reserve
     r = judge.refine(prog, seed + 1, max_evals=n, p_evals=b["p_evals"][tier], seconds=clock(n + e_cost), enum=True)
     prog = recolour(ir.from_dict(r.program), blind, cfg, pal)
-    stage("final", e0, {"iou": r.iou, "passed": r.passed, "out_of_evals": r.out_of_evals,
+    stage("final", e0, {"iou": r.iou, "passed": r.passed, "out_of_evals": r.out_of_evals, "snap_ties": r.snap_ties,
                         "enum_evals": (r.enum_report or {}).get("evals", 0),
                         "clock_out": any(st[0] == "out of time" for st in r.stages) and not r.out_of_evals,
                         "final_out_of_time": r.final_out_of_time, "enum_out_of_time": bool((r.enum_report or {}).get("out_of_time"))})
+    # 7 builder-only prune (M1.8 plan step 5, D42(6)): after the final refine, smallest part first; a part
+    # goes when the IoU loss < prune_iou, the search-fitness drop <= prune_fit and the full gates still pass,
+    # with the total IoU loss of the build <= prune_iou_total. The Judge is unchanged (no economy term, A6).
+    # Runs outside `total` like stage E (D42(6) note): at most parts + 1 objective evals; gate calls not counted.
+    prog = final_prune(prog, judge, b, pal, tier, report, stage)
     report.update(evals=judge.evals, seconds=time.perf_counter() - began, budget=total, share=share)
     return prog, report
+
+
+def final_prune(prog, judge, b, pal, tier, report, stage):
+    """Builder-only prune after the final refine (D42(6)). Only a program that passes the full gates is
+    pruned, and every accepted removal must still pass them. `build.final_prune` false: no prune, no stage.
+    Records report["final_prune"] = {evals, seconds, iou_lost} (bench rows, D42(5) visibility).
+    -> the (possibly smaller) program."""
+    if not b["final_prune"]:
+        return prog
+    e0, t0 = judge.evals, time.perf_counter()
+    cur = judge.evaluate(prog)
+    s0 = judge.full(prog)
+    lost = 0.0
+    if cur is not None and s0 is not None and not s0["failures"]:
+        for p in sorted(_parts(prog), key=_volume):
+            if len(prog.parts) <= 1:
+                break
+            trial = _program([q for q in _parts(prog) if q["name"] != p["name"]], pal, tier)
+            c = judge.evaluate(trial)
+            if c is None:
+                continue
+            loss = cur.iou - c.iou
+            if loss >= b["prune_iou"] or cur.fitness - c.fitness > b["prune_fit"] or lost + max(loss, 0.0) > b["prune_iou_total"]:
+                continue
+            s = judge.full(trial)
+            if s is None or s["failures"]:
+                continue
+            prog, cur = trial, c
+            lost += max(loss, 0.0)
+            report["final_pruned"].append(p["name"])
+    stage("final_prune", e0, {"parts": len(prog.parts), "iou": cur.iou if cur else None, "iou_lost": round(lost, 5)})
+    report["final_prune"] = {"evals": judge.evals - e0, "seconds": round(time.perf_counter() - t0, 2),
+                             "iou_lost": round(lost, 5)}
+    return prog

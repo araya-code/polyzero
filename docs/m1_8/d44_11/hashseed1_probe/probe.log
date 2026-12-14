@@ -1,0 +1,22 @@
+2026-12-13T23:22:45+05:30 HEAD 4f1533c
+m1v2 0 06_pillory_stocks 08_catapult 20_tank 31_amphora 34_candelabra 37_wheelbarrow 40_robot
+# python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 1  commit 4f1533c665
+{"name": "06_pillory_stocks", "seed": 0, "iou": 0.9713, "parts": 5, "evals": 3045, "wall": 277.7} enum [0.07] final [0.0, 0.36]
+{"name": "08_catapult", "seed": 0, "iou": 0.7599, "parts": 9, "evals": 3303, "wall": 298.9} enum [0.4] final [1.9, 1.8]
+{"name": "20_tank", "seed": 0, "iou": 0.9609, "parts": 10, "evals": 3703, "wall": 312.1} enum [0.29] final [1.2, 2.37]
+{"name": "31_amphora", "seed": 0, "iou": 0.9312, "parts": 11, "evals": 3257, "wall": 245.6} enum [3.51] final [0.48, 0.47]
+{"name": "34_candelabra", "seed": 0, "iou": 0.9318, "parts": 13, "evals": 5027, "wall": 424.5} enum [8.05] final [0.44, 1.08]
+{"name": "37_wheelbarrow", "seed": 0, "iou": 0.9263, "parts": 9, "evals": 3387, "wall": 233.7} enum [2.99] final [0.33, 0.45]
+{"name": "40_robot", "seed": 0, "iou": 0.9786, "parts": 11, "evals": 3917, "wall": 319.7} enum [0.29] final [2.47, 0.0]
+job m1v2 s0 rc=0
+  ok    (i) 66 rows (old 66), all with snap_ties; missing []
+  ok    (i) 59 rows without ties identical (fields ('iou', 'evals', 'parts', 'failures', 'budget') + prog); differ {}
+  ok    (ii) 7 rows with ties [{'row': '06_pillory_stocks s0', 'ties': 1, 'dIoU': 0.0, 'evals': [3045, 3045], 'parts': [5, 5], 'same_prog': True}, {'row': '08_catapult s0', 'ties': 4, 'dIoU': 0.0, 'evals': [3303, 3303], 'parts': [9, 9], 'same_prog': True}, {'row': '20_tank s0', 'ties': 7, 'dIoU': 0.0, 'evals': [3703, 3703], 'parts': [10, 10], 'same_prog': True}, {'row': '31_amphora s0', 'ties': 1, 'dIoU': 0.0, 'evals': [3257, 3257], 'parts': [11, 11], 'same_prog': True}, {'row': '34_candelabra s0', 'ties': 1, 'dIoU': 0.0, 'evals': [5027, 5027], 'parts': [13, 13], 'same_prog': True}, {'row': '37_wheelbarrow s0', 'ties': 4, 'dIoU': 0.0, 'evals': [3387, 3387], 'parts': [9, 9], 'same_prog': True}, {'row': '40_robot s0', 'ties': 4, 'dIoU': 0.0, 'evals': [3917, 3917], 'parts': [11, 11], 'same_prog': True}]; reach/identified/below_floor changed []
+  ok    (ii) 20_tank s0 reproduces the old IoU: 0.9609 -> 0.9609
+  ok    (iii) meta.cross_os ok (D44(8) bounds): True, identical 41/53
+  ok    (iv) bar.txt: REFERENCE OK
+  ok    guard: max lifted t1+2 wall ('43_burger s0', 337.5) <= 400.0 s
+  ok    (v) 7 tie rows rebuilt under hash seed ['1'] at ['4f1533c665']: identical (prog + snap_ties + ('iou', 'evals', 'parts', 'failures', 'budget')); differ {}; snap_ties ref/probe {'06_pillory_stocks s0': [1, 1], '08_catapult s0': [4, 4], '20_tank s0': [7, 7], '31_amphora s0': [1, 1], '34_candelabra s0': [1, 1], '37_wheelbarrow s0': [4, 4], '40_robot s0': [4, 4]}
+REBUILD ACCEPTED (D44(11))
+ref_compare+probe rc=0
+PROBEDONE 2026-12-13T23:57:59+05:30

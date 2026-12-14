@@ -1,0 +1,3 @@
+2026-12-13 07:46 local: Arjun: "i am not gonna use pc for any kind work so go and use pc fully". Measured before: Unity Editor (pid 2084, project last_hope) at ~3.4 cores while unattended -> overnight reference timings (45 s0 + first 5 example rows) are NOT idle (D43(4)).
+2026-12-13 07:47: Arjun approved closing apps; Unity closed (graceful). Blender 5.3.1 GUI left open (untitled unsaved scene, ~0.02 cores), Epic launcher ~0.02 cores. 15 s sample: python run 16.0 cores, everything else <= 0.08. Idle window from 07:47.
+2026-12-13 ~08:00: Arjun is switching to native Linux; reference run stopped at 45/45 m1v2 s0 + 8/21 examples (resumable).

@@ -1,0 +1,15 @@
+# pregate a32278d2dcfec75f91f74e040f5e6786ab49226c tag=m1.8-gate-2 dirty=False host=Linux-7.0.0-48-generic-x86_64-with-glibc2.43 device=cpu threads=4 cuda=False torch=2.14.1+rocm7.2 load=4.77/8.44/9.42 cpu=AMD Ryzen 9 5950X 16-Core Processor gpu=None hip=n/a blender=Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29) py=/home/arjun/polyzero/.venv/bin/python polyzero=/home/arjun/polyzero/polyzero/__init__.py hashseed=0 idle=yes: Arjun 13 Dec ~20:31 'yes pc is free until tomorrow' (standing note for tonight's runs; advisor asked for a fresh note, see D44(12)); no other jobs
+== h1 cpu4 slow6 start 2026-12-14T05:50:01+05:30 names: h14_iron_cage h16_bunk_bed h32_fruit_bowl h20_hot_air_balloon h05_campfire h12_sawhorse
+# python 3.14.4  torch 2.14.1+rocm7.2 threads 4 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0 
+# cpu AMD Ryzen 9 5950X 16-Core Processor  gpu None  commit a32278d2dc  config c440fcd475
+h14_iron_cage                t2 IoU 0.776 - ID (2nd h03_mushroom +0.067) parts 11 tris  192 evals 3887/4000  271.9s cIoU 0.638 ratio 2.20  LOOK
+h16_bunk_bed                 t2 IoU 0.877 T ID (2nd h23_barn_with_silo +0.274) parts 12 tris  310 evals 3875/4000  254.8s cIoU 0.533 ratio 1.71  LOOK
+h32_fruit_bowl               t2 IoU 0.945 T ID (2nd 30_potion_bottle +0.185) parts 10 tris  308 evals 3528/4000  223.7s cIoU 0.374 ratio 1.67
+h20_hot_air_balloon          t2 IoU 0.890 T ID (2nd 31_amphora +0.276) parts  8 tris  288 evals 3167/4000  230.6s cIoU 0.625 ratio 1.60
+h05_campfire                 t1 IoU 0.896 T ID (2nd h32_fruit_bowl +0.221) parts  8 tris  212 evals 3441/4000  213.5s cIoU 0.252 ratio 1.60
+h12_sawhorse                 t1 IoU 0.932 T ID (2nd 27_arch_gate +0.503) parts 11 tris  200 evals 3286/4000  203.8s cIoU 0.910 ratio 2.75
+tier 1: reach 2/2, identified 2/2, mean IoU 0.914, max wall 214s, mean cIoU 0.581, mean part ratio 2.17
+tier 2: reach 3/4, identified 4/4, mean IoU 0.872, max wall 272s, mean cIoU 0.543, mean part ratio 1.80
+identified in the 32-prop own set only (second line, not the verdict): 6/6 (union gallery of 77: 6/6)
+GATE tiers [1, 2]: reach 5/6 (need 5), identified 6/6 (need 6), gate/export failures 0 [], max wall 272s (limit 600) -> INCOMPLETE (no export)
+== h1 cpu4 slow6 done rc=0 2026-12-14T06:13:40+05:30

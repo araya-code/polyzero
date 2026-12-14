@@ -1,0 +1,14 @@
+old union 12 (= old top-6 sets: False); joined the top-6 sets []; union rows with a changed program []
+  refine.enum.max_seconds.tiny: max 33.5 s (12_satellite_dish s0 cpu4), current 70, proposed 70
+  refine.enum.max_seconds.small: max 5.29 s (34_candelabra s0 cpu16), current 60, proposed 60
+  refine.enum.max_seconds.medium: max 7.06 s (watchtower s0 cpu16), current 90, proposed 90
+  refine.enum.max_seconds.large: no calls (current 90)
+  refine.enum.max_seconds.huge: no calls (current 90)
+  refine.final_max_seconds.tiny: max 32.27 s (43_burger s0 cpu4), current 65, proposed 65
+  refine.final_max_seconds.small: max 2.49 s (40_robot s0 cpu16), current 30, proposed 30
+  refine.final_max_seconds.medium: max 18.61 s (watchtower s1 cpu4), current 40, proposed 40
+  refine.final_max_seconds.large: no calls (current 30)
+  refine.final_max_seconds.huge: no calls (current 30)
+  build.s_per_eval_cpu4: CPU-4 max 0.320 (43_burger s0) -> 0.33, current 0.33
+re-time on CPU-4: []; raise []
+CAPS OK (D44(11)(vii))

@@ -1,0 +1,124 @@
+object: build
+polyir_version: 1
+palette: ['#7B2D26', '#D9C7A3', '#6B4226', '#8D99AE']
+budget: tiny
+parts:
+- name: a0_0
+  color: 3
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.2185, 0.3502, 0.1998]
+  - xform:
+      translate: [0.5003, 0.2493, 1.3943]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p0
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [1.5648, 1.1796, 0.9567]
+  - xform:
+      translate: [0.0, -0.0074, 0.0224]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p1
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [1.8506, 1.2529, 0.2263]
+  - xform:
+      translate: [0.0009, 0.0111, 0.9951]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p2
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [1.8467, 0.8398, 0.1981]
+  - xform:
+      translate: [-0.0032, 0.0032, 1.214]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p3
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [1.549, 1.2039, 0.1435]
+  - xform:
+      translate: [0.0001, 0.0042, -0.0067]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p4
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [1.8522, 0.365, 0.1497]
+  - taper: {axis: z, factor: 0.9799}
+  - xform:
+      translate: [-0.0001, -0.0173, 1.4282]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p6
+  color: 2
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      size: [0.7383, 0.8062, 0.0516]
+      segments: 8
+  - xform:
+      translate: [0.0014, -0.8473, 0.0087]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p7
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [1.8083, 0.205, 0.1117]
+  - xform:
+      translate: [0.0061, -0.679, 0.9786]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p8
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [1.9595, 0.1785, 0.0451]
+  - xform:
+      translate: [0.0042, 0.7236, 0.9854]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]

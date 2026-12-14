@@ -1,0 +1,80 @@
+"""D43 cap measurement (advisor 13 Dec; scratch, D40(1) method): blind builds with the three clocks lifted, timing
+every stage-E call (discrete.enumerate_fields) and every final-phase call (_Search.final), programs saved.
+
+  python out/d43/enum_time.py --out out/d43/cpu_lifted [--set m1v2|examples] [--seeds 0] [--threads 16] [NAME ...]
+
+Rows append to OUT/rows.jsonl (resumable: (name, seed) already there is skipped); programs to OUT/progs/NAME_sSEED.yaml.
+Device: whatever torch sees (hide HIP/CUDA in the env for the CPU gate device)."""
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import torch
+
+from polyzero import ir
+from polyzero.bench.build_examples import blind_build
+from polyzero.bench.m1_gate import lift_clocks, _git
+from polyzero.bench.refine_examples import ROOT, environment
+from polyzero.config import load_config
+from polyzero.search import discrete as E
+from polyzero.search import refine as R
+
+ap = argparse.ArgumentParser()
+ap.add_argument("names", nargs="*")
+ap.add_argument("--out", required=True)
+ap.add_argument("--set", choices=["m1v2", "examples"], default="m1v2")
+ap.add_argument("--seeds", type=int, nargs="+", default=[0])
+ap.add_argument("--threads", type=int, default=16)
+a = ap.parse_args()
+torch.set_num_threads(a.threads)
+out = ROOT / a.out
+(out / "progs").mkdir(parents=True, exist_ok=True)
+head = f"{environment()}  commit {_git('rev-parse', 'HEAD')[:10]}"
+print(head, flush=True)
+enum_calls, final_calls = [], []
+orig_enum, orig_final = E.enumerate_fields, R._Search.final
+
+
+def timed_enum(search, x, s):
+    t = time.perf_counter()
+    res = orig_enum(search, x, s)
+    enum_calls.append({"budget": search.budget, "seconds": round(time.perf_counter() - t, 2), "evals": res[2]["evals"]})
+    return res
+
+
+def timed_final(self):
+    t, e = time.perf_counter(), self.evals
+    res = orig_final(self)
+    final_calls.append({"budget": self.budget, "seconds": round(time.perf_counter() - t, 2), "evals": self.evals - e,
+                        "checks": self.final_checks})
+    return res
+
+
+E.enumerate_fields, R._Search.final = timed_enum, timed_final
+cfg = lift_clocks(load_config())
+folder = ROOT / ("targets/m1v2" if a.set == "m1v2" else "examples")
+names = a.names or sorted(p.stem for p in folder.glob("*.yaml") if p.stem not in ("difficulty",))
+done = set()
+rows_path = out / "rows.jsonl"
+if rows_path.exists():
+    done = {(json.loads(l)["name"], json.loads(l)["seed"]) for l in rows_path.read_text().splitlines() if l.strip()}
+for seed in a.seeds:
+    for name in names:
+        if (name, seed) in done:
+            continue
+        enum_calls.clear(), final_calls.clear()
+        truth = ir.load(folder / f"{name}.yaml")
+        t = time.perf_counter()
+        prog, rep, s = blind_build(truth, cfg, seed)
+        ir.save(prog, out / "progs" / f"{name}_s{seed}.yaml")
+        row = {"name": name, "seed": seed, "set": a.set, "budget": truth.budget, "iou": round(s["iou_orbit"], 4),
+               "parts": len(prog.parts), "evals": rep["evals"], "failures": [f.code for f in s["failures"]],
+               "wall": round(time.perf_counter() - t, 1), "enum_calls": enum_calls[:], "final_calls": final_calls[:],
+               "stages": [{k: x.get(k) for k in ("stage", "evals", "seconds")} for x in rep["stages"]],
+               "threads": a.threads, "cuda": torch.cuda.is_available(), "env": head}
+        print(json.dumps({k: row[k] for k in ("name", "seed", "iou", "parts", "evals", "wall")})
+              + f" enum {[c['seconds'] for c in enum_calls]} final {[c['seconds'] for c in final_calls]}", flush=True)
+        with rows_path.open("a") as f:
+            f.write(json.dumps(row) + "\n")

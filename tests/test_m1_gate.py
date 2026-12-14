@@ -57,3 +57,21 @@ def test_png_decodes_to_the_right_size(tmp_path):
     raw = zlib.decompress(data[41:41 + n])
     assert len(raw) == h * (1 + 3 * w)
     assert raw[2 * (1 + 3 * w) + 1 + 3 * 3: 2 * (1 + 3 * w) + 1 + 3 * 3 + 3] == bytes([10, 20, 30])
+
+
+def test_lift_clocks_lifts_the_three_backstops_only():
+    import copy
+    from polyzero.bench.m1_gate import lift_clocks
+    cfg = lift_clocks(copy.deepcopy(CFG))
+    assert cfg["build"]["s_per_eval_cpu4"] >= 1000.0
+    assert min(cfg["refine"]["final_max_seconds"].values()) >= 1e6
+    assert min(cfg["refine"]["enum"]["max_seconds"].values()) >= 1e6
+    assert cfg["build"]["evals"] == CFG["build"]["evals"]  # budgets untouched: only the clocks move
+    assert CFG["build"]["s_per_eval_cpu4"] < 1.0  # the shared config is not mutated
+
+
+def test_lift_clocks_needs_names():
+    import pytest
+    from polyzero.bench.m1_gate import main
+    with pytest.raises(SystemExit, match="needs --names"):
+        main(["--set", "examples", "--lift-clocks", "--allow-dirty", "--out", "out/test_lift"])

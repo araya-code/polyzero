@@ -1,0 +1,13 @@
+columns: target game, target front, rebuild game, rebuild front
+ 1 green h01_gravestone IoU 0.975 identified
+ 2 green h02_war_hammer IoU 0.960 identified
+ 3 green h03_mushroom IoU 0.956 identified
+ 4 green h04_pine_tree IoU 0.968 identified
+ 5 green h05_campfire IoU 0.896 identified
+ 6 green h06_grain_sack IoU 0.954 identified
+ 7 green h07_anvil IoU 0.962 identified
+ 8 green h08_three_leg_stool IoU 0.974 identified
+ 9 green h09_ice_cream_cone IoU 0.946 identified
+10 green h10_chess_pawn IoU 0.965 identified
+11 green h11_cryo_pod IoU 0.986 identified
+12 green h12_sawhorse IoU 0.932 identified

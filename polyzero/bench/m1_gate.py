@@ -4,6 +4,8 @@ nearest target, strict), every full gate + Blender export, wall time per prop.
 
   python -m polyzero.bench.m1_gate --out out/m1_gate/gpu_s0 --export
   python -m polyzero.bench.m1_gate --set examples --names crate sword --allow-dirty   (dry run)
+  python -m polyzero.bench.m1_gate --set h1 --out out/h1/<run>   (D40: held-out H1; identification
+      gallery = the 45 + H1 union, H1-only reported as a second line; no smoke-seen props)
 
 Kill rule on tiers m1.gate_tiers (32 props): reach >= need(reach_fraction), identified >=
 need(identify_fraction), no gate/export failure -> else KILL (D11). Wall > gate_max_seconds -> FAIL-time.
@@ -13,8 +15,10 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import platform
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -27,6 +31,7 @@ from ..kernel import build
 from ..render import triangle_soup
 from . import contact_sheet as CS
 from .build_examples import blind_build
+from .colour_iou import colour_iou
 from .m1_targets import gallery, identify
 from .refine_examples import ROOT, environment
 
@@ -72,6 +77,46 @@ def manifest_ok(folder):
     return all(hashlib.sha256((folder / n).read_bytes()).hexdigest() == h for n, h in listed.items())
 
 
+def _flat(d, prefix=""):
+    out = {}
+    for k, v in (d or {}).items():
+        if isinstance(v, dict):
+            out.update(_flat(v, f"{prefix}{k}."))
+        else:
+            out[f"{prefix}{k}"] = v
+    return out
+
+
+def config_changes(tag):
+    """Dotted config keys whose value differs from the config at `tag` (D40: the H1 baseline may differ
+    from the gate code only in features.* and build.s_per_eval_cpu4)."""
+    old = _git("show", f"{tag}:polyzero/configs/default.yaml")
+    if not old:
+        return None
+    a, b = _flat(yaml.safe_load(old)), _flat(yaml.safe_load(CONFIG.read_text(encoding="utf-8")))
+    return sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
+
+
+def blender_version():
+    """D43(1): the Blender build used for the export condition (None if not found)."""
+    try:
+        from ..blender.run import blender_path
+        out = subprocess.run([str(blender_path(load_config())), "-b", "--factory-startup", "--version"],
+                             capture_output=True, text=True, timeout=120).stdout
+        return out.splitlines()[0].strip() if out else None
+    except (OSError, subprocess.SubprocessError, IndexError):
+        return None
+
+
+def lift_clocks(cfg):
+    """D43(6)/3(c): lift the three wall-clock backstops (s_per_eval clock, refine.final_max_seconds,
+    refine.enum.max_seconds) so only the eval budgets end the build. Same lifts as scripts/build_nocaps.py."""
+    cfg["build"]["s_per_eval_cpu4"] = 1000.0
+    cfg["refine"]["final_max_seconds"] = {k: 1.0e6 for k in cfg["refine"]["final_max_seconds"]}
+    cfg["refine"]["enum"]["max_seconds"] = {k: 1.0e6 for k in cfg["refine"]["enum"]["max_seconds"]}
+    return cfg
+
+
 def machine():
     """D37: results must state the hardware."""
     cpu = platform.processor()
@@ -80,16 +125,28 @@ def machine():
                    if line.startswith("model name"))
     except (OSError, StopIteration):
         pass
-    gpu = None
+    if platform.system() == "Windows":  # D43(1): the CPU name, not "AMD64 Family 25 ..."
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as k:
+                cpu = winreg.QueryValueEx(k, "ProcessorNameString")[0].strip()
+        except OSError:
+            pass
+    gpu = hip = None
     try:
         import torch
+        hip = getattr(torch.version, "hip", None)
         if torch.cuda.is_available():
             gpu = torch.cuda.get_device_name(0)
     except ImportError:
         pass
-    return {"env": environment(), "cpu": cpu, "gpu": gpu, "commit": _git("rev-parse", "HEAD"),
+    import polyzero
+    return {"env": environment(), "cpu": cpu, "gpu": gpu, "hip": hip, "python": sys.executable,
+            "polyzero": polyzero.__file__, "blender": blender_version(), "commit": _git("rev-parse", "HEAD"),
             "dirty": bool(_git("status", "--porcelain", "--untracked-files=no")),
-            "config_sha256": hashlib.sha256(CONFIG.read_bytes()).hexdigest()}
+            "config_sha256": hashlib.sha256(CONFIG.read_bytes()).hexdigest(),
+            "code_changed_since_gate_tag": _git("diff", "--name-only", "m1.7-gate", "--", "polyzero").split(),
+            "config_keys_changed_since_gate_tag": config_changes("m1.7-gate")}
 
 
 def _tiers(folder, names, set_name):
@@ -98,18 +155,33 @@ def _tiers(folder, names, set_name):
     return yaml.safe_load((folder / "difficulty.yaml").read_text(encoding="utf-8"))
 
 
-def _row(name, tier, prog, s, report, ident, cfg, seen):
+def _row(name, tier, prog, s, report, ident, cfg, seen, ident_own=None, truth=None):
     ok, _, runner, margin = ident
     clock = [x["stage"] for x in report.get("stages", []) if x.get("clock_out") or x.get("final_out_of_time")
              or x.get("enum_out_of_time")]
     built = build(prog, cfg)
+    extra = {}
+    if truth is not None:  # M1.8 step 0 (report only): per-colour IoU and built/true part ratio
+        ci = colour_iou(build(truth, cfg), truth, built, prog, cfg)
+        extra = {"colour_iou": round(ci["mean"], 4), "colour_iou_worst": round(ci["worst"], 4),
+                 "part_ratio": round(len(prog.parts) / len(truth.parts), 3)}
     return {"name": name, "tier": tier, "budget": prog.budget, "iou": round(s["iou_orbit"], 4),
             "reach": s["iou_orbit"] >= cfg["m1"]["threshold"], "failures": [f.code for f in s["failures"]],
             "identified": bool(ok), "runner_up": runner, "margin": round(margin, 4),
             "parts": len(prog.parts), "tris": len(triangle_soup(built)["verts"]),
             "evals": report.get("evals"), "eval_budget": report.get("budget"),
             "seconds": round(report.get("seconds", 0.0), 1), "clock": clock,
-            "d_ratio": report.get("d_ratio"), "seen_in_smoke": name in seen}
+            "d_ratio": report.get("d_ratio"), "seen_in_smoke": name in seen,
+            "start_kept": report.get("start_kept", []), "start_dropped": report.get("start_dropped", 0),
+            "final_pruned": len(report.get("final_pruned", [])),
+            "snap_ties": sum(x.get("snap_ties", 0) for x in report.get("stages", [])),  # D44(11), report only
+            "final_prune_evals": (report.get("final_prune") or {}).get("evals"),
+            "final_prune_seconds": (report.get("final_prune") or {}).get("seconds"),
+            "final_prune_iou_lost": (report.get("final_prune") or {}).get("iou_lost"),
+            "start_refine_passed": next((x.get("passed") for x in report.get("stages", []) if x["stage"] == "refine"), None),
+            "start_refine_repaired": next((x.get("repaired") for x in report.get("stages", []) if x["stage"] == "refine"), None),
+            **({} if ident_own is None else {"identified_own_set": bool(ident_own[0]), "runner_up_own_set": ident_own[2],
+                                              "margin_own_set": round(ident_own[3], 4)}), **extra}
 
 
 def _line(r, T):
@@ -117,6 +189,7 @@ def _line(r, T):
     return (f"{r['name']:28s} t{r['tier']} IoU {r['iou']:.3f} {'T' if r['reach'] else '-'} "
             f"{'ID' if r['identified'] else '--'} (2nd {r['runner_up']} {r['margin']:+.3f}) parts {r['parts']:2d} "
             f"tris {r['tris']:4d} evals {r['evals']}/{r['eval_budget']} {r['seconds']:6.1f}s"
+            + (f" cIoU {r['colour_iou']:.3f} ratio {r['part_ratio']:.2f}" if "colour_iou" in r else "")
             + (f"  CLOCK {','.join(r['clock'])}" if r["clock"] else "")
             + (f"  gates {r['failures']}" if r["failures"] else "")
             + ("" if r.get("export_ok") is not False else "  EXPORT-FAIL") + look)
@@ -124,7 +197,7 @@ def _line(r, T):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", choices=["m1v2", "examples"], default="m1v2")
+    ap.add_argument("--set", choices=["m1v2", "examples", "h1"], default="m1v2")
     ap.add_argument("--names", nargs="+")
     ap.add_argument("--threads", type=int)
     ap.add_argument("--out", default="out/m1_gate/run")
@@ -132,25 +205,34 @@ def main(argv=None):
     ap.add_argument("--rescore", action="store_true", help="score + identify the saved programs only")
     ap.add_argument("--export", action="store_true", help="Blender .glb + .blend per prop (gate condition)")
     ap.add_argument("--allow-dirty", action="store_true", help="dry runs on --set examples only")
+    ap.add_argument("--lift-clocks", action="store_true",
+                    help="D43: rebuild --names with the wall-clock backstops lifted (rows get clocks_lifted)")
     args = ap.parse_args(argv)
     if args.threads:
         import torch
         torch.set_num_threads(args.threads)
     cfg = load_config()
+    if args.lift_clocks:
+        if not args.names:
+            raise SystemExit("refusing: --lift-clocks needs --names (D43: rebuilds of named props only)")
+        lift_clocks(cfg)
     m = cfg["m1"]
     T = m["threshold"]
-    folder = ROOT / ("targets/m1v2" if args.set == "m1v2" else "examples")
+    folder = ROOT / {"m1v2": "targets/m1v2", "h1": "targets/h1", "examples": "examples"}[args.set]
     env = machine()
+    if args.set != "examples" and os.environ.get("PYTHONHASHSEED") != "0":
+        raise SystemExit("refusing: gate sets run with PYTHONHASHSEED=0 (D44(11); set it before python starts)")
     if env["dirty"] and not (args.allow_dirty and args.set == "examples"):
         raise SystemExit("refusing: the working tree has uncommitted changes (freeze the code first)")
-    if args.set == "m1v2" and not manifest_ok(folder):
-        raise SystemExit("refusing: targets/m1v2 no longer match MANIFEST.sha256")
+    if args.set in ("m1v2", "h1") and not manifest_ok(folder):
+        raise SystemExit(f"refusing: {folder.relative_to(ROOT)} no longer matches MANIFEST.sha256")
     print(env["env"], f"\n# cpu {env['cpu']}  gpu {env['gpu']}  commit {env['commit'][:10]}"
           f"{' DIRTY' if env['dirty'] else ''}  config {env['config_sha256'][:10]}", flush=True)
 
-    gal = gallery(cfg, folder)
-    tiers = _tiers(folder, list(gal), args.set)
-    names = args.names or sorted(gal, key=lambda n: (tiers[n] not in m["gate_tiers"], n))
+    own = gallery(cfg, folder)
+    gal = {**gallery(cfg, ROOT / "targets" / "m1v2"), **own} if args.set == "h1" else own  # D40: union for H1
+    tiers = _tiers(folder, list(own), args.set)
+    names = args.names or sorted(own, key=lambda n: (tiers[n] not in m["gate_tiers"], n))
     seen = set(sorted(n for n in tiers if tiers[n] == 1)[:5]) if args.set == "m1v2" else set()
     out = ROOT / args.out
     (out / "progs").mkdir(parents=True, exist_ok=True)
@@ -179,7 +261,9 @@ def main(argv=None):
         else:
             prog, report, s = blind_build(truth, cfg, m["gate_seed"])
             ir.save(prog, out / "progs" / f"{name}.yaml")
-        r = _row(name, tiers[name], prog, s, report, identify(triangle_soup(build(prog, cfg)), gal, name, cfg), cfg, seen)
+        soup = triangle_soup(build(prog, cfg))
+        r = _row(name, tiers[name], prog, s, report, identify(soup, gal, name, cfg), cfg, seen,
+                 identify(soup, own, name, cfg) if gal is not own else None, truth)
         if args.export:
             (out / "blend").mkdir(exist_ok=True)
             try:
@@ -189,6 +273,8 @@ def main(argv=None):
             except Exception as e:  # noqa: BLE001  (any export failure fails the gate; the text is kept)
                 r["export_ok"], r["export_error"] = False, str(e)[-300:]
         r["commit"] = env["commit"]
+        if args.lift_clocks:
+            r["clocks_lifted"] = True
         with log.open("a") as f:
             f.write(json.dumps(r) + "\n")
         rows.append(r)
@@ -198,11 +284,18 @@ def main(argv=None):
     for t in sorted({r["tier"] for r in rows}):
         rs = [r for r in rows if r["tier"] == t]
         print(f"tier {t}: reach {sum(r['reach'] for r in rs)}/{len(rs)}, identified {sum(r['identified'] for r in rs)}/{len(rs)}, "
-              f"mean IoU {sum(r['iou'] for r in rs) / len(rs):.3f}, max wall {max(r['seconds'] for r in rs):.0f}s")
+              f"mean IoU {sum(r['iou'] for r in rs) / len(rs):.3f}, max wall {max(r['seconds'] for r in rs):.0f}s"
+              + (f", mean cIoU {sum(r['colour_iou'] for r in rs) / len(rs):.3f}, mean part ratio "
+                 f"{sum(r['part_ratio'] for r in rs) / len(rs):.2f}" if all("colour_iou" in r for r in rs) else ""))
     unseen = [r for r in rows if r["tier"] in m["gate_tiers"] and not r["seen_in_smoke"]]
     if seen:
         print(f"without the 5 smoke props (not gated): reach {sum(r['reach'] for r in unseen)}/{len(unseen)}, "
               f"identified {sum(r['identified'] for r in unseen)}/{len(unseen)}")
+    if gal is not own:
+        g = [r for r in rows if r["tier"] in m["gate_tiers"]]
+        print(f"identified in the {len(own)}-prop own set only (second line, not the verdict): "
+              f"{sum(r['identified_own_set'] for r in g)}/{len(g)} (union gallery of {len(gal)}: "
+              f"{sum(r['identified'] for r in g)}/{len(g)})")
     print(f"GATE tiers {m['gate_tiers']}: reach {v['reach']}/{v['n']} (need {v['reach_need']}), identified "
           f"{v['identified']}/{v['n']} (need {v['identified_need']}), gate/export failures {len(v['broken'])} {v['broken']}, "
           f"max wall {max((r['seconds'] for r in rows), default=0):.0f}s (limit {m['gate_max_seconds']}) -> {v['verdict']}")

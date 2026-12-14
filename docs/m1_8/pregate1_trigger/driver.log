@@ -1,0 +1,14 @@
+# pregate c8c6ca07a9addee75f1417c474866008bbe8be5c tag=m1.8-gate dirty=False host=Linux-7.0.0-48-generic-x86_64-with-glibc2.43 device=cpu threads=16 cuda=False torch=2.14.1+rocm7.2 load=0.34/0.14/0.41 cpu=AMD Ryzen 9 5950X 16-Core Processor gpu=None hip=n/a blender=Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29) py=/home/arjun/polyzero/.venv/bin/python polyzero=/home/arjun/polyzero/polyzero/__init__.py idle=yes: Arjun 13 Dec 17:05 'github push continue your work' (PC idle for the pre-gate window); load in out/m18_pregate/uptime.log
+== gate45
+>> /home/arjun/polyzero/.venv/bin/python -m polyzero.bench.m1_gate --set m1v2 --out out/m18_pregate/gate_s0 --export --resume --threads 16 --names 43_burger 12_satellite_dish 34_candelabra | /home/arjun/polyzero/out/m18_pregate/gate_s0.log
+# python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43 
+# cpu AMD Ryzen 9 5950X 16-Core Processor  gpu None  commit c8c6ca07a9  config c440fcd475
+43_burger                    t1 IoU 0.944 T ID (2nd 25_cottage +0.161) parts  6 tris  498 evals 3298/4000  450.6s cIoU 0.417 ratio 1.00
+12_satellite_dish            t2 IoU 0.888 T ID (2nd 31_amphora +0.266) parts 11 tris  308 evals 3764/4000  339.3s cIoU 0.571 ratio 2.20
+34_candelabra                t2 IoU 0.932 T ID (2nd 39_warrior_statue +0.615) parts 13 tris  280 evals 5027/8000  318.8s cIoU 0.847 ratio 1.44
+tier 1: reach 1/1, identified 1/1, mean IoU 0.944, max wall 451s, mean cIoU 0.417, mean part ratio 1.00
+tier 2: reach 2/2, identified 2/2, mean IoU 0.910, max wall 339s, mean cIoU 0.709, mean part ratio 1.82
+without the 5 smoke props (not gated): reach 3/3, identified 3/3
+GATE tiers [1, 2]: reach 3/3 (need 3), identified 3/3 (need 3), gate/export failures 0 [], max wall 451s (limit 600) -> PASS
+D42(7) trigger: {'43_burger': 450.6} > 450 s. Stop (one attempt, the row stands). Arjun's fallback (D44(8)): behaviour-identical speed fix + full 66-row rebuild, byte for byte
+EXIT 1 2026-12-13T17:24:12+05:30

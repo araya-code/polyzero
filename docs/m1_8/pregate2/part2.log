@@ -1,0 +1,150 @@
+# pregate a32278d2dcfec75f91f74e040f5e6786ab49226c tag=m1.8-gate-2 dirty=False host=Linux-7.0.0-48-generic-x86_64-with-glibc2.43 device=cpu threads=4 cuda=False torch=2.14.1+rocm7.2 load=9.94/10.71/10.12 cpu=AMD Ryzen 9 5950X 16-Core Processor gpu=None hip=n/a blender=Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29) py=/home/arjun/polyzero/.venv/bin/python polyzero=/home/arjun/polyzero/polyzero/__init__.py hashseed=0 idle=yes: Arjun 13 Dec ~20:31 'yes pc is free until tomorrow' (no other jobs)
+== examples_cpu4
+>> /home/arjun/polyzero/.venv/bin/python -m polyzero.bench.build_examples --seeds 0 --threads 4 --save out/m18_pregate2/examples_cpu4 | /home/arjun/polyzero/out/m18_pregate2/examples_cpu4_s0.log
+# python 3.14.4  torch 2.14.1+rocm7.2 threads 4 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0
+# commit a32278d2dcfec75f91f74e040f5e6786ab49226c
+barrel       s0 IoU 0.979 PASS parts  7 faces   98 evals  2475/4000  227.5s  merges [] pruned 0+0 added 0  D 1.014  cIoU 0.811 (worst 0.706) part ratio 1.75  [start:1 refine:1220 prune:14 additions:0 final:1232 final_prune:8  refine passed True repaired False]
+crate        s0 IoU 0.998 PASS parts  4 faces   24 evals  2745/4000   89.0s  merges [] pruned 0+0 added 0  D 1.024  cIoU 0.982 (worst 0.972) part ratio 1.33  [start:1 refine:1519 prune:8 additions:0 final:1212 final_prune:5  refine passed True repaired False]
+street_lamp  s0 IoU 0.949 PASS parts  6 faces   46 evals  3253/4000  115.2s  merges [] pruned 2+1 added 0  D 1.016  cIoU 0.944 (worst 0.942) part ratio 1.20  [start:1 refine:1800 prune:24 additions:0 final:1420 final_prune:8  refine passed True repaired False]
+sword        s0 IoU 0.974 PASS parts  8 faces   50 evals  2779/4000   86.9s  merges [] pruned 0+1 added 0  D 1.019  cIoU 0.968 (worst 0.948) part ratio 2.00  [start:1 refine:1526 prune:20 additions:0 final:1222 final_prune:10  refine passed True repaired False]
+table        s0 IoU 0.982 PASS parts  6 faces   42 evals  2901/4000  115.3s  merges ['mirror'] pruned 0+2 added 0  D 1.027  cIoU 0.948 (worst 0.925) part ratio 1.50  [start:3 refine:1387 prune:16 additions:268 final:1218 final_prune:9  refine passed True repaired False]
+watchtower   s0 IoU 0.975 PASS parts  5 faces   56 evals  5668/15000  176.6s  merges [] pruned 0+0 added 1  D 1.034  cIoU 0.391 (worst 0.000) part ratio 0.62  [start:1 refine:2764 prune:8 additions:402 final:2487 final_prune:6  start dropped 3  refine passed True repaired True]
+well         s0 IoU 0.918 PASS parts 15 faces  136 evals  4324/8000  354.3s  merges [] pruned 1+2 added 0  D 1.020  cIoU 0.625 (worst 0.000) part ratio 1.25  [start:1 refine:2130 prune:39 additions:400 final:1736 final_prune:18  start kept ['floating_part']  refine passed True repaired True]
+  barrel       min 0.979 mean 0.979
+  crate        min 0.998 mean 0.998
+  street_lamp  min 0.949 mean 0.949
+  sword        min 0.974 mean 0.974
+  table        min 0.982 mean 0.982
+  watchtower   min 0.975 mean 0.975
+  well         min 0.918 mean 0.918
+quality (not gated): 7/7 >= 0.90, 5/7 >= 0.95
+GATE 7/7 pass (IoU >= T = 0.85 and every full gate)
+== cpu4_slow6
+>> /home/arjun/polyzero/.venv/bin/python -m polyzero.bench.m1_gate --set m1v2 --names 43_burger 34_candelabra 12_satellite_dish 07_cauldron_tripod 20_tank 40_robot --threads 4 --out out/m18_pregate2/cpu4_slow6 --resume | /home/arjun/polyzero/out/m18_pregate2/cpu4_slow6.log
+# python 3.14.4  torch 2.14.1+rocm7.2 threads 4 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0 
+# cpu AMD Ryzen 9 5950X 16-Core Processor  gpu None  commit a32278d2dc  config c440fcd475
+43_burger                    t1 IoU 0.944 T ID (2nd 25_cottage +0.161) parts  6 tris  498 evals 3298/4000  438.9s cIoU 0.417 ratio 1.00
+34_candelabra                t2 IoU 0.932 T ID (2nd 39_warrior_statue +0.615) parts 13 tris  280 evals 5027/8000  355.9s cIoU 0.847 ratio 1.44
+12_satellite_dish            t2 IoU 0.888 T ID (2nd 31_amphora +0.266) parts 11 tris  308 evals 3764/4000  335.7s cIoU 0.571 ratio 2.20
+07_cauldron_tripod           t2 IoU 0.946 T ID (2nd 31_amphora +0.403) parts  9 tris  222 evals 3394/4000  257.5s cIoU 0.840 ratio 3.00
+20_tank                      t3 IoU 0.961 T ID (2nd 18_cartoon_car +0.284) parts 10 tris  176 evals 3703/8000  260.9s cIoU 0.783 ratio 1.67
+40_robot                     t3 IoU 0.979 T ID (2nd 26_windmill +0.335) parts 11 tris  220 evals 3917/8000  264.0s cIoU 0.814 ratio 1.10
+tier 1: reach 1/1, identified 1/1, mean IoU 0.944, max wall 439s, mean cIoU 0.417, mean part ratio 1.00
+tier 2: reach 3/3, identified 3/3, mean IoU 0.922, max wall 356s, mean cIoU 0.753, mean part ratio 2.21
+tier 3: reach 2/2, identified 2/2, mean IoU 0.970, max wall 264s, mean cIoU 0.799, mean part ratio 1.38
+without the 5 smoke props (not gated): reach 4/4, identified 4/4
+GATE tiers [1, 2]: reach 4/4 (need 4), identified 4/4 (need 4), gate/export failures 0 [], max wall 439s (limit 600) -> INCOMPLETE (no export)
+== check
+== (R) reference docs/m1_8/ref_cpu16 ==
+  ok    SHA256SUMS verified (69 files); bad: []
+  ok    reference SHA256SUMS = the one committed in tag m1.8-gate-2
+  ok    SHA256SUMS lists exactly rows.jsonl, meta.json, bar.txt + 66 programs (66 programs, others ['bar.txt', 'meta.json', 'rows.jsonl'])
+  ok    reference built in one environment, native Linux CPU-16 (D44): ['# python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0  commit 70a2809410']
+  ok    66 reference rows (66) and its D42(6) bar OK (bar.txt)
+        reference builder lifted_build.py sha256 862b3f2cf14de79b, idle "yes: Arjun 13 Dec ~20:31 'yes pc is free until tomorrow'; load in out/linux16_ref3/uptime.log; builder = git show 70a2809:scripts/lifted_build.py", clean inputs True
+  ok    reference commit vs tag on ('polyzero', 'targets/m1v2', 'examples'): identical, or only cap keys raised; files [], keys [], not allowed (not a cap key, lowered or non-numeric) []
+== the 45, gate device s0 (45/45 rows) ==
+  ok    all 45 built (45)
+  ok    every row on tag m1.8-gate-2 (a32278d2dc): ['a32278d2dc']
+  ok    results.json: clean tree, no GPU (gpu None, dirty False)
+  ok    gate45 env native Linux, cuda False, threads 16, torch 2.14.1+rocm7.2: # python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0
+  ok    gate_s0.log: 2 pregate header(s) on tag, clean, idle=yes, native Linux, torch 2.14.1+rocm7.2, gate; bad: []
+  ok    t1+2 reach 30/32 (>= 26)
+        t1+2 identified 32/32
+  ok    mean IoU 0.9268 (>= .891)
+  ok    no prop drops > .03 vs M1.7: {}
+  ok    every full gate: []
+  ok    every Blender export ok: []
+  ok    no CLOCK: {}
+  ok    t1+2 max wall 352 s; > 450 s: {}
+  ok    D42(5) no kept start ends its start refine with passed=False: []
+  ok    3(a) gate = reference on 45 clock-free props (byte-identical program, evals, parts, IoU): {}
+        tris > 500 (outside the s_per_eval_cpu4 range, D40(1); report): {}
+        ms/eval median by tier {1: 40, 2: 51, 3: 52}; > 2x median (load?): {'43_burger': 107}
+        mean part ratio 1.557; pruned parts 28; prune evals max 15, prune seconds max 2.87
+== 3(c) rebuild3, clocks lifted (3/3) ==
+  ok    rebuilds ['34_candelabra', '36_axe_in_stump', '43_burger'] = expected ['34_candelabra', '43_burger', '36_axe_in_stump']
+  ok    rebuild3 env native Linux, cuda False, threads 16: # python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0
+  ok    rebuild3.log: 1 pregate header(s) on tag, clean, idle=yes, native Linux, torch 2.14.1+rocm7.2, gate; bad: []
+  ok    34_candelabra: clocks lifted, on tag, byte-identical to the gate row and the reference, evals 5027
+  ok    43_burger: clocks lifted, on tag, byte-identical to the gate row and the reference, evals 3298
+  ok    36_axe_in_stump: clocks lifted, on tag, byte-identical to the gate row and the reference, evals 2650
+        examples_gate_s012.log: reruns (latest line counts): none
+== the 7 examples, gate device s0-2 (21/21) ==
+  ok    21 builds (21)
+  ok    gate header: # python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0
+  ok    examples_gate_s012.log: # commit ['a32278d2dcfec75f91f74e040f5e6786ab49226c'] = tag a32278d2dc, not DIRTY
+  ok    examples_gate_s012.log: 1 pregate header(s) on tag, clean, idle=yes, native Linux, torch 2.14.1+rocm7.2, gate; bad: []
+  ok    all PASS: []
+  ok    no BELOW-FLOOR: []
+  ok    no CLOCK: []
+  ok    D42(5) no kept start with refine passed False: []
+  ok    3(a) gate = reference on the 7 s0-2 (byte-identical program, evals, parts): {}
+== 3(b1) cross-OS portability vs docs/m1_8/d43_ref_partial (D44(8): |d| <= 0.02, |mean| <= 0.002) ==
+        41/53 identical (n_cross 53), mean dIoU 0.00029, max |d| 0.016
+        m1v2 04_spear_rack s0: d 0.0 same_prog False first None reach False->False id True->True below_floor None->None
+        m1v2 05_throne s0: d 0.0 same_prog True first refine reach True->True id True->True below_floor None->None
+        m1v2 09_four_poster_bed s0: d 0.016 same_prog False first additions reach False->False id True->True below_floor None->None
+        m1v2 12_satellite_dish s0: d -0.0012 same_prog False first final reach True->True id True->True below_floor None->None
+        m1v2 15_quad_drone s0: d -0.0012 same_prog False first additions reach True->True id True->True below_floor None->None
+        m1v2 20_tank s0: d 0.0013 same_prog False first final reach True->True id True->True below_floor None->None
+        m1v2 22_palm_tree s0: d 0.0 same_prog False first None reach False->False id True->True below_floor None->None
+        m1v2 27_arch_gate s0: d 0.0 same_prog True first refine reach True->True id True->True below_floor None->None
+        m1v2 37_wheelbarrow s0: d 0.0033 same_prog False first additions reach True->True id True->True below_floor None->None
+        m1v2 38_grindstone s0: d -0.0126 same_prog False first additions reach True->True id True->True below_floor None->None
+        m1v2 44_tiered_cake s0: d 0.0031 same_prog False first additions reach True->True id True->True below_floor None->None
+        m1v2 45_drumstick s0: d 0.0065 same_prog False first final reach True->True id True->True below_floor None->None
+  ok    3(b1) D44(8) rule holds: []
+        examples_cpu4_s0.log: reruns (latest line counts): none
+== 3(b2) CPU-4 s0 on the 7, real caps (7/7) ==
+  ok    7 builds (7)
+  ok    CPU-4 header (native Linux): # python 3.14.4  torch 2.14.1+rocm7.2 threads 4 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0
+  ok    examples_cpu4_s0.log: # commit ['a32278d2dcfec75f91f74e040f5e6786ab49226c'] = tag a32278d2dc, not DIRTY
+  ok    examples_cpu4_s0.log: 1 pregate header(s) on tag, clean, idle=yes, native Linux, torch 2.14.1+rocm7.2, cpu4; bad: []
+  ok    no CLOCK: []
+  ok    barrel: CPU-4 0.979 vs gate 0.979 (byte-identical True)
+  ok    crate: CPU-4 0.998 vs gate 0.998 (byte-identical True)
+  ok    street_lamp: CPU-4 0.949 vs gate 0.949 (byte-identical True)
+  ok    sword: CPU-4 0.974 vs gate 0.974 (byte-identical True)
+  ok    table: CPU-4 0.982 vs gate 0.982 (byte-identical True)
+  ok    watchtower: CPU-4 0.975 vs gate 0.975 (byte-identical True)
+  ok    well: CPU-4 0.918 vs gate 0.918 (byte-identical True)
+        rule 7 reruns (latest row counts): none
+== rule 7: CPU-4 rerun of the 6 slowest, real caps (6/6) ==
+  ok    the 6 slowest gate props ['43_burger', '34_candelabra', '12_satellite_dish', '07_cauldron_tripod', '20_tank', '40_robot'] = ['07_cauldron_tripod', '12_satellite_dish', '20_tank', '34_candelabra', '40_robot', '43_burger']
+  ok    CPU-4 env (native Linux): # python 3.14.4  torch 2.14.1+rocm7.2 threads 4 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43  hashseed 0
+  ok    cpu4_slow6.log: 1 pregate header(s) on tag, clean, idle=yes, native Linux, torch 2.14.1+rocm7.2, cpu4; bad: []
+  ok    07_cauldron_tripod: CPU-4 no CLOCK, on tag (258 s, clock [])
+  ok    07_cauldron_tripod: CPU-4 0.9462 vs gate 0.9462 (byte-identical True)
+  ok    12_satellite_dish: CPU-4 no CLOCK, on tag (336 s, clock [])
+  ok    12_satellite_dish: CPU-4 0.8882 vs gate 0.8882 (byte-identical True)
+  ok    20_tank: CPU-4 no CLOCK, on tag (261 s, clock [])
+  ok    20_tank: CPU-4 0.9609 vs gate 0.9609 (byte-identical True)
+  ok    34_candelabra: CPU-4 no CLOCK, on tag (356 s, clock [])
+  ok    34_candelabra: CPU-4 0.9318 vs gate 0.9318 (byte-identical True)
+  ok    40_robot: CPU-4 no CLOCK, on tag (264 s, clock [])
+  ok    40_robot: CPU-4 0.9786 vs gate 0.9786 (byte-identical True)
+  ok    43_burger: CPU-4 no CLOCK, on tag (439 s, clock [])
+  ok    43_burger: CPU-4 0.9444 vs gate 0.9444 (byte-identical True)
+
+notes: none
+
+inputs (sha256[:16]):
+  479377b343c73cd2  docs/m1_8/ref_cpu16/SHA256SUMS
+  584c1affe4834fb1  docs/m1_8/ref_cpu16/bar.txt
+  ae07d69906f6f00f  docs/m1_8/ref_cpu16/meta.json
+  f021cc9deb8a0bbc  docs/m1_8/ref_cpu16/rows.jsonl
+  ecea7722dab160d3  docs/m1_gate/gpu_s0.json
+  3352701bb224efda  out/m18_pregate2/cpu4_slow6.log
+  3f9099751367add4  out/m18_pregate2/cpu4_slow6/results.json
+  c5908ece926e99c0  out/m18_pregate2/cpu4_slow6/results.jsonl
+  035f2fee03f22068  out/m18_pregate2/examples_cpu4_s0.log
+  db8ef052d2af0c14  out/m18_pregate2/examples_gate_s012.log
+  969164df4387640a  out/m18_pregate2/gate_s0.log
+  02f25220f3af1b5b  out/m18_pregate2/gate_s0/results.json
+  f187994f2bcfb0b1  out/m18_pregate2/gate_s0/results.jsonl
+  933a9014e9cefc97  out/m18_pregate2/rebuild3.log
+  2f33199e8a96dde3  out/m18_pregate2/rebuild3/results.json
+  ee10ae19fb78adaa  out/m18_pregate2/rebuild3/results.jsonl
+
+PRE-GATE READY for the advisor (then H1): 0 problem(s)

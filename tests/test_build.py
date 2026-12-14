@@ -43,7 +43,7 @@ def test_blind_build_is_deterministic_and_keeps_its_eval_shares():
     assert by["additions"] <= share["additions"] + SMALL["build"]["polish_evals"] * 2 + 20
     fin = next(s for s in rep["stages"] if s["stage"] == "final")
     ec = SMALL["refine"]["enum"]
-    pre = rep["evals"] - by["final"]
+    pre = rep["evals"] - by["final"] - by.get("final_prune", 0)  # the prune runs after the final refine
     n = max(rep["budget"] - pre - ec["max_polish"] * ec["evals"] * ec["passes"], share["final"] // 2, 50)
     # the final refine keeps its n (+ start eval / D31 repair probes, refine.py bypasses max_evals there);
     # stage E runs on top of the total (D39 deviation e)

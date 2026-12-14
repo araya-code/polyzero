@@ -1,0 +1,7 @@
+# python 3.14.4  torch 2.14.1+rocm7.2 threads 16 cuda False  Linux-7.0.0-48-generic-x86_64-with-glibc2.43 
+# cpu AMD Ryzen 9 5950X 16-Core Processor  gpu None  commit c8c6ca07a9  config c440fcd475
+43_burger                    t1 IoU 0.944 T ID (2nd 25_cottage +0.161) parts  6 tris  498 evals 3298/4000  568.7s cIoU 0.417 ratio 1.00
+tier 1: reach 1/1, identified 1/1, mean IoU 0.944, max wall 569s, mean cIoU 0.417, mean part ratio 1.00
+without the 5 smoke props (not gated): reach 1/1, identified 1/1
+GATE tiers [1, 2]: reach 1/1 (need 1), identified 1/1 (need 1), gate/export failures 0 [], max wall 569s (limit 600) -> INCOMPLETE (no export)
+RASTER CHECK calls 3556 identical; old 230.1s new 110.1s

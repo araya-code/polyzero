@@ -1,0 +1,3 @@
+columns: target game, target front, rebuild game, rebuild front
+ 1 green h05_campfire IoU 0.896 identified
+ 2 green h12_sawhorse IoU 0.932 identified

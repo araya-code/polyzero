@@ -153,7 +153,7 @@ def gaps(parts, floating):
     by_name = {p.name: p for p in parts}
     main = [p.name for p in parts if p.name not in floating]
     out = {}
-    for f in floating:
+    for f in sorted(floating):  # D44(11): name order; set order follows PYTHONHASHSEED
         best = (np.inf, None, None)
         for m in sorted(main, key=lambda m: _box_gap(soups[f], soups[m])):
             if _box_gap(soups[f], soups[m]) >= best[0]:

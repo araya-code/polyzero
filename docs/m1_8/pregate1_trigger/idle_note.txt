@@ -1,0 +1,2 @@
+2026-12-13T17:05:29+05:30 start; Arjun 13 Dec ~17:05 'github push continue your work' (reply to: next Linux window needs the PC idle ~4-5 h, I'll start the pre-gate); load 0.34 0.14 0.41
+2026-12-13T17:24:52+05:30 D42(7) TRIGGER: gate45 first-three: 43_burger 450.6 s > 450 (dish 339.3, candelabra 318.8); all 3 byte-equal results to the reference (iou/evals/parts). Driver stopped, EXIT 1. Load during run in uptime.log (~8). -> Arjun's fallback D44(8): behaviour-identical speed fix + full 66-row rebuild.

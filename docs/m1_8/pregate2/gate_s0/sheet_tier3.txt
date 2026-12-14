@@ -1,0 +1,14 @@
+columns: target game, target front, rebuild game, rebuild front
+ 1 green 03_armour_stand IoU 0.949 identified
+ 2 amber 08_catapult IoU 0.760 identified
+ 3 green 10_office_chair IoU 0.882 identified
+ 4 green 13_tesla_coil IoU 0.945 identified
+ 5 green 15_quad_drone IoU 0.854 identified
+ 6 green 16_hay_cart IoU 0.928 identified
+ 7 green 19_space_fighter IoU 0.897 identified
+ 8 green 20_tank IoU 0.961 identified
+ 9 amber 22_palm_tree IoU 0.808 identified
+10 green 26_windmill IoU 0.974 identified
+11 green 37_wheelbarrow IoU 0.926 identified
+12 green 39_warrior_statue IoU 0.963 identified
+13 green 40_robot IoU 0.979 identified

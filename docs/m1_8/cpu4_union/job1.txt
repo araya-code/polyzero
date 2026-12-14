@@ -1,0 +1,5 @@
+m1v2 12_satellite_dish 0
+m1v2 44_tiered_cake 0
+m1v2 21_oak_tree 0
+examples watchtower 1
+m1v2 26_windmill 0

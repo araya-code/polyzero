@@ -1,0 +1,21 @@
+columns: target game, target front, rebuild game, rebuild front
+ 1 green 02_horned_helmet IoU 0.937 identified
+ 2 amber 04_spear_rack IoU 0.659 identified
+ 3 green 05_throne IoU 0.965 identified
+ 4 green 07_cauldron_tripod IoU 0.946 identified
+ 5 amber 09_four_poster_bed IoU 0.839 identified
+ 6 green 12_satellite_dish IoU 0.888 identified
+ 7 green 14_defence_turret IoU 0.959 identified
+ 8 green 17_rowboat IoU 0.901 identified
+ 9 green 18_cartoon_car IoU 0.957 identified
+10 green 25_cottage IoU 0.964 identified
+11 green 27_arch_gate IoU 0.998 identified
+12 green 28_market_stall IoU 0.855 identified
+13 green 29_treasure_chest IoU 0.984 identified
+14 green 31_amphora IoU 0.931 identified
+15 green 32_lantern_post IoU 0.971 identified
+16 green 34_candelabra IoU 0.932 identified
+17 green 35_desk_lamp IoU 0.893 identified
+18 green 38_grindstone IoU 0.890 identified
+19 green 41_scarecrow IoU 0.929 identified
+20 green 44_tiered_cake IoU 0.961 identified

@@ -9,6 +9,7 @@ from ..judge.blind import BlindTarget, renders
 from ..judge.soft import Target, score
 from ..kernel import build
 from ..search.add import SealedJudge, build_from_target
+from .colour_iou import colour_iou
 from .refine_examples import ROOT, environment
 
 
@@ -44,6 +45,8 @@ def main():
         import torch
         torch.set_num_threads(args.threads)
     print(environment(), flush=True)
+    from .m1_gate import _git  # D43: logs carry the commit
+    print(f"# commit {_git('rev-parse', 'HEAD')}{' DIRTY' if _git('status', '--porcelain', '--untracked-files=no') else ''}", flush=True)
     cfg = load_config()
     folder = ROOT / "examples"
     names = args.names or sorted(p.stem for p in folder.glob("*.yaml"))
@@ -66,13 +69,22 @@ def main():
                      + ("(E-cap)" if x.get("enum_out_of_time") else "") for x in rep["stages"]
                      if x.get("clock_out") or x.get("final_out_of_time") or x.get("enum_out_of_time")]
             st += ("  CLOCK " + ",".join(clock)) if clock else ""
+            ref = next((x for x in rep["stages"] if x["stage"] == "refine"), {})
+            if rep.get("start_kept"):
+                st += f"  start kept {rep['start_kept']}"
+            if rep.get("start_dropped"):
+                st += f"  start dropped {rep['start_dropped']}"
+            st += f"  refine passed {ref.get('passed')} repaired {ref.get('repaired')}"
             look = "  LOOK(< T+0.03)" if s["iou_orbit"] < T + 0.03 else ""
+            truth = ir.load(folder / f"{name}.yaml")
+            ci = colour_iou(build(truth, cfg), truth, build(prog, cfg), prog, cfg)  # M1.8 step 0, report only
             floor = cfg["build"]["floors"].get(name) if args.set == "examples" else None
             if floor is not None and s["iou_orbit"] < floor:
                 look += f"  BELOW-FLOOR({floor})"
             print(f"{name:12s} s{seed} IoU {s['iou_orbit']:.3f} {'PASS' if ok else 'FAIL'}{look} parts {len(prog.parts):2d} faces {tris:4d} "
-                  f"evals {rep['evals']:5d}/{rep['budget']} {rep['seconds']:6.1f}s  merges {rep['merges']} pruned {len(rep['pruned'])} "
-                  f"added {len(rep['added'])}  D {rep['d_ratio']:.3f}  [{st}]" + ("" if not s["failures"] else f"  gates {[f.code for f in s['failures']]}"),
+                  f"evals {rep['evals']:5d}/{rep['budget']} {rep['seconds']:6.1f}s  merges {rep['merges']} pruned {len(rep['pruned'])}+{len(rep.get('final_pruned', []))} "
+                  f"added {len(rep['added'])}  D {rep['d_ratio']:.3f}  cIoU {ci['mean']:.3f} (worst {ci['worst']:.3f}) "
+                  f"part ratio {len(prog.parts) / len(truth.parts):.2f}  [{st}]" + ("" if not s["failures"] else f"  gates {[f.code for f in s['failures']]}"),
                   flush=True)
             if args.save:
                 Path(args.save).mkdir(parents=True, exist_ok=True)

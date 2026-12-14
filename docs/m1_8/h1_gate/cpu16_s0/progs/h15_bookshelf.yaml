@@ -1,0 +1,98 @@
+object: build
+polyir_version: 1
+palette: ['#7A4E2A', '#5C3A20', '#A33B3B', '#4E8F4E', '#3A5BA0']
+budget: tiny
+parts:
+- name: m0
+  color: 1
+  material_slot: 0
+  mirror: x
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.039, 0.3337, 0.1679]
+  - xform:
+      translate: [0.4831, 0.0003, 0.0]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p0
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [1.0246, 0.3285, 0.9295]
+  - xform:
+      translate: [0.0001, -0.0001, 0.1635]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p1
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [1.2201, 0.444, 0.0742]
+  - xform:
+      translate: [0.0, 0.0001, 1.6234]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p2
+  color: 3
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.3571, 0.2024, 0.3386]
+  - xform:
+      translate: [0.1874, 0.0006, 1.1011]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p3
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      size: [0.2931, 0.0142, 0.3548]
+      segments: 6
+  - taper: {axis: z, factor: 1.7352}
+  - xform:
+      translate: [0.357, -0.0489, 1.2341]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p4
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.0499, 0.3286, 0.6182]
+  - xform:
+      translate: [-0.4734, -0.0001, 1.0661]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p5
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.0634, 0.3315, 0.5978]
+  - xform:
+      translate: [0.4721, 0.0073, 1.0282]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
