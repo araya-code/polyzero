@@ -160,3 +160,8 @@ cache per arm: 3,811 programs (3,664 built, 147 errors) **0 differences** and an
 scalar and rust (docs/m2/o2/run2/cuts_check_*.json). tests/test_build_cuts.py (31: 26 invalid one-field variants after
 a primed memo incl. numpy/bool/bytes/np.str_ values, normal form, cfg binding, old-vs-new cached build both arms,
 read-only sharing) pass.
+**Before-run-2 equivalence (code d14dfef / 0ae9510, 15 Dec 02:38-03:13), all PASS** (docs/m2/o2/run2/eq/):
+kernel_fingerprint --check 4498: off / rust / scalar differ 0 (rust + scalar: too-wide fallback 402, same counts as
+run 1); harness uniform / empirical / empirical + mask x rust / scalar: not_identical 0, arm_not_identical 0, w_max
+not identical 0 (both models); pytest POLYZERO_NATIVE=1: 1021 passed, 15 skipped, 1 xfailed; POLYZERO_NATIVE=0: 998
+passed, 38 skipped, 1 xfailed (GPU hidden, timeout, watchdog).

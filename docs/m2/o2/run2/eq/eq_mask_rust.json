@@ -1,0 +1,226 @@
+{
+ "rule": "empirical",
+ "hist_sha": "d3e64fd39dd05b89425c96bd24acc786462a65c8304689d5b022def9e44deb29",
+ "mask": true,
+ "native": "rust",
+ "provenance": {
+  "native_lib_sha256": "902b0b8485412af6ccbccace13b9a9694804d1b3231784a7ff9cf38463dfb0c7",
+  "native_src_hash": 16823846420504684972,
+  "native_abi": 1,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "native_loaded": true,
+  "native_why_not": null,
+  "gelsd": true
+ },
+ "well": {
+  "tokens": 47,
+  "children": 540,
+  "not_identical": 0,
+  "errors": 6,
+  "old_part_cache": {
+   "part_hit": 2625,
+   "part_miss": 417,
+   "clamped_children": 89,
+   "clamp_mean_ms": 2.15,
+   "true_clamp_children": 0,
+   "true_clamp_mean_ms": 0.0,
+   "empty_noop_children": 0,
+   "true_clamp_examples": []
+  },
+  "new_part_cache": {
+   "part_hit": 2625,
+   "part_miss": 417,
+   "clamped_children": 38,
+   "clamp_mean_ms": 1.64,
+   "true_clamp_children": 0,
+   "true_clamp_mean_ms": 0.0,
+   "empty_noop_children": 0,
+   "true_clamp_examples": []
+  },
+  "classes": {
+   "end": {
+    "children": 1,
+    "old_ms": 0.091,
+    "new_ms": 0.084,
+    "ops_reused": 0,
+    "ops_replayed": 0
+   },
+   "new_part": {
+    "children": 204,
+    "old_ms": 0.385,
+    "new_ms": 0.408,
+    "ops_reused": 0,
+    "ops_replayed": 192
+   },
+   "next_op": {
+    "children": 143,
+    "old_ms": 0.771,
+    "new_ms": 0.508,
+    "ops_reused": 156,
+    "ops_replayed": 106
+   },
+   "pose": {
+    "children": 192,
+    "old_ms": 1.162,
+    "new_ms": 0.585,
+    "ops_reused": 199,
+    "ops_replayed": 121
+   }
+  },
+  "old_ms_per_child": 0.763,
+  "new_ms_per_child": 0.497,
+  "mask": {
+   "mask_ms_total": 25.88,
+   "mask_ms_per_child": 0.0479,
+   "mesh_ms_total_excluded": 8.05,
+   "wmax_cache_hits": 8,
+   "wmax_cache_misses": 24,
+   "no_legal_bin_redraws": 0,
+   "parent_build_failures": 0,
+   "duplicate_children_dropped": 166,
+   "arm_mask_ms_total": 3.69,
+   "arm_mask_ms_per_child": 0.0068,
+   "arm_wmax_not_identical": 0,
+   "arm_wmax_diff": [],
+   "arm_wmax_unhandled": 0,
+   "arm_mask_counts": {
+    "handles_from_python": 15,
+    "native_finalize": 15,
+    "native_ops": 6,
+    "native_wmax": 24
+   }
+  },
+  "arm": {
+   "arm": "rust",
+   "arm_not_identical": 0,
+   "arm_ms_per_child": 0.206,
+   "arm_classes_ms": {
+    "end": 0.08,
+    "new_part": 0.242,
+    "next_op": 0.189,
+    "pose": 0.183
+   },
+   "arm_counts": {
+    "handles_from_python": 233,
+    "native_finalize": 249,
+    "native_ops": 165
+   },
+   "arm_part_cache": {
+    "part_hit": 2625,
+    "part_miss": 417,
+    "clamped_children": 0,
+    "clamp_mean_ms": 0.0,
+    "true_clamp_children": 0,
+    "true_clamp_mean_ms": 0.0,
+    "empty_noop_children": 0,
+    "true_clamp_examples": []
+   }
+  }
+ },
+ "watchtower": {
+  "tokens": 41,
+  "children": 505,
+  "not_identical": 0,
+  "errors": 9,
+  "old_part_cache": {
+   "part_hit": 1565,
+   "part_miss": 375,
+   "clamped_children": 106,
+   "clamp_mean_ms": 13.52,
+   "true_clamp_children": 0,
+   "true_clamp_mean_ms": 0.0,
+   "empty_noop_children": 0,
+   "true_clamp_examples": []
+  },
+  "new_part_cache": {
+   "part_hit": 1565,
+   "part_miss": 375,
+   "clamped_children": 46,
+   "clamp_mean_ms": 10.07,
+   "true_clamp_children": 0,
+   "true_clamp_mean_ms": 0.0,
+   "empty_noop_children": 0,
+   "true_clamp_examples": []
+  },
+  "classes": {
+   "end": {
+    "children": 1,
+    "old_ms": 0.09,
+    "new_ms": 0.084,
+    "ops_reused": 0,
+    "ops_replayed": 0
+   },
+   "new_part": {
+    "children": 136,
+    "old_ms": 0.368,
+    "new_ms": 0.361,
+    "ops_reused": 0,
+    "ops_replayed": 128
+   },
+   "next_op": {
+    "children": 240,
+    "old_ms": 1.474,
+    "new_ms": 0.871,
+    "ops_reused": 344,
+    "ops_replayed": 174
+   },
+   "pose": {
+    "children": 128,
+    "old_ms": 10.021,
+    "new_ms": 4.084,
+    "ops_reused": 217,
+    "ops_replayed": 76
+   }
+  },
+  "old_ms_per_child": 3.34,
+  "new_ms_per_child": 1.546,
+  "mask": {
+   "mask_ms_total": 205.38,
+   "mask_ms_per_child": 0.4067,
+   "mesh_ms_total_excluded": 10.0,
+   "wmax_cache_hits": 10,
+   "wmax_cache_misses": 35,
+   "no_legal_bin_redraws": 5,
+   "parent_build_failures": 0,
+   "duplicate_children_dropped": 111,
+   "arm_mask_ms_total": 7.78,
+   "arm_mask_ms_per_child": 0.0154,
+   "arm_wmax_not_identical": 0,
+   "arm_wmax_diff": [],
+   "arm_wmax_unhandled": 0,
+   "arm_mask_counts": {
+    "handles_from_python": 18,
+    "native_finalize": 21,
+    "native_ops": 17,
+    "native_wmax": 35
+   }
+  },
+  "arm": {
+   "arm": "rust",
+   "arm_not_identical": 0,
+   "arm_ms_per_child": 0.263,
+   "arm_classes_ms": {
+    "end": 0.087,
+    "new_part": 0.222,
+    "next_op": 0.21,
+    "pose": 0.408
+   },
+   "arm_counts": {
+    "handles_from_python": 173,
+    "native_finalize": 188,
+    "native_ops": 182
+   },
+   "arm_part_cache": {
+    "part_hit": 1565,
+    "part_miss": 375,
+    "clamped_children": 0,
+    "clamp_mean_ms": 0.0,
+    "true_clamp_children": 0,
+    "true_clamp_mean_ms": 0.0,
+    "empty_noop_children": 0,
+    "true_clamp_examples": []
+   }
+  }
+ },
+ "peak_rss_mb": 130.8
+}

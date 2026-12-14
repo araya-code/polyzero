@@ -1,0 +1,2835 @@
+{
+ "rule": "uniform",
+ "hist_sha": null,
+ "mask": false,
+ "native": "rust",
+ "provenance": {
+  "native_lib_sha256": "902b0b8485412af6ccbccace13b9a9694804d1b3231784a7ff9cf38463dfb0c7",
+  "native_src_hash": 16823846420504684972,
+  "native_abi": 1,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "native_loaded": true,
+  "native_why_not": null,
+  "gelsd": true
+ },
+ "well": {
+  "tokens": 47,
+  "children": 732,
+  "not_identical": 0,
+  "errors": 41,
+  "old_part_cache": {
+   "part_hit": 3816,
+   "part_miss": 368,
+   "clamped_children": 98,
+   "clamp_mean_ms": 3.69,
+   "true_clamp_children": 31,
+   "true_clamp_mean_ms": 5.17,
+   "empty_noop_children": 0,
+   "true_clamp_examples": [
+    {
+     "part": "p0",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.3378,
+     "use": 0.026980290527343746,
+     "params": {
+      "faces": "side_-y",
+      "distance": 0.0119,
+      "inset": 0.3378,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 2,
+     "kind": "extrude",
+     "asked": 0.1731,
+     "use": 0.026985596923828126,
+     "params": {
+      "faces": "side",
+      "distance": 0.1109,
+      "inset": 0.1731,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.6592,
+     "use": 0.006300703125000001,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.6592,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.5275,
+     "use": 0.006316864013671875,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.5275,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 3,
+     "kind": "extrude",
+     "asked": 0.3378,
+     "use": 0.006346120605468751,
+     "params": {
+      "faces": "side_-y",
+      "distance": 0.6592,
+      "inset": 0.3378,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 0.0149,
+     "use": 0.006362874755859376,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.0149,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 0.2163,
+     "use": 0.006344835205078125,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.2163,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 0.6592,
+     "use": 0.006300703125000001,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.6592,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p1",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 1.6073,
+     "use": 0.00953549560546875,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.6073,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p1",
+     "op_index": 2,
+     "kind": "extrude",
+     "asked": 0.0149,
+     "use": null,
+     "params": {
+      "faces": "side_-y",
+      "distance": 0.0061,
+      "inset": 0.0149,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p2",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.0568,
+     "use": 0.022496044921875003,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.0568,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.2163,
+     "use": 0.03148654174804688,
+     "params": {
+      "faces": "top",
+      "distance": 1.0293,
+      "inset": 0.2163,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.0887,
+     "use": 0.0314954296875,
+     "params": {
+      "faces": "side",
+      "distance": 0.2703,
+      "inset": 0.0887,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 1.6073,
+     "use": 0.031431818847656244,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.6073,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 2,
+     "kind": "extrude",
+     "asked": 0.0291,
+     "use": null,
+     "params": {
+      "faces": "side",
+      "distance": 0.0096,
+      "inset": 0.0291,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p4",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 0.4221,
+     "use": 0.010897723388671876,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.4221,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 1.6073,
+     "use": 0.031431818847656244,
+     "params": {
+      "faces": "side_-y",
+      "distance": 0.2703,
+      "inset": 1.6073,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.3378,
+     "use": 0.031470820312499995,
+     "params": {
+      "faces": "side_-y",
+      "distance": 1.0293,
+      "inset": 0.3378,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 1.6073,
+     "use": 0.0063569970703125,
+     "params": {
+      "edges": "all",
+      "width": 1.6073,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 2,
+     "kind": "extrude",
+     "asked": 0.8237,
+     "use": 0.0314920458984375,
+     "params": {
+      "faces": "side",
+      "distance": 0.0186,
+      "inset": 0.8237,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 0.6592,
+     "use": 0.006300703125000001,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.6592,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p6",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.0887,
+     "use": null,
+     "params": {
+      "faces": "side",
+      "distance": 0.0364,
+      "inset": 0.0887,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p7",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 2.0085,
+     "use": 0.049427929687500004,
+     "params": {
+      "edges": "top_ring",
+      "width": 2.0085,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p9",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 0.1109,
+     "use": 0.00674984619140625,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.1109,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p9",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 1.6073,
+     "use": 0.00671016357421875,
+     "params": {
+      "faces": "top",
+      "distance": 0.5275,
+      "inset": 1.6073,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p9",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.0568,
+     "use": 0.006745693359375001,
+     "params": {
+      "faces": "side",
+      "distance": 0.0455,
+      "inset": 0.0568,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p9",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 2.0085,
+     "use": 0.006619812011718751,
+     "params": {
+      "faces": "side_-y",
+      "distance": 0.0061,
+      "inset": 2.0085,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p10",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 0.2163,
+     "use": 0.00898257568359375,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.2163,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p10",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 2.0085,
+     "use": 0.008826416015625001,
+     "params": {
+      "faces": "side",
+      "distance": 0.0364,
+      "inset": 2.0085,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p11",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 0.0568,
+     "use": 0.007276113281250001,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.0568,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p11",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.0568,
+     "use": null,
+     "params": {
+      "faces": "side",
+      "distance": 0.0887,
+      "inset": 0.0568,
+      "mode": "individual"
+     }
+    }
+   ]
+  },
+  "new_part_cache": {
+   "part_hit": 3816,
+   "part_miss": 368,
+   "clamped_children": 66,
+   "clamp_mean_ms": 3.48,
+   "true_clamp_children": 31,
+   "true_clamp_mean_ms": 4.42,
+   "empty_noop_children": 0,
+   "true_clamp_examples": [
+    {
+     "part": "p0",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.3378,
+     "use": 0.026980290527343746,
+     "params": {
+      "faces": "side_-y",
+      "distance": 0.0119,
+      "inset": 0.3378,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 2,
+     "kind": "extrude",
+     "asked": 0.1731,
+     "use": 0.026985596923828126,
+     "params": {
+      "faces": "side",
+      "distance": 0.1109,
+      "inset": 0.1731,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.6592,
+     "use": 0.006300703125000001,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.6592,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.5275,
+     "use": 0.006316864013671875,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.5275,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 3,
+     "kind": "extrude",
+     "asked": 0.3378,
+     "use": 0.006346120605468751,
+     "params": {
+      "faces": "side_-y",
+      "distance": 0.6592,
+      "inset": 0.3378,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 0.0149,
+     "use": 0.006362874755859376,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.0149,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 0.2163,
+     "use": 0.006344835205078125,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.2163,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 0.6592,
+     "use": 0.006300703125000001,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.6592,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p1",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 1.6073,
+     "use": 0.00953549560546875,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.6073,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p1",
+     "op_index": 2,
+     "kind": "extrude",
+     "asked": 0.0149,
+     "use": null,
+     "params": {
+      "faces": "side_-y",
+      "distance": 0.0061,
+      "inset": 0.0149,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p2",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.0568,
+     "use": 0.022496044921875003,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.0568,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.2163,
+     "use": 0.03148654174804688,
+     "params": {
+      "faces": "top",
+      "distance": 1.0293,
+      "inset": 0.2163,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.0887,
+     "use": 0.0314954296875,
+     "params": {
+      "faces": "side",
+      "distance": 0.2703,
+      "inset": 0.0887,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 1.6073,
+     "use": 0.031431818847656244,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.6073,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 2,
+     "kind": "extrude",
+     "asked": 0.0291,
+     "use": null,
+     "params": {
+      "faces": "side",
+      "distance": 0.0096,
+      "inset": 0.0291,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p4",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 0.4221,
+     "use": 0.010897723388671876,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.4221,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 1.6073,
+     "use": 0.031431818847656244,
+     "params": {
+      "faces": "side_-y",
+      "distance": 0.2703,
+      "inset": 1.6073,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.3378,
+     "use": 0.031470820312499995,
+     "params": {
+      "faces": "side_-y",
+      "distance": 1.0293,
+      "inset": 0.3378,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 1.6073,
+     "use": 0.0063569970703125,
+     "params": {
+      "edges": "all",
+      "width": 1.6073,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 2,
+     "kind": "extrude",
+     "asked": 0.8237,
+     "use": 0.0314920458984375,
+     "params": {
+      "faces": "side",
+      "distance": 0.0186,
+      "inset": 0.8237,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 0.6592,
+     "use": 0.006300703125000001,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.6592,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p6",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.0887,
+     "use": null,
+     "params": {
+      "faces": "side",
+      "distance": 0.0364,
+      "inset": 0.0887,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p7",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 2.0085,
+     "use": 0.049427929687500004,
+     "params": {
+      "edges": "top_ring",
+      "width": 2.0085,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p9",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 0.1109,
+     "use": 0.00674984619140625,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.1109,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p9",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 1.6073,
+     "use": 0.00671016357421875,
+     "params": {
+      "faces": "top",
+      "distance": 0.5275,
+      "inset": 1.6073,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p9",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.0568,
+     "use": 0.006745693359375001,
+     "params": {
+      "faces": "side",
+      "distance": 0.0455,
+      "inset": 0.0568,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p9",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 2.0085,
+     "use": 0.006619812011718751,
+     "params": {
+      "faces": "side_-y",
+      "distance": 0.0061,
+      "inset": 2.0085,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p10",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 0.2163,
+     "use": 0.00898257568359375,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.2163,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p10",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 2.0085,
+     "use": 0.008826416015625001,
+     "params": {
+      "faces": "side",
+      "distance": 0.0364,
+      "inset": 2.0085,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p11",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 0.0568,
+     "use": 0.007276113281250001,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.0568,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p11",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.0568,
+     "use": null,
+     "params": {
+      "faces": "side",
+      "distance": 0.0887,
+      "inset": 0.0568,
+      "mode": "individual"
+     }
+    }
+   ]
+  },
+  "classes": {
+   "end": {
+    "children": 16,
+    "old_ms": 0.056,
+    "new_ms": 0.057,
+    "ops_reused": 0,
+    "ops_replayed": 0
+   },
+   "new_part": {
+    "children": 380,
+    "old_ms": 0.217,
+    "new_ms": 0.219,
+    "ops_reused": 0,
+    "ops_replayed": 192
+   },
+   "next_op": {
+    "children": 144,
+    "old_ms": 0.902,
+    "new_ms": 0.674,
+    "ops_reused": 118,
+    "ops_replayed": 79
+   },
+   "pose": {
+    "children": 192,
+    "old_ms": 1.728,
+    "new_ms": 1.271,
+    "ops_reused": 179,
+    "ops_replayed": 99
+   }
+  },
+  "old_ms_per_child": 0.745,
+  "new_ms_per_child": 0.581,
+  "arm": {
+   "arm": "rust",
+   "arm_not_identical": 0,
+   "arm_ms_per_child": 0.333,
+   "arm_classes_ms": {
+    "end": 0.061,
+    "new_part": 0.128,
+    "next_op": 0.289,
+    "pose": 0.794
+   },
+   "arm_counts": {
+    "apply_fallback:too wide": 31,
+    "handles_from_python": 270,
+    "native_finalize": 253,
+    "native_ops": 78
+   },
+   "arm_part_cache": {
+    "part_hit": 3816,
+    "part_miss": 368,
+    "clamped_children": 31,
+    "clamp_mean_ms": 4.15,
+    "true_clamp_children": 31,
+    "true_clamp_mean_ms": 4.15,
+    "empty_noop_children": 0,
+    "true_clamp_examples": [
+     {
+      "part": "p0",
+      "op_index": 1,
+      "kind": "extrude",
+      "asked": 0.3378,
+      "use": 0.026980290527343746,
+      "params": {
+       "faces": "side_-y",
+       "distance": 0.0119,
+       "inset": 0.3378,
+       "mode": "region"
+      }
+     },
+     {
+      "part": "p0",
+      "op_index": 2,
+      "kind": "extrude",
+      "asked": 0.1731,
+      "use": 0.026985596923828126,
+      "params": {
+       "faces": "side",
+       "distance": 0.1109,
+       "inset": 0.1731,
+       "mode": "individual"
+      }
+     },
+     {
+      "part": "p0",
+      "op_index": 3,
+      "kind": "bevel",
+      "asked": 0.6592,
+      "use": 0.006300703125000001,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.6592,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p0",
+      "op_index": 3,
+      "kind": "bevel",
+      "asked": 0.5275,
+      "use": 0.006316864013671875,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.5275,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p0",
+      "op_index": 3,
+      "kind": "extrude",
+      "asked": 0.3378,
+      "use": 0.006346120605468751,
+      "params": {
+       "faces": "side_-y",
+       "distance": 0.6592,
+       "inset": 0.3378,
+       "mode": "region"
+      }
+     },
+     {
+      "part": "p0",
+      "op_index": 4,
+      "kind": "bevel",
+      "asked": 0.0149,
+      "use": 0.006362874755859376,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.0149,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p0",
+      "op_index": 4,
+      "kind": "bevel",
+      "asked": 0.2163,
+      "use": 0.006344835205078125,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.2163,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p0",
+      "op_index": 4,
+      "kind": "bevel",
+      "asked": 0.6592,
+      "use": 0.006300703125000001,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.6592,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p1",
+      "op_index": 2,
+      "kind": "bevel",
+      "asked": 1.6073,
+      "use": 0.00953549560546875,
+      "params": {
+       "edges": "top_ring",
+       "width": 1.6073,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p1",
+      "op_index": 2,
+      "kind": "extrude",
+      "asked": 0.0149,
+      "use": null,
+      "params": {
+       "faces": "side_-y",
+       "distance": 0.0061,
+       "inset": 0.0149,
+       "mode": "region"
+      }
+     },
+     {
+      "part": "p2",
+      "op_index": 3,
+      "kind": "bevel",
+      "asked": 0.0568,
+      "use": 0.022496044921875003,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.0568,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p3",
+      "op_index": 1,
+      "kind": "extrude",
+      "asked": 0.2163,
+      "use": 0.03148654174804688,
+      "params": {
+       "faces": "top",
+       "distance": 1.0293,
+       "inset": 0.2163,
+       "mode": "region"
+      }
+     },
+     {
+      "part": "p3",
+      "op_index": 1,
+      "kind": "extrude",
+      "asked": 0.0887,
+      "use": 0.0314954296875,
+      "params": {
+       "faces": "side",
+       "distance": 0.2703,
+       "inset": 0.0887,
+       "mode": "individual"
+      }
+     },
+     {
+      "part": "p3",
+      "op_index": 1,
+      "kind": "bevel",
+      "asked": 1.6073,
+      "use": 0.031431818847656244,
+      "params": {
+       "edges": "top_ring",
+       "width": 1.6073,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p3",
+      "op_index": 2,
+      "kind": "extrude",
+      "asked": 0.0291,
+      "use": null,
+      "params": {
+       "faces": "side",
+       "distance": 0.0096,
+       "inset": 0.0291,
+       "mode": "individual"
+      }
+     },
+     {
+      "part": "p4",
+      "op_index": 1,
+      "kind": "bevel",
+      "asked": 0.4221,
+      "use": 0.010897723388671876,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.4221,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p5",
+      "op_index": 1,
+      "kind": "extrude",
+      "asked": 1.6073,
+      "use": 0.031431818847656244,
+      "params": {
+       "faces": "side_-y",
+       "distance": 0.2703,
+       "inset": 1.6073,
+       "mode": "region"
+      }
+     },
+     {
+      "part": "p5",
+      "op_index": 1,
+      "kind": "extrude",
+      "asked": 0.3378,
+      "use": 0.031470820312499995,
+      "params": {
+       "faces": "side_-y",
+       "distance": 1.0293,
+       "inset": 0.3378,
+       "mode": "region"
+      }
+     },
+     {
+      "part": "p5",
+      "op_index": 2,
+      "kind": "bevel",
+      "asked": 1.6073,
+      "use": 0.0063569970703125,
+      "params": {
+       "edges": "all",
+       "width": 1.6073,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p5",
+      "op_index": 2,
+      "kind": "extrude",
+      "asked": 0.8237,
+      "use": 0.0314920458984375,
+      "params": {
+       "faces": "side",
+       "distance": 0.0186,
+       "inset": 0.8237,
+       "mode": "individual"
+      }
+     },
+     {
+      "part": "p5",
+      "op_index": 2,
+      "kind": "bevel",
+      "asked": 0.6592,
+      "use": 0.006300703125000001,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.6592,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p6",
+      "op_index": 1,
+      "kind": "extrude",
+      "asked": 0.0887,
+      "use": null,
+      "params": {
+       "faces": "side",
+       "distance": 0.0364,
+       "inset": 0.0887,
+       "mode": "individual"
+      }
+     },
+     {
+      "part": "p7",
+      "op_index": 1,
+      "kind": "bevel",
+      "asked": 2.0085,
+      "use": 0.049427929687500004,
+      "params": {
+       "edges": "top_ring",
+       "width": 2.0085,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p9",
+      "op_index": 1,
+      "kind": "bevel",
+      "asked": 0.1109,
+      "use": 0.00674984619140625,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.1109,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p9",
+      "op_index": 1,
+      "kind": "extrude",
+      "asked": 1.6073,
+      "use": 0.00671016357421875,
+      "params": {
+       "faces": "top",
+       "distance": 0.5275,
+       "inset": 1.6073,
+       "mode": "region"
+      }
+     },
+     {
+      "part": "p9",
+      "op_index": 1,
+      "kind": "extrude",
+      "asked": 0.0568,
+      "use": 0.006745693359375001,
+      "params": {
+       "faces": "side",
+       "distance": 0.0455,
+       "inset": 0.0568,
+       "mode": "individual"
+      }
+     },
+     {
+      "part": "p9",
+      "op_index": 1,
+      "kind": "extrude",
+      "asked": 2.0085,
+      "use": 0.006619812011718751,
+      "params": {
+       "faces": "side_-y",
+       "distance": 0.0061,
+       "inset": 2.0085,
+       "mode": "region"
+      }
+     },
+     {
+      "part": "p10",
+      "op_index": 1,
+      "kind": "bevel",
+      "asked": 0.2163,
+      "use": 0.00898257568359375,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.2163,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p10",
+      "op_index": 1,
+      "kind": "extrude",
+      "asked": 2.0085,
+      "use": 0.008826416015625001,
+      "params": {
+       "faces": "side",
+       "distance": 0.0364,
+       "inset": 2.0085,
+       "mode": "individual"
+      }
+     },
+     {
+      "part": "p11",
+      "op_index": 1,
+      "kind": "bevel",
+      "asked": 0.0568,
+      "use": 0.007276113281250001,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.0568,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p11",
+      "op_index": 1,
+      "kind": "extrude",
+      "asked": 0.0568,
+      "use": null,
+      "params": {
+       "faces": "side",
+       "distance": 0.0887,
+       "inset": 0.0568,
+       "mode": "individual"
+      }
+     }
+    ]
+   }
+  }
+ },
+ "watchtower": {
+  "tokens": 41,
+  "children": 639,
+  "not_identical": 0,
+  "errors": 46,
+  "old_part_cache": {
+   "part_hit": 2128,
+   "part_miss": 352,
+   "clamped_children": 121,
+   "clamp_mean_ms": 20.27,
+   "true_clamp_children": 44,
+   "true_clamp_mean_ms": 27.4,
+   "empty_noop_children": 7,
+   "true_clamp_examples": [
+    {
+     "part": "p0",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.7149,
+     "use": 0.10736590209960938,
+     "params": {
+      "faces": "side_-y",
+      "distance": 0.0253,
+      "inset": 0.7149,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 2,
+     "kind": "extrude",
+     "asked": 0.3664,
+     "use": 0.10739742187500001,
+     "params": {
+      "faces": "side",
+      "distance": 0.2346,
+      "inset": 0.3664,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 1.3949,
+     "use": 0.449936982421875,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.3949,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 1.1163,
+     "use": 0.4499675573730469,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.1163,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 3,
+     "kind": "extrude",
+     "asked": 0.7149,
+     "use": 0.10736590209960938,
+     "params": {
+      "faces": "side_-y",
+      "distance": 1.3949,
+      "inset": 0.7149,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 1.3949,
+     "use": 0.2249684912109375,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.3949,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 5,
+     "kind": "bevel",
+     "asked": 1.3949,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.3949,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 5,
+     "kind": "bevel",
+     "asked": 0.2932,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.2932,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p1",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 4.2504,
+     "use": 0.11207109375,
+     "params": {
+      "edges": "top_ring",
+      "width": 4.2504,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p1",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 0.8933,
+     "use": 0.11246943603515626,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.8933,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p1",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 2.1782,
+     "use": 0.674837841796875,
+     "params": {
+      "faces": "top",
+      "distance": 0.0162,
+      "inset": 2.1782,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p1",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.0253,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.0253,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p1",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.1878,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.1878,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p2",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 1.1163,
+     "use": 0.04488637939453125,
+     "params": {
+      "faces": "top",
+      "distance": 0.0202,
+      "inset": 1.1163,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p2",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 4.2504,
+     "use": 0.044828437500000005,
+     "params": {
+      "edges": "top_ring",
+      "width": 4.2504,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p2",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.1202,
+     "use": 0.044991364746093755,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.1202,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p2",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.5721,
+     "use": 0.04493973999023438,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.5721,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 1.3949,
+     "use": 0.06298504760742189,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.3949,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 1.7431,
+     "use": 0.06281288085937502,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.7431,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 1.3949,
+     "use": 0.06298504760742189,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.3949,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 2,
+     "kind": "extrude",
+     "asked": 2.7219,
+     "use": 0.06279774169921874,
+     "params": {
+      "faces": "top",
+      "distance": 0.0053,
+      "inset": 2.7219,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 2,
+     "kind": "extrude",
+     "asked": 0.8933,
+     "use": 0.06290829711914062,
+     "params": {
+      "faces": "top",
+      "distance": 3.4014,
+      "inset": 0.8933,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 3,
+     "kind": "extrude",
+     "asked": 1.7431,
+     "use": 0.06281288085937502,
+     "params": {
+      "faces": "side",
+      "distance": 0.0493,
+      "inset": 1.7431,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.1503,
+     "use": 0.009544196777343751,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.1503,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 3,
+     "kind": "extrude",
+     "asked": 1.3949,
+     "use": 0.06298504760742189,
+     "params": {
+      "faces": "side",
+      "distance": 0.0066,
+      "inset": 1.3949,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.0616,
+     "use": 0.009542285156250004,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.0616,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 0.2932,
+     "use": 0.009534726562500002,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.2932,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 1.3949,
+     "use": 0.00950139404296875,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.3949,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p4",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 0.2346,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.2346,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p4",
+     "op_index": 4,
+     "kind": "extrude",
+     "asked": 1.1163,
+     "use": 0.006745220947265626,
+     "params": {
+      "faces": "side",
+      "distance": 0.5721,
+      "inset": 1.1163,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p4",
+     "op_index": 4,
+     "kind": "extrude",
+     "asked": 0.0395,
+     "use": 0.006748077392578124,
+     "params": {
+      "faces": "side_-y",
+      "distance": 1.1163,
+      "inset": 0.0395,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p4",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 1.1163,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.1163,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p4",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 0.0493,
+     "use": 0.0067486596679687495,
+     "params": {
+      "edges": "all",
+      "width": 0.0493,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 4.2504,
+     "use": 0.044828437500000005,
+     "params": {
+      "edges": "top_ring",
+      "width": 4.2504,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 0.3664,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.3664,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 2,
+     "kind": "extrude",
+     "asked": 0.1878,
+     "use": 0.006746770019531251,
+     "params": {
+      "faces": "side",
+      "distance": 0.1202,
+      "inset": 0.1878,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 0.2932,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.2932,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 0.1878,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.1878,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p6",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.077,
+     "use": 0.00909393310546875,
+     "params": {
+      "faces": "top",
+      "distance": 4.2504,
+      "inset": 0.077,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p6",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 0.0493,
+     "use": 0.00562207763671875,
+     "params": {
+      "edges": "all",
+      "width": 0.0493,
+      "segments": 1
+     }
+    }
+   ]
+  },
+  "new_part_cache": {
+   "part_hit": 2128,
+   "part_miss": 352,
+   "clamped_children": 82,
+   "clamp_mean_ms": 19.76,
+   "true_clamp_children": 44,
+   "true_clamp_mean_ms": 22.35,
+   "empty_noop_children": 7,
+   "true_clamp_examples": [
+    {
+     "part": "p0",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.7149,
+     "use": 0.10736590209960938,
+     "params": {
+      "faces": "side_-y",
+      "distance": 0.0253,
+      "inset": 0.7149,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 2,
+     "kind": "extrude",
+     "asked": 0.3664,
+     "use": 0.10739742187500001,
+     "params": {
+      "faces": "side",
+      "distance": 0.2346,
+      "inset": 0.3664,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 1.3949,
+     "use": 0.449936982421875,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.3949,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 1.1163,
+     "use": 0.4499675573730469,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.1163,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 3,
+     "kind": "extrude",
+     "asked": 0.7149,
+     "use": 0.10736590209960938,
+     "params": {
+      "faces": "side_-y",
+      "distance": 1.3949,
+      "inset": 0.7149,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 1.3949,
+     "use": 0.2249684912109375,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.3949,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 5,
+     "kind": "bevel",
+     "asked": 1.3949,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.3949,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p0",
+     "op_index": 5,
+     "kind": "bevel",
+     "asked": 0.2932,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.2932,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p1",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 4.2504,
+     "use": 0.11207109375,
+     "params": {
+      "edges": "top_ring",
+      "width": 4.2504,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p1",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 0.8933,
+     "use": 0.11246943603515626,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.8933,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p1",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 2.1782,
+     "use": 0.674837841796875,
+     "params": {
+      "faces": "top",
+      "distance": 0.0162,
+      "inset": 2.1782,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p1",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.0253,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.0253,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p1",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.1878,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.1878,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p2",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 1.1163,
+     "use": 0.04488637939453125,
+     "params": {
+      "faces": "top",
+      "distance": 0.0202,
+      "inset": 1.1163,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p2",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 4.2504,
+     "use": 0.044828437500000005,
+     "params": {
+      "edges": "top_ring",
+      "width": 4.2504,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p2",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.1202,
+     "use": 0.044991364746093755,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.1202,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p2",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.5721,
+     "use": 0.04493973999023438,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.5721,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 1.3949,
+     "use": 0.06298504760742189,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.3949,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 1.7431,
+     "use": 0.06281288085937502,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.7431,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 1.3949,
+     "use": 0.06298504760742189,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.3949,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 2,
+     "kind": "extrude",
+     "asked": 2.7219,
+     "use": 0.06279774169921874,
+     "params": {
+      "faces": "top",
+      "distance": 0.0053,
+      "inset": 2.7219,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 2,
+     "kind": "extrude",
+     "asked": 0.8933,
+     "use": 0.06290829711914062,
+     "params": {
+      "faces": "top",
+      "distance": 3.4014,
+      "inset": 0.8933,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 3,
+     "kind": "extrude",
+     "asked": 1.7431,
+     "use": 0.06281288085937502,
+     "params": {
+      "faces": "side",
+      "distance": 0.0493,
+      "inset": 1.7431,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.1503,
+     "use": 0.009544196777343751,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.1503,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 3,
+     "kind": "extrude",
+     "asked": 1.3949,
+     "use": 0.06298504760742189,
+     "params": {
+      "faces": "side",
+      "distance": 0.0066,
+      "inset": 1.3949,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 3,
+     "kind": "bevel",
+     "asked": 0.0616,
+     "use": 0.009542285156250004,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.0616,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 0.2932,
+     "use": 0.009534726562500002,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.2932,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p3",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 1.3949,
+     "use": 0.00950139404296875,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.3949,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p4",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 0.2346,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.2346,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p4",
+     "op_index": 4,
+     "kind": "extrude",
+     "asked": 1.1163,
+     "use": 0.006745220947265626,
+     "params": {
+      "faces": "side",
+      "distance": 0.5721,
+      "inset": 1.1163,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p4",
+     "op_index": 4,
+     "kind": "extrude",
+     "asked": 0.0395,
+     "use": 0.006748077392578124,
+     "params": {
+      "faces": "side_-y",
+      "distance": 1.1163,
+      "inset": 0.0395,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p4",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 1.1163,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 1.1163,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p4",
+     "op_index": 4,
+     "kind": "bevel",
+     "asked": 0.0493,
+     "use": 0.0067486596679687495,
+     "params": {
+      "edges": "all",
+      "width": 0.0493,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 4.2504,
+     "use": 0.044828437500000005,
+     "params": {
+      "edges": "top_ring",
+      "width": 4.2504,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 0.3664,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.3664,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 2,
+     "kind": "extrude",
+     "asked": 0.1878,
+     "use": 0.006746770019531251,
+     "params": {
+      "faces": "side",
+      "distance": 0.1202,
+      "inset": 0.1878,
+      "mode": "individual"
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 0.2932,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.2932,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p5",
+     "op_index": 2,
+     "kind": "bevel",
+     "asked": 0.1878,
+     "use": null,
+     "params": {
+      "edges": "top_ring",
+      "width": 0.1878,
+      "segments": 1
+     }
+    },
+    {
+     "part": "p6",
+     "op_index": 1,
+     "kind": "extrude",
+     "asked": 0.077,
+     "use": 0.00909393310546875,
+     "params": {
+      "faces": "top",
+      "distance": 4.2504,
+      "inset": 0.077,
+      "mode": "region"
+     }
+    },
+    {
+     "part": "p6",
+     "op_index": 1,
+     "kind": "bevel",
+     "asked": 0.0493,
+     "use": 0.00562207763671875,
+     "params": {
+      "edges": "all",
+      "width": 0.0493,
+      "segments": 1
+     }
+    }
+   ]
+  },
+  "classes": {
+   "end": {
+    "children": 16,
+    "old_ms": 0.064,
+    "new_ms": 0.063,
+    "ops_reused": 0,
+    "ops_replayed": 0
+   },
+   "new_part": {
+    "children": 255,
+    "old_ms": 0.208,
+    "new_ms": 0.209,
+    "ops_reused": 0,
+    "ops_replayed": 128
+   },
+   "next_op": {
+    "children": 240,
+    "old_ms": 2.305,
+    "new_ms": 1.71,
+    "ops_reused": 295,
+    "ops_replayed": 154
+   },
+   "pose": {
+    "children": 128,
+    "old_ms": 16.371,
+    "new_ms": 12.071,
+    "ops_reused": 212,
+    "ops_replayed": 73
+   }
+  },
+  "old_ms_per_child": 4.23,
+  "new_ms_per_child": 3.145,
+  "arm": {
+   "arm": "rust",
+   "arm_not_identical": 0,
+   "arm_ms_per_child": 1.611,
+   "arm_classes_ms": {
+    "end": 0.068,
+    "new_part": 0.124,
+    "next_op": 0.618,
+    "pose": 6.627
+   },
+   "arm_counts": {
+    "apply_fallback:too wide": 44,
+    "handles_from_python": 218,
+    "native_finalize": 206,
+    "native_ops": 103
+   },
+   "arm_part_cache": {
+    "part_hit": 2128,
+    "part_miss": 352,
+    "clamped_children": 44,
+    "clamp_mean_ms": 19.65,
+    "true_clamp_children": 44,
+    "true_clamp_mean_ms": 19.65,
+    "empty_noop_children": 7,
+    "true_clamp_examples": [
+     {
+      "part": "p0",
+      "op_index": 1,
+      "kind": "extrude",
+      "asked": 0.7149,
+      "use": 0.10736590209960938,
+      "params": {
+       "faces": "side_-y",
+       "distance": 0.0253,
+       "inset": 0.7149,
+       "mode": "region"
+      }
+     },
+     {
+      "part": "p0",
+      "op_index": 2,
+      "kind": "extrude",
+      "asked": 0.3664,
+      "use": 0.10739742187500001,
+      "params": {
+       "faces": "side",
+       "distance": 0.2346,
+       "inset": 0.3664,
+       "mode": "individual"
+      }
+     },
+     {
+      "part": "p0",
+      "op_index": 3,
+      "kind": "bevel",
+      "asked": 1.3949,
+      "use": 0.449936982421875,
+      "params": {
+       "edges": "top_ring",
+       "width": 1.3949,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p0",
+      "op_index": 3,
+      "kind": "bevel",
+      "asked": 1.1163,
+      "use": 0.4499675573730469,
+      "params": {
+       "edges": "top_ring",
+       "width": 1.1163,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p0",
+      "op_index": 3,
+      "kind": "extrude",
+      "asked": 0.7149,
+      "use": 0.10736590209960938,
+      "params": {
+       "faces": "side_-y",
+       "distance": 1.3949,
+       "inset": 0.7149,
+       "mode": "region"
+      }
+     },
+     {
+      "part": "p0",
+      "op_index": 4,
+      "kind": "bevel",
+      "asked": 1.3949,
+      "use": 0.2249684912109375,
+      "params": {
+       "edges": "top_ring",
+       "width": 1.3949,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p0",
+      "op_index": 5,
+      "kind": "bevel",
+      "asked": 1.3949,
+      "use": null,
+      "params": {
+       "edges": "top_ring",
+       "width": 1.3949,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p0",
+      "op_index": 5,
+      "kind": "bevel",
+      "asked": 0.2932,
+      "use": null,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.2932,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p1",
+      "op_index": 1,
+      "kind": "bevel",
+      "asked": 4.2504,
+      "use": 0.11207109375,
+      "params": {
+       "edges": "top_ring",
+       "width": 4.2504,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p1",
+      "op_index": 1,
+      "kind": "bevel",
+      "asked": 0.8933,
+      "use": 0.11246943603515626,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.8933,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p1",
+      "op_index": 1,
+      "kind": "extrude",
+      "asked": 2.1782,
+      "use": 0.674837841796875,
+      "params": {
+       "faces": "top",
+       "distance": 0.0162,
+       "inset": 2.1782,
+       "mode": "region"
+      }
+     },
+     {
+      "part": "p1",
+      "op_index": 3,
+      "kind": "bevel",
+      "asked": 0.0253,
+      "use": null,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.0253,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p1",
+      "op_index": 3,
+      "kind": "bevel",
+      "asked": 0.1878,
+      "use": null,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.1878,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p2",
+      "op_index": 1,
+      "kind": "extrude",
+      "asked": 1.1163,
+      "use": 0.04488637939453125,
+      "params": {
+       "faces": "top",
+       "distance": 0.0202,
+       "inset": 1.1163,
+       "mode": "region"
+      }
+     },
+     {
+      "part": "p2",
+      "op_index": 2,
+      "kind": "bevel",
+      "asked": 4.2504,
+      "use": 0.044828437500000005,
+      "params": {
+       "edges": "top_ring",
+       "width": 4.2504,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p2",
+      "op_index": 3,
+      "kind": "bevel",
+      "asked": 0.1202,
+      "use": 0.044991364746093755,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.1202,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p2",
+      "op_index": 3,
+      "kind": "bevel",
+      "asked": 0.5721,
+      "use": 0.04493973999023438,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.5721,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p3",
+      "op_index": 1,
+      "kind": "bevel",
+      "asked": 1.3949,
+      "use": 0.06298504760742189,
+      "params": {
+       "edges": "top_ring",
+       "width": 1.3949,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p3",
+      "op_index": 2,
+      "kind": "bevel",
+      "asked": 1.7431,
+      "use": 0.06281288085937502,
+      "params": {
+       "edges": "top_ring",
+       "width": 1.7431,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p3",
+      "op_index": 2,
+      "kind": "bevel",
+      "asked": 1.3949,
+      "use": 0.06298504760742189,
+      "params": {
+       "edges": "top_ring",
+       "width": 1.3949,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p3",
+      "op_index": 2,
+      "kind": "extrude",
+      "asked": 2.7219,
+      "use": 0.06279774169921874,
+      "params": {
+       "faces": "top",
+       "distance": 0.0053,
+       "inset": 2.7219,
+       "mode": "region"
+      }
+     },
+     {
+      "part": "p3",
+      "op_index": 2,
+      "kind": "extrude",
+      "asked": 0.8933,
+      "use": 0.06290829711914062,
+      "params": {
+       "faces": "top",
+       "distance": 3.4014,
+       "inset": 0.8933,
+       "mode": "region"
+      }
+     },
+     {
+      "part": "p3",
+      "op_index": 3,
+      "kind": "extrude",
+      "asked": 1.7431,
+      "use": 0.06281288085937502,
+      "params": {
+       "faces": "side",
+       "distance": 0.0493,
+       "inset": 1.7431,
+       "mode": "individual"
+      }
+     },
+     {
+      "part": "p3",
+      "op_index": 3,
+      "kind": "bevel",
+      "asked": 0.1503,
+      "use": 0.009544196777343751,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.1503,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p3",
+      "op_index": 3,
+      "kind": "extrude",
+      "asked": 1.3949,
+      "use": 0.06298504760742189,
+      "params": {
+       "faces": "side",
+       "distance": 0.0066,
+       "inset": 1.3949,
+       "mode": "individual"
+      }
+     },
+     {
+      "part": "p3",
+      "op_index": 3,
+      "kind": "bevel",
+      "asked": 0.0616,
+      "use": 0.009542285156250004,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.0616,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p3",
+      "op_index": 4,
+      "kind": "bevel",
+      "asked": 0.2932,
+      "use": 0.009534726562500002,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.2932,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p3",
+      "op_index": 4,
+      "kind": "bevel",
+      "asked": 1.3949,
+      "use": 0.00950139404296875,
+      "params": {
+       "edges": "top_ring",
+       "width": 1.3949,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p4",
+      "op_index": 4,
+      "kind": "bevel",
+      "asked": 0.2346,
+      "use": null,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.2346,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p4",
+      "op_index": 4,
+      "kind": "extrude",
+      "asked": 1.1163,
+      "use": 0.006745220947265626,
+      "params": {
+       "faces": "side",
+       "distance": 0.5721,
+       "inset": 1.1163,
+       "mode": "individual"
+      }
+     },
+     {
+      "part": "p4",
+      "op_index": 4,
+      "kind": "extrude",
+      "asked": 0.0395,
+      "use": 0.006748077392578124,
+      "params": {
+       "faces": "side_-y",
+       "distance": 1.1163,
+       "inset": 0.0395,
+       "mode": "region"
+      }
+     },
+     {
+      "part": "p4",
+      "op_index": 4,
+      "kind": "bevel",
+      "asked": 1.1163,
+      "use": null,
+      "params": {
+       "edges": "top_ring",
+       "width": 1.1163,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p4",
+      "op_index": 4,
+      "kind": "bevel",
+      "asked": 0.0493,
+      "use": 0.0067486596679687495,
+      "params": {
+       "edges": "all",
+       "width": 0.0493,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p5",
+      "op_index": 1,
+      "kind": "bevel",
+      "asked": 4.2504,
+      "use": 0.044828437500000005,
+      "params": {
+       "edges": "top_ring",
+       "width": 4.2504,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p5",
+      "op_index": 2,
+      "kind": "bevel",
+      "asked": 0.3664,
+      "use": null,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.3664,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p5",
+      "op_index": 2,
+      "kind": "extrude",
+      "asked": 0.1878,
+      "use": 0.006746770019531251,
+      "params": {
+       "faces": "side",
+       "distance": 0.1202,
+       "inset": 0.1878,
+       "mode": "individual"
+      }
+     },
+     {
+      "part": "p5",
+      "op_index": 2,
+      "kind": "bevel",
+      "asked": 0.2932,
+      "use": null,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.2932,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p5",
+      "op_index": 2,
+      "kind": "bevel",
+      "asked": 0.1878,
+      "use": null,
+      "params": {
+       "edges": "top_ring",
+       "width": 0.1878,
+       "segments": 1
+      }
+     },
+     {
+      "part": "p6",
+      "op_index": 1,
+      "kind": "extrude",
+      "asked": 0.077,
+      "use": 0.00909393310546875,
+      "params": {
+       "faces": "top",
+       "distance": 4.2504,
+       "inset": 0.077,
+       "mode": "region"
+      }
+     },
+     {
+      "part": "p6",
+      "op_index": 1,
+      "kind": "bevel",
+      "asked": 0.0493,
+      "use": 0.00562207763671875,
+      "params": {
+       "edges": "all",
+       "width": 0.0493,
+       "segments": 1
+      }
+     }
+    ]
+   }
+  }
+ },
+ "peak_rss_mb": 141.9
+}
