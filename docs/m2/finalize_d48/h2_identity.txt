@@ -1,0 +1,1 @@
+h2 kernel identity: programs 50, identical 48, different 0, not loadable 2, kernel errors (both) 0 -> PASS
