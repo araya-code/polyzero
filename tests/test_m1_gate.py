@@ -75,3 +75,11 @@ def test_lift_clocks_needs_names():
     from polyzero.bench.m1_gate import main
     with pytest.raises(SystemExit, match="needs --names"):
         main(["--set", "examples", "--lift-clocks", "--allow-dirty", "--out", "out/test_lift"])
+
+
+def test_verdict_refuses_rows_from_two_judges():  # D48(1): never mix judge versions
+    import pytest
+    good = [{**_row(f"t{i}"), "judge_version": 1} for i in range(3)]
+    verdict(good, CFG)
+    with pytest.raises(SystemExit, match="judge versions"):
+        verdict(good + [_row("old")], CFG)

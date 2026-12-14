@@ -46,6 +46,9 @@ def need(fraction, n):
 def verdict(rows, cfg, exported=True):
     """rows: dicts with tier, reach, identified, failures, export_ok, seconds. -> dict."""
     m = cfg["m1"]
+    judges = {r.get("judge_version", 0) for r in rows}  # D48(1): rows scored by different judges are never mixed
+    if len(judges) > 1:
+        raise SystemExit(f"refusing: rows from judge versions {sorted(judges)} (rescore them all with one judge)")
     gate = [r for r in rows if r["tier"] in m["gate_tiers"]]
     n = len(gate)
     reach = sum(r["reach"] for r in gate)
@@ -160,11 +163,15 @@ def _row(name, tier, prog, s, report, ident, cfg, seen, ident_own=None, truth=No
     clock = [x["stage"] for x in report.get("stages", []) if x.get("clock_out") or x.get("final_out_of_time")
              or x.get("enum_out_of_time")]
     built = build(prog, cfg)
-    extra = {}
+    from ..judge.hidden import measure as hidden_measure
+    hm = hidden_measure(built, cfg)  # Judge v1 (D48(1)): observation only, to watch drift toward burying
+    extra = {"judge_version": cfg["judge"].get("version", 0),
+             "hidden": {k: round(hm[k], 4) for k in ("coincident_area", "coincident_shell", "embedded_area",
+                                                       "embedded_shell", "enclosed_area", "enclosed_shell")}}
     if truth is not None:  # M1.8 step 0 (report only): per-colour IoU and built/true part ratio
         ci = colour_iou(build(truth, cfg), truth, built, prog, cfg)
-        extra = {"colour_iou": round(ci["mean"], 4), "colour_iou_worst": round(ci["worst"], 4),
-                 "part_ratio": round(len(prog.parts) / len(truth.parts), 3)}
+        extra.update({"colour_iou": round(ci["mean"], 4), "colour_iou_worst": round(ci["worst"], 4),
+                      "part_ratio": round(len(prog.parts) / len(truth.parts), 3)})
     return {"name": name, "tier": tier, "budget": prog.budget, "iou": round(s["iou_orbit"], 4),
             "reach": s["iou_orbit"] >= cfg["m1"]["threshold"], "failures": [f.code for f in s["failures"]],
             "identified": bool(ok), "runner_up": runner, "margin": round(margin, 4),

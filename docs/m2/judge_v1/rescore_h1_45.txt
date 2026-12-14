@@ -1,0 +1,15 @@
+== start 2026-12-14T13:25:48+05:30 HEAD 3e8b353 dirty=0
+rescore h1 rc=0
+(d) rescore h1: rows 32 vs 32, missing [], field differences 3 -> FAIL
+   h01_gravestone.failures: [] -> ['hidden_part']
+   h07_anvil.failures: [] -> ['hidden_part']
+   h24_bell_tower.failures: [] -> ['duplicate_surface']
+rescore m1v2 rc=0
+(d) rescore m1v2: rows 45 vs 45, missing [], field differences 6 -> FAIL
+   02_horned_helmet.failures: [] -> ['hidden_part']
+   06_pillory_stocks.failures: [] -> ['hidden_part']
+   14_defence_turret.failures: [] -> ['hidden_part']
+   33_standing_torch.failures: [] -> ['hidden_part', 'duplicate_surface']
+   34_candelabra.failures: [] -> ['duplicate_surface']
+   43_burger.failures: [] -> ['hidden_part']
+== done 2026-12-14T13:28:32+05:30
