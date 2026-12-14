@@ -1,0 +1,7 @@
+h14_iron_cage                cpu4  271.9s clock - reach 0/0 id 1/1 dIoU +0.0000 same_prog True ok
+h16_bunk_bed                 cpu4  254.8s clock - reach 1/1 id 1/1 dIoU +0.0000 same_prog True ok
+h32_fruit_bowl               cpu4  223.7s clock - reach 1/1 id 1/1 dIoU +0.0000 same_prog True ok
+h20_hot_air_balloon          cpu4  230.6s clock - reach 1/1 id 1/1 dIoU +0.0000 same_prog True ok
+h05_campfire                 cpu4  213.5s clock - reach 1/1 id 1/1 dIoU +0.0000 same_prog True ok
+h12_sawhorse                 cpu4  203.8s clock - reach 1/1 id 1/1 dIoU +0.0000 same_prog True ok
+slow-6 rows 6 (need 6); bad []

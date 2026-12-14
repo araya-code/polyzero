@@ -1,0 +1,101 @@
+object: build
+polyir_version: 1
+palette: ['#4A4F5C', '#8D99AE', '#C0392B']
+budget: tiny
+parts:
+- name: p0
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      size: [0.7487, 0.8044, 0.1916]
+      segments: 12
+  - xform:
+      translate: [0.0, -0.0032, 0.0039]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p1
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.5679, 0.5231, 0.296]
+  - xform:
+      translate: [0.0, -0.0153, 0.5009]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p2
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      size: [0.308, 0.3322, 0.2864]
+      segments: 8
+  - xform:
+      translate: [0.0, -0.0089, 0.2209]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p4
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      size: [0.3139, 0.3086, 0.0255]
+      segments: 12
+  - xform:
+      translate: [0.0848, -0.0032, 0.1954]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p5
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      size: [0.1089, 0.1201, 0.4624]
+      segments: 8
+  - xform:
+      translate: [0.1381, -0.2873, 0.6239]
+      rotate: [88.9693, 0.4809, 0.4723]
+      scale: [1.0, 1.0, 1.0]
+- name: p6
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      size: [0.1045, 0.1314, 0.4612]
+      segments: 8
+  - xform:
+      translate: [-0.14, -0.2772, 0.6275]
+      rotate: [89.2958, -0.009, -0.0089]
+      scale: [1.0, 1.0, 1.0]
+- name: p8
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.028, 0.1286, 0.0623]
+  - xform:
+      translate: [0.1186, -0.3411, 0.6062]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]

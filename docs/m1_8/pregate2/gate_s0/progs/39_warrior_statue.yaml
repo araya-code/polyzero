@@ -1,0 +1,100 @@
+object: build
+polyir_version: 1
+palette: ['#5C6378', '#8D99AE']
+budget: tiny
+parts:
+- name: a0_0
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.0406, 0.022, 0.4309]
+  - xform:
+      translate: [0.3143, -0.0948, 1.3197]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: m0
+  color: 1
+  material_slot: 0
+  mirror: x
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.174, 0.1661, 1.1009]
+  - xform:
+      translate: [0.1203, -0.0002, 0.1004]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p0
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.8134, 0.8136, 0.271]
+  - xform:
+      translate: [0.0038, 0.0001, 0.0069]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p1
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      size: [0.7186, 0.3083, 0.5116]
+      segments: 8
+  - xform:
+      translate: [-0.0013, 0.0002, 0.8457]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p2
+  color: 1
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cone
+      size: [0.2884, 0.229, 0.2847]
+      segments: 8
+  - xform:
+      translate: [0.0012, 0.0042, 1.3367]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p5
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: cyl
+      size: [0.375, 0.1052, 0.1109]
+      segments: 6
+  - xform:
+      translate: [-0.2745, -0.0306, 0.7262]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]
+- name: p6
+  color: 0
+  material_slot: 0
+  mirror: none
+  material: ''
+  ops:
+  - prim:
+      type: box
+      size: [0.1981, 0.0488, 0.2485]
+  - taper: {axis: z, factor: 1.1901}
+  - xform:
+      translate: [-0.4252, -0.0468, 0.7916]
+      rotate: [0.0, 0.0, 0.0]
+      scale: [1.0, 1.0, 1.0]

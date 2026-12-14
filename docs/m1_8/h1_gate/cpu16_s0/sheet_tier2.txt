@@ -1,0 +1,21 @@
+columns: target game, target front, rebuild game, rebuild front
+ 1 green h13_crossbow IoU 0.901 identified
+ 2 amber h14_iron_cage IoU 0.776 identified
+ 3 green h15_bookshelf IoU 0.909 identified
+ 4 green h16_bunk_bed IoU 0.877 identified
+ 5 green h17_steamroller IoU 0.954 identified
+ 6 green h18_hover_bike IoU 0.962 identified
+ 7 green h19_sled IoU 0.973 identified
+ 8 green h20_hot_air_balloon IoU 0.890 identified
+ 9 green h21_go_kart IoU 0.926 identified
+10 green h22_berry_bush IoU 0.934 identified
+11 green h23_barn_with_silo IoU 0.973 identified
+12 green h24_bell_tower IoU 0.964 identified
+13 amber h25_gazebo IoU 0.810 identified
+14 green h26_birdhouse IoU 0.956 identified
+15 green h27_mailbox IoU 0.966 identified
+16 green h28_stage_spotlight IoU 0.907 identified
+17 green h29_wall_sconce_torch IoU 0.966 identified
+18 green h30_pickaxe IoU 0.866 identified
+19 green h31_garden_gnome IoU 0.975 identified
+20 green h32_fruit_bowl IoU 0.945 identified
