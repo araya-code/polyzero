@@ -1,0 +1,196 @@
+start 5be352d 2026-12-14T19:47:39+05:30
+load 0.16 ok 2026-12-14T19:47:39+05:30
+well {"tokens": 47, "children": 706, "not_identical": 0, "errors": 5, "old_part_cache": {"part_hit": 3773, "part_miss": 417, "clamped_children": 89, "clamp_mean_ms": 2.12}, "new_part_cache": {"part_hit": 3773, "part_miss": 417, "clamped_children": 38, "clamp_mean_ms": 1.8}, "classes": {"end": {"children": 16, "old_ms": 0.512, "new_ms": 0.523, "ops_reused": 0, "ops_replayed": 0}, "new_part": {"children": 354, "old_ms": 0.444, "new_ms": 0.437, "ops_reused": 0, "ops_replayed": 192}, "next_op": {"children": 144, "old_ms": 0.784, "new_ms": 0.515, "ops_reused": 156, "ops_replayed": 106}, "pose": {"children": 192, "old_ms": 1.231, "new_ms": 0.742, "ops_reused": 199, "ops_replayed": 121}}, "old_ms_per_child": 0.729, "new_ms_per_child": 0.538}
+watchtower {"tokens": 41, "children": 616, "not_identical": 0, "errors": 7, "old_part_cache": {"part_hit": 2086, "part_miss": 381, "clamped_children": 108, "clamp_mean_ms": 13.25}, "new_part_cache": {"part_hit": 2086, "part_miss": 381, "clamped_children": 51, "clamp_mean_ms": 11.32}, "classes": {"end": {"children": 16, "old_ms": 0.377, "new_ms": 0.391, "ops_reused": 0, "ops_replayed": 0}, "new_part": {"children": 232, "old_ms": 0.363, "new_ms": 0.386, "ops_reused": 0, "ops_replayed": 128}, "next_op": {"children": 240, "old_ms": 1.477, "new_ms": 0.897, "ops_reused": 352, "ops_replayed": 180}, "pose": {"children": 128, "old_ms": 10.08, "new_ms": 4.747, "ops_reused": 215, "ops_replayed": 76}}, "old_ms_per_child": 2.817, "new_ms_per_child": 1.491}
+peak_rss_mb 106.3 not_identical 0
+leaf build empirical rc=0 2026-12-14T19:47:44+05:30
+load 0.23 ok 2026-12-14T19:47:44+05:30
+well {"tokens": 47, "children": 732, "not_identical": 0, "errors": 41, "old_part_cache": {"part_hit": 3816, "part_miss": 368, "clamped_children": 98, "clamp_mean_ms": 3.41}, "new_part_cache": {"part_hit": 3816, "part_miss": 368, "clamped_children": 66, "clamp_mean_ms": 3.16}, "classes": {"end": {"children": 16, "old_ms": 0.517, "new_ms": 0.511, "ops_reused": 0, "ops_replayed": 0}, "new_part": {"children": 380, "old_ms": 0.413, "new_ms": 0.406, "ops_reused": 0, "ops_replayed": 192}, "next_op": {"children": 144, "old_ms": 0.888, "new_ms": 0.67, "ops_reused": 118, "ops_replayed": 79}, "pose": {"children": 192, "old_ms": 1.749, "new_ms": 1.325, "ops_reused": 179, "ops_replayed": 99}}, "old_ms_per_child": 0.859, "new_ms_per_child": 0.701}
+watchtower {"tokens": 41, "children": 639, "not_identical": 0, "errors": 46, "old_part_cache": {"part_hit": 2128, "part_miss": 352, "clamped_children": 121, "clamp_mean_ms": 17.96}, "new_part_cache": {"part_hit": 2128, "part_miss": 352, "clamped_children": 82, "clamp_mean_ms": 17.35}, "classes": {"end": {"children": 16, "old_ms": 0.384, "new_ms": 0.372, "ops_reused": 0, "ops_replayed": 0}, "new_part": {"children": 255, "old_ms": 0.335, "new_ms": 0.333, "ops_reused": 0, "ops_replayed": 128}, "next_op": {"children": 240, "old_ms": 2.085, "new_ms": 1.596, "ops_reused": 295, "ops_replayed": 154}, "pose": {"children": 128, "old_ms": 14.625, "new_ms": 10.513, "ops_reused": 212, "ops_replayed": 73}}, "old_ms_per_child": 3.856, "new_ms_per_child": 2.847}
+peak_rss_mb 104.8 not_identical 0
+leaf build uniform rc=0 2026-12-14T19:47:50+05:30
+load 0.29 ok 2026-12-14T19:47:50+05:30
+python 3.14.4 torch 2.14.1+rocm7.2 threads 4 interop 1 Linux-7.0.0-48-generic-x86_64-with-glibc2.43 load 0.35 run 6d5d24e7567a
+render well res 64 views 6: tris 620 parts 13 source_parts 12 rasterise_all 5.35ms channels 0.20ms triangle_soup 1.20ms build_pose_change 0.51ms build_ops_change 0.69ms rgb_diff 0.09ms incremental_mean 2.04ms incremental_max 3.53ms composite_mismatch_pixels_total 0 composite_pixels_per_check 24576 composite_checks 12 cache_bytes_per_node 122880
+render well res 64 views 4: tris 620 parts 13 source_parts 12 rasterise_all 4.61ms channels 0.15ms triangle_soup 1.20ms build_pose_change 0.51ms build_ops_change 0.70ms rgb_diff 0.08ms incremental_mean 1.83ms incremental_max 3.17ms composite_mismatch_pixels_total 0 composite_pixels_per_check 16384 composite_checks 12 cache_bytes_per_node 81920
+render well res 128 views 6: tris 620 parts 13 source_parts 12 rasterise_all 7.99ms channels 0.48ms triangle_soup 1.21ms build_pose_change 0.52ms build_ops_change 0.71ms rgb_diff 0.28ms incremental_mean 2.99ms incremental_max 5.13ms composite_mismatch_pixels_total 0 composite_pixels_per_check 98304 composite_checks 12 cache_bytes_per_node 491520
+render well res 128 views 4: tris 620 parts 13 source_parts 12 rasterise_all 6.92ms channels 0.36ms triangle_soup 1.21ms build_pose_change 0.52ms build_ops_change 0.71ms rgb_diff 0.19ms incremental_mean 2.64ms incremental_max 4.52ms composite_mismatch_pixels_total 0 composite_pixels_per_check 65536 composite_checks 12 cache_bytes_per_node 327680
+render watchtower res 64 views 6: tris 2754 parts 8 source_parts 8 rasterise_all 6.86ms channels 0.20ms triangle_soup 5.21ms build_pose_change 0.37ms build_ops_change 1.19ms rgb_diff 0.09ms incremental_mean 2.57ms incremental_max 5.20ms composite_mismatch_pixels_total 0 composite_pixels_per_check 24576 composite_checks 8 cache_bytes_per_node 122880
+render watchtower res 64 views 4: tris 2754 parts 8 source_parts 8 rasterise_all 5.60ms channels 0.16ms triangle_soup 5.20ms build_pose_change 0.37ms build_ops_change 1.20ms rgb_diff 0.08ms incremental_mean 2.27ms incremental_max 4.39ms composite_mismatch_pixels_total 0 composite_pixels_per_check 16384 composite_checks 8 cache_bytes_per_node 81920
+render watchtower res 128 views 6: tris 2754 parts 8 source_parts 8 rasterise_all 14.17ms channels 0.50ms triangle_soup 5.19ms build_pose_change 0.37ms build_ops_change 1.19ms rgb_diff 0.28ms incremental_mean 3.87ms incremental_max 7.57ms composite_mismatch_pixels_total 0 composite_pixels_per_check 98304 composite_checks 8 cache_bytes_per_node 491520
+render watchtower res 128 views 4: tris 2754 parts 8 source_parts 8 rasterise_all 8.32ms channels 0.52ms triangle_soup 5.28ms build_pose_change 0.37ms build_ops_change 1.21ms rgb_diff 0.19ms incremental_mean 3.35ms incremental_max 6.36ms composite_mismatch_pixels_total 0 composite_pixels_per_check 65536 composite_checks 8 cache_bytes_per_node 327680
+leaf render well v4 K 16: 0.48 ms/child (composite mismatches 0, v2 True, equal to v1 True)
+leaf render watchtower v4 K 16: 0.96 ms/child (composite mismatches 0, v2 True, equal to v1 True)
+/home/arjun/polyzero-m2/scripts/nano_spike_v1.py:436: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  kinds.append(("int8_nofast", NoFastPath(torch.ao.quantization.quantize_dynamic(
+  qweight = torch.quantize_per_tensor(
+well nano5 v4 g4 b16 fp32       : net   149.7 e2e  109.1 leaf/s (overhead 2.48 ms)
+well nano5 v4 g4 b16 fp32_nofast: net   181.6 e2e  125.1 leaf/s (overhead 2.48 ms)
+well nano5 v4 g4 b16 int8_nofast: net   238.7 e2e  149.9 leaf/s (overhead 2.48 ms)
+/home/arjun/polyzero-m2/scripts/nano_spike_v1.py:455: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  hkinds.append(("int8_nofast", NoFastPath(torch.ao.quantization.quantize_dynamic(
+well nano5 v4 g4 beam 8 K 16 fp32       : expansions  189.6/s valued  553.5/s e2e  468.1/s
+well nano5 v4 g4 beam 8 K 16 fp32_shared: expansions  189.6/s valued  627.7/s e2e  520.1/s
+well nano5 v4 g4 beam 8 K 16 int8_nofast: expansions  189.6/s valued  569.0/s e2e  479.1/s
+/home/arjun/polyzero-m2/scripts/nano_spike_v1.py:436: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  kinds.append(("int8_nofast", NoFastPath(torch.ao.quantization.quantize_dynamic(
+well nano10 v4 g4 b16 fp32       : net    84.8 e2e   70.0 leaf/s (overhead 2.49 ms)
+well nano10 v4 g4 b16 fp32_nofast: net    94.5 e2e   76.5 leaf/s (overhead 2.49 ms)
+well nano10 v4 g4 b16 int8_nofast: net   127.8 e2e   97.0 leaf/s (overhead 2.49 ms)
+well nano10 v4 g4 beam 8 K 16 fp32       : expansions  105.4/s valued  487.9/s e2e  378.4/s
+well nano10 v4 g4 beam 8 K 16 fp32_shared: expansions  105.4/s valued  583.2/s e2e  433.4/s
+well nano10 v4 g4 beam 8 K 16 int8_nofast: expansions  105.4/s valued  510.8/s e2e  392.1/s
+well nano15 v4 g4 b16 fp32       : net    71.0 e2e   60.3 leaf/s (overhead 2.49 ms)
+well nano15 v4 g4 b16 fp32_nofast: net    69.0 e2e   58.8 leaf/s (overhead 2.49 ms)
+well nano15 v4 g4 b16 int8_nofast: net    95.0 e2e   76.8 leaf/s (overhead 2.49 ms)
+well nano15 v4 g4 beam 8 K 16 fp32       : expansions   79.0/s valued  429.2/s e2e  320.4/s
+well nano15 v4 g4 beam 8 K 16 fp32_shared: expansions   79.0/s valued  531.2/s e2e  374.0/s
+well nano15 v4 g4 beam 8 K 16 int8_nofast: expansions   79.0/s valued  456.6/s e2e  335.5/s
+watchtower nano5 v4 g4 b16 fp32       : net   189.6 e2e  109.2 leaf/s (overhead 3.88 ms)
+watchtower nano5 v4 g4 b16 fp32_nofast: net   200.1 e2e  112.6 leaf/s (overhead 3.88 ms)
+watchtower nano5 v4 g4 b16 int8_nofast: net   278.0 e2e  133.7 leaf/s (overhead 3.88 ms)
+watchtower nano5 v4 g4 beam 8 K 16 fp32       : expansions  187.2/s valued  306.8/s e2e  278.3/s
+watchtower nano5 v4 g4 beam 8 K 16 fp32_shared: expansions  187.2/s valued  327.9/s e2e  295.5/s
+watchtower nano5 v4 g4 beam 8 K 16 int8_nofast: expansions  187.2/s valued  311.3/s e2e  282.0/s
+watchtower nano10 v4 g4 b16 fp32       : net   102.9 e2e   73.5 leaf/s (overhead 3.89 ms)
+watchtower nano10 v4 g4 b16 fp32_nofast: net   105.5 e2e   74.8 leaf/s (overhead 3.89 ms)
+watchtower nano10 v4 g4 b16 int8_nofast: net   148.3 e2e   94.1 leaf/s (overhead 3.89 ms)
+watchtower nano10 v4 g4 beam 8 K 16 fp32       : expansions  100.4/s valued  285.1/s e2e  242.1/s
+watchtower nano10 v4 g4 beam 8 K 16 fp32_shared: expansions  100.4/s valued  315.1/s e2e  263.4/s
+watchtower nano10 v4 g4 beam 8 K 16 int8_nofast: expansions  100.4/s valued  292.1/s e2e  247.2/s
+watchtower nano15 v4 g4 b16 fp32       : net    68.0 e2e   53.8 leaf/s (overhead 3.89 ms)
+watchtower nano15 v4 g4 b16 fp32_nofast: net    68.4 e2e   54.0 leaf/s (overhead 3.89 ms)
+watchtower nano15 v4 g4 b16 int8_nofast: net    93.3 e2e   68.5 leaf/s (overhead 3.89 ms)
+watchtower nano15 v4 g4 beam 8 K 16 fp32       : expansions   78.8/s valued  264.8/s e2e  218.9/s
+watchtower nano15 v4 g4 beam 8 K 16 fp32_shared: expansions   78.8/s valued  300.7/s e2e  242.8/s
+watchtower nano15 v4 g4 beam 8 K 16 int8_nofast: expansions   78.8/s valued  274.3/s e2e  225.3/s
+best ('full', 'watchtower', 'nano10', 4, 4, 'fp32'): 73.5/s 
+best ('full', 'watchtower', 'nano10', 4, 4, 'fp32_nofast'): 74.8/s 
+best ('full', 'watchtower', 'nano10', 4, 4, 'int8_nofast'): 94.1/s 
+best ('full', 'watchtower', 'nano15', 4, 4, 'fp32'): 53.8/s 
+best ('full', 'watchtower', 'nano15', 4, 4, 'fp32_nofast'): 54.0/s 
+best ('full', 'watchtower', 'nano15', 4, 4, 'int8_nofast'): 68.5/s 
+best ('full', 'watchtower', 'nano5', 4, 4, 'fp32'): 109.2/s 
+best ('full', 'watchtower', 'nano5', 4, 4, 'fp32_nofast'): 112.6/s 
+best ('full', 'watchtower', 'nano5', 4, 4, 'int8_nofast'): 133.7/s 
+best ('full', 'well', 'nano10', 4, 4, 'fp32'): 70.0/s 
+best ('full', 'well', 'nano10', 4, 4, 'fp32_nofast'): 76.5/s 
+best ('full', 'well', 'nano10', 4, 4, 'int8_nofast'): 97.0/s 
+best ('full', 'well', 'nano15', 4, 4, 'fp32'): 60.3/s 
+best ('full', 'well', 'nano15', 4, 4, 'fp32_nofast'): 58.8/s 
+best ('full', 'well', 'nano15', 4, 4, 'int8_nofast'): 76.8/s 
+best ('full', 'well', 'nano5', 4, 4, 'fp32'): 109.1/s 
+best ('full', 'well', 'nano5', 4, 4, 'fp32_nofast'): 125.1/s 
+best ('full', 'well', 'nano5', 4, 4, 'int8_nofast'): 149.9/s 
+best ('prefix', 'watchtower', 'nano10', 4, 4, 'fp32'): 242.1/s 
+best ('prefix', 'watchtower', 'nano10', 4, 4, 'fp32_shared'): 263.4/s 
+best ('prefix', 'watchtower', 'nano10', 4, 4, 'int8_nofast'): 247.2/s 
+best ('prefix', 'watchtower', 'nano15', 4, 4, 'fp32'): 218.9/s 
+best ('prefix', 'watchtower', 'nano15', 4, 4, 'fp32_shared'): 242.8/s 
+best ('prefix', 'watchtower', 'nano15', 4, 4, 'int8_nofast'): 225.3/s 
+best ('prefix', 'watchtower', 'nano5', 4, 4, 'fp32'): 278.3/s 
+best ('prefix', 'watchtower', 'nano5', 4, 4, 'fp32_shared'): 295.5/s 
+best ('prefix', 'watchtower', 'nano5', 4, 4, 'int8_nofast'): 282.0/s 
+best ('prefix', 'well', 'nano10', 4, 4, 'fp32'): 378.4/s 
+best ('prefix', 'well', 'nano10', 4, 4, 'fp32_shared'): 433.4/s >= 400 (v0 target, to be re-derived at STOP C)
+best ('prefix', 'well', 'nano10', 4, 4, 'int8_nofast'): 392.1/s 
+best ('prefix', 'well', 'nano15', 4, 4, 'fp32'): 320.4/s 
+best ('prefix', 'well', 'nano15', 4, 4, 'fp32_shared'): 374.0/s 
+best ('prefix', 'well', 'nano15', 4, 4, 'int8_nofast'): 335.5/s 
+best ('prefix', 'well', 'nano5', 4, 4, 'fp32'): 468.1/s >= 400 (v0 target, to be re-derived at STOP C)
+best ('prefix', 'well', 'nano5', 4, 4, 'fp32_shared'): 520.1/s >= 400 (v0 target, to be re-derived at STOP C)
+best ('prefix', 'well', 'nano5', 4, 4, 'int8_nofast'): 479.1/s >= 400 (v0 target, to be re-derived at STOP C)
+spike parts 96 rc=0 2026-12-14T19:49:14+05:30
+load 0.76 ok 2026-12-14T19:50:34+05:30
+python 3.14.4 torch 2.14.1+rocm7.2 threads 4 interop 1 Linux-7.0.0-48-generic-x86_64-with-glibc2.43 load 0.78 run 5993ed1ba5ba
+render well res 64 views 6: tris 620 parts 13 source_parts 12 rasterise_all 5.35ms channels 0.20ms triangle_soup 1.18ms build_pose_change 0.51ms build_ops_change 0.71ms rgb_diff 0.09ms incremental_mean 2.05ms incremental_max 3.53ms composite_mismatch_pixels_total 0 composite_pixels_per_check 24576 composite_checks 12 cache_bytes_per_node 122880
+render well res 64 views 4: tris 620 parts 13 source_parts 12 rasterise_all 4.59ms channels 0.15ms triangle_soup 1.18ms build_pose_change 0.52ms build_ops_change 0.70ms rgb_diff 0.08ms incremental_mean 1.84ms incremental_max 3.18ms composite_mismatch_pixels_total 0 composite_pixels_per_check 16384 composite_checks 12 cache_bytes_per_node 81920
+render well res 128 views 6: tris 620 parts 13 source_parts 12 rasterise_all 8.01ms channels 0.48ms triangle_soup 1.18ms build_pose_change 0.51ms build_ops_change 0.69ms rgb_diff 0.28ms incremental_mean 2.97ms incremental_max 5.12ms composite_mismatch_pixels_total 0 composite_pixels_per_check 98304 composite_checks 12 cache_bytes_per_node 491520
+render well res 128 views 4: tris 620 parts 13 source_parts 12 rasterise_all 6.90ms channels 0.37ms triangle_soup 1.18ms build_pose_change 0.51ms build_ops_change 0.69ms rgb_diff 0.19ms incremental_mean 2.63ms incremental_max 4.50ms composite_mismatch_pixels_total 0 composite_pixels_per_check 65536 composite_checks 12 cache_bytes_per_node 327680
+render watchtower res 64 views 6: tris 2754 parts 8 source_parts 8 rasterise_all 6.80ms channels 0.20ms triangle_soup 5.08ms build_pose_change 0.36ms build_ops_change 1.20ms rgb_diff 0.10ms incremental_mean 2.58ms incremental_max 5.17ms composite_mismatch_pixels_total 0 composite_pixels_per_check 24576 composite_checks 8 cache_bytes_per_node 122880
+render watchtower res 64 views 4: tris 2754 parts 8 source_parts 8 rasterise_all 5.55ms channels 0.15ms triangle_soup 5.09ms build_pose_change 0.37ms build_ops_change 1.20ms rgb_diff 0.08ms incremental_mean 2.27ms incremental_max 4.33ms composite_mismatch_pixels_total 0 composite_pixels_per_check 16384 composite_checks 8 cache_bytes_per_node 81920
+render watchtower res 128 views 6: tris 2754 parts 8 source_parts 8 rasterise_all 13.70ms channels 0.49ms triangle_soup 5.08ms build_pose_change 0.36ms build_ops_change 1.19ms rgb_diff 0.27ms incremental_mean 3.82ms incremental_max 7.53ms composite_mismatch_pixels_total 0 composite_pixels_per_check 98304 composite_checks 8 cache_bytes_per_node 491520
+render watchtower res 128 views 4: tris 2754 parts 8 source_parts 8 rasterise_all 8.12ms channels 0.37ms triangle_soup 5.10ms build_pose_change 0.37ms build_ops_change 1.20ms rgb_diff 0.19ms incremental_mean 3.30ms incremental_max 6.29ms composite_mismatch_pixels_total 0 composite_pixels_per_check 65536 composite_checks 8 cache_bytes_per_node 327680
+leaf render well v4 K 16: 0.47 ms/child (composite mismatches 0, v2 True, equal to v1 True)
+leaf render watchtower v4 K 16: 0.90 ms/child (composite mismatches 0, v2 True, equal to v1 True)
+/home/arjun/polyzero-m2/scripts/nano_spike_v1.py:436: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  kinds.append(("int8_nofast", NoFastPath(torch.ao.quantization.quantize_dynamic(
+  qweight = torch.quantize_per_tensor(
+well nano5 v4 g4 b16 fp32       : net   339.2 e2e  184.1 leaf/s (overhead 2.48 ms)
+well nano5 v4 g4 b16 fp32_nofast: net   333.7 e2e  182.4 leaf/s (overhead 2.48 ms)
+well nano5 v4 g4 b16 int8_nofast: net   456.5 e2e  213.9 leaf/s (overhead 2.48 ms)
+/home/arjun/polyzero-m2/scripts/nano_spike_v1.py:455: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  hkinds.append(("int8_nofast", NoFastPath(torch.ao.quantization.quantize_dynamic(
+well nano5 v4 g4 beam 8 K 16 fp32       : expansions  325.4/s valued  588.6/s e2e  528.8/s
+well nano5 v4 g4 beam 8 K 16 fp32_shared: expansions  325.4/s valued  636.0/s e2e  566.8/s
+well nano5 v4 g4 beam 8 K 16 int8_nofast: expansions  325.4/s valued  602.6/s e2e  540.1/s
+/home/arjun/polyzero-m2/scripts/nano_spike_v1.py:436: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  kinds.append(("int8_nofast", NoFastPath(torch.ao.quantization.quantize_dynamic(
+well nano10 v4 g4 b16 fp32       : net   170.3 e2e  119.6 leaf/s (overhead 2.49 ms)
+well nano10 v4 g4 b16 fp32_nofast: net   164.7 e2e  116.8 leaf/s (overhead 2.49 ms)
+well nano10 v4 g4 b16 int8_nofast: net   224.9 e2e  144.2 leaf/s (overhead 2.49 ms)
+well nano10 v4 g4 beam 8 K 16 fp32       : expansions  177.0/s valued  530.2/s e2e  446.6/s
+well nano10 v4 g4 beam 8 K 16 fp32_shared: expansions  177.0/s valued  593.4/s e2e  490.6/s
+well nano10 v4 g4 beam 8 K 16 int8_nofast: expansions  177.0/s valued  551.7/s e2e  461.8/s
+well nano15 v4 g4 b16 fp32       : net   137.6 e2e  102.4 leaf/s (overhead 2.50 ms)
+well nano15 v4 g4 b16 fp32_nofast: net   135.9 e2e  101.5 leaf/s (overhead 2.50 ms)
+well nano15 v4 g4 b16 int8_nofast: net   194.1 e2e  130.7 leaf/s (overhead 2.50 ms)
+well nano15 v4 g4 beam 8 K 16 fp32       : expansions  133.3/s valued  476.2/s e2e  389.3/s
+well nano15 v4 g4 beam 8 K 16 fp32_shared: expansions  133.3/s valued  545.4/s e2e  434.3/s
+well nano15 v4 g4 beam 8 K 16 int8_nofast: expansions  133.3/s valued  504.3/s e2e  407.8/s
+watchtower nano5 v4 g4 b16 fp32       : net   333.2 e2e  145.6 leaf/s (overhead 3.87 ms)
+watchtower nano5 v4 g4 b16 fp32_nofast: net   329.7 e2e  144.9 leaf/s (overhead 3.87 ms)
+watchtower nano5 v4 g4 b16 int8_nofast: net   445.1 e2e  163.5 leaf/s (overhead 3.87 ms)
+watchtower nano5 v4 g4 beam 8 K 16 fp32       : expansions  313.9/s valued  323.7/s e2e  304.1/s
+watchtower nano5 v4 g4 beam 8 K 16 fp32_shared: expansions  313.9/s valued  337.8/s e2e  316.5/s
+watchtower nano5 v4 g4 beam 8 K 16 int8_nofast: expansions  313.9/s valued  328.0/s e2e  307.9/s
+watchtower nano10 v4 g4 b16 fp32       : net   174.1 e2e  104.0 leaf/s (overhead 3.87 ms)
+watchtower nano10 v4 g4 b16 fp32_nofast: net   171.8 e2e  103.2 leaf/s (overhead 3.87 ms)
+watchtower nano10 v4 g4 b16 int8_nofast: net   242.5 e2e  125.1 leaf/s (overhead 3.87 ms)
+watchtower nano10 v4 g4 beam 8 K 16 fp32       : expansions  175.2/s valued  304.0/s e2e  274.2/s
+watchtower nano10 v4 g4 beam 8 K 16 fp32_shared: expansions  175.2/s valued  324.7/s e2e  290.9/s
+watchtower nano10 v4 g4 beam 8 K 16 int8_nofast: expansions  175.2/s valued  311.0/s e2e  279.9/s
+watchtower nano15 v4 g4 b16 fp32       : net   135.3 e2e   88.7 leaf/s (overhead 3.88 ms)
+watchtower nano15 v4 g4 b16 fp32_nofast: net   132.1 e2e   87.3 leaf/s (overhead 3.88 ms)
+watchtower nano15 v4 g4 b16 int8_nofast: net   190.1 e2e  109.4 leaf/s (overhead 3.88 ms)
+watchtower nano15 v4 g4 beam 8 K 16 fp32       : expansions  132.6/s valued  286.5/s e2e  252.4/s
+watchtower nano15 v4 g4 beam 8 K 16 fp32_shared: expansions  132.6/s valued  310.6/s e2e  271.0/s
+watchtower nano15 v4 g4 beam 8 K 16 int8_nofast: expansions  132.6/s valued  297.0/s e2e  260.6/s
+best ('full', 'watchtower', 'nano10', 4, 4, 'fp32'): 104.0/s 
+best ('full', 'watchtower', 'nano10', 4, 4, 'fp32_nofast'): 103.2/s 
+best ('full', 'watchtower', 'nano10', 4, 4, 'int8_nofast'): 125.1/s 
+best ('full', 'watchtower', 'nano15', 4, 4, 'fp32'): 88.7/s 
+best ('full', 'watchtower', 'nano15', 4, 4, 'fp32_nofast'): 87.3/s 
+best ('full', 'watchtower', 'nano15', 4, 4, 'int8_nofast'): 109.4/s 
+best ('full', 'watchtower', 'nano5', 4, 4, 'fp32'): 145.6/s 
+best ('full', 'watchtower', 'nano5', 4, 4, 'fp32_nofast'): 144.9/s 
+best ('full', 'watchtower', 'nano5', 4, 4, 'int8_nofast'): 163.5/s 
+best ('full', 'well', 'nano10', 4, 4, 'fp32'): 119.6/s 
+best ('full', 'well', 'nano10', 4, 4, 'fp32_nofast'): 116.8/s 
+best ('full', 'well', 'nano10', 4, 4, 'int8_nofast'): 144.2/s 
+best ('full', 'well', 'nano15', 4, 4, 'fp32'): 102.4/s 
+best ('full', 'well', 'nano15', 4, 4, 'fp32_nofast'): 101.5/s 
+best ('full', 'well', 'nano15', 4, 4, 'int8_nofast'): 130.7/s 
+best ('full', 'well', 'nano5', 4, 4, 'fp32'): 184.1/s 
+best ('full', 'well', 'nano5', 4, 4, 'fp32_nofast'): 182.4/s 
+best ('full', 'well', 'nano5', 4, 4, 'int8_nofast'): 213.9/s 
+best ('prefix', 'watchtower', 'nano10', 4, 4, 'fp32'): 274.2/s 
+best ('prefix', 'watchtower', 'nano10', 4, 4, 'fp32_shared'): 290.9/s 
+best ('prefix', 'watchtower', 'nano10', 4, 4, 'int8_nofast'): 279.9/s 
+best ('prefix', 'watchtower', 'nano15', 4, 4, 'fp32'): 252.4/s 
+best ('prefix', 'watchtower', 'nano15', 4, 4, 'fp32_shared'): 271.0/s 
+best ('prefix', 'watchtower', 'nano15', 4, 4, 'int8_nofast'): 260.6/s 
+best ('prefix', 'watchtower', 'nano5', 4, 4, 'fp32'): 304.1/s 
+best ('prefix', 'watchtower', 'nano5', 4, 4, 'fp32_shared'): 316.5/s 
+best ('prefix', 'watchtower', 'nano5', 4, 4, 'int8_nofast'): 307.9/s 
+best ('prefix', 'well', 'nano10', 4, 4, 'fp32'): 446.6/s >= 400 (v0 target, to be re-derived at STOP C)
+best ('prefix', 'well', 'nano10', 4, 4, 'fp32_shared'): 490.6/s >= 400 (v0 target, to be re-derived at STOP C)
+best ('prefix', 'well', 'nano10', 4, 4, 'int8_nofast'): 461.8/s >= 400 (v0 target, to be re-derived at STOP C)
+best ('prefix', 'well', 'nano15', 4, 4, 'fp32'): 389.3/s 
+best ('prefix', 'well', 'nano15', 4, 4, 'fp32_shared'): 434.3/s >= 400 (v0 target, to be re-derived at STOP C)
+best ('prefix', 'well', 'nano15', 4, 4, 'int8_nofast'): 407.8/s >= 400 (v0 target, to be re-derived at STOP C)
+best ('prefix', 'well', 'nano5', 4, 4, 'fp32'): 528.8/s >= 400 (v0 target, to be re-derived at STOP C)
+best ('prefix', 'well', 'nano5', 4, 4, 'fp32_shared'): 566.8/s >= 400 (v0 target, to be re-derived at STOP C)
+best ('prefix', 'well', 'nano5', 4, 4, 'int8_nofast'): 540.1/s >= 400 (v0 target, to be re-derived at STOP C)
+spike parts 48 rc=0 2026-12-14T19:51:25+05:30
+done 2026-12-14T19:51:25+05:30

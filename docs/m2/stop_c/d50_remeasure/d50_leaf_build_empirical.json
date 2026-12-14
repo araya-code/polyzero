@@ -1,0 +1,105 @@
+{
+ "rule": "empirical",
+ "hist_sha": "d3e64fd39dd05b89425c96bd24acc786462a65c8304689d5b022def9e44deb29",
+ "well": {
+  "tokens": 47,
+  "children": 706,
+  "not_identical": 0,
+  "errors": 5,
+  "old_part_cache": {
+   "part_hit": 3773,
+   "part_miss": 417,
+   "clamped_children": 89,
+   "clamp_mean_ms": 2.12
+  },
+  "new_part_cache": {
+   "part_hit": 3773,
+   "part_miss": 417,
+   "clamped_children": 38,
+   "clamp_mean_ms": 1.8
+  },
+  "classes": {
+   "end": {
+    "children": 16,
+    "old_ms": 0.512,
+    "new_ms": 0.523,
+    "ops_reused": 0,
+    "ops_replayed": 0
+   },
+   "new_part": {
+    "children": 354,
+    "old_ms": 0.444,
+    "new_ms": 0.437,
+    "ops_reused": 0,
+    "ops_replayed": 192
+   },
+   "next_op": {
+    "children": 144,
+    "old_ms": 0.784,
+    "new_ms": 0.515,
+    "ops_reused": 156,
+    "ops_replayed": 106
+   },
+   "pose": {
+    "children": 192,
+    "old_ms": 1.231,
+    "new_ms": 0.742,
+    "ops_reused": 199,
+    "ops_replayed": 121
+   }
+  },
+  "old_ms_per_child": 0.729,
+  "new_ms_per_child": 0.538
+ },
+ "watchtower": {
+  "tokens": 41,
+  "children": 616,
+  "not_identical": 0,
+  "errors": 7,
+  "old_part_cache": {
+   "part_hit": 2086,
+   "part_miss": 381,
+   "clamped_children": 108,
+   "clamp_mean_ms": 13.25
+  },
+  "new_part_cache": {
+   "part_hit": 2086,
+   "part_miss": 381,
+   "clamped_children": 51,
+   "clamp_mean_ms": 11.32
+  },
+  "classes": {
+   "end": {
+    "children": 16,
+    "old_ms": 0.377,
+    "new_ms": 0.391,
+    "ops_reused": 0,
+    "ops_replayed": 0
+   },
+   "new_part": {
+    "children": 232,
+    "old_ms": 0.363,
+    "new_ms": 0.386,
+    "ops_reused": 0,
+    "ops_replayed": 128
+   },
+   "next_op": {
+    "children": 240,
+    "old_ms": 1.477,
+    "new_ms": 0.897,
+    "ops_reused": 352,
+    "ops_replayed": 180
+   },
+   "pose": {
+    "children": 128,
+    "old_ms": 10.08,
+    "new_ms": 4.747,
+    "ops_reused": 215,
+    "ops_replayed": 76
+   }
+  },
+  "old_ms_per_child": 2.817,
+  "new_ms_per_child": 1.491
+ },
+ "peak_rss_mb": 106.3
+}

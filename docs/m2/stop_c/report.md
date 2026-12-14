@@ -23,3 +23,31 @@ Builder wall per eval (D47 (7), report only): not re-measured here.
 build miss 1.359 (41 %) · batched leaf render 0.806 (24 %) · leaf head 0.525 (16 %) · trunk/K 0.334 (10 %) · canvas/K 0.168 (5 %) · rgb diff 0.078 (2 %) · part encode 0.036 (1 %). Bar 595/s = 1.681 ms -> need -1.625 ms (build -> 0 alone: ~513/s).
 Build miss inside (cProfile, 1000 misses, last part's prim size changed): finalize ~36 % (2.4 calls/miss; flat_convex_mask 22 %), whole-program validation (analyse + normalise) ~21 %, rotation matrices via np.eye ~14 %, cache-key hashing (_frozen) ~8 %; Program round trip 0.1 ms. Well ~ same (1.10 ms).
 Advisor (~19:20): order build -> render -> head; each with the old path kept + an equivalence test (mesh sha / pixel-identical canvas / logits 1e-5 + same argmax + same programs); hit rates only from step 8's real sibling pattern (K 16 children of one parent, one part changed); cap caches, report peak RAM (D29); re-measure both models; 1-day box, one alone run.
+
+## D50 re-measure (rule 2): one run alone, 14 Dec 19:47-19:51 IST, at 5be352d (load 0.16-0.78 before each step)
+Evidence `docs/m2/stop_c/d50_remeasure/` (driver, log, leaf-build JSONs, spike rows, SHA256SUMS).
+Leaf = op-prefix build cache (miss = step-8 sibling pattern, amendments 1 + 2) + leaf render v2 + shared-memory head; all exact
+(kernel guard 0/4498 differ; render v2 = v1 byte for byte, composites 0 mismatches; head logits within 1e-5, same order).
+
+**e2e valued leaves/s, CPU-4, fp32 (shared head), v4 g4 beam 8 K 16:**
+| parts tokens | model | nano5 | nano10 | nano15 |
+|---|---|---|---|---|
+| 48 | well | 566.8 | 490.6 | 434.3 |
+| 48 | **watchtower (worse)** | **316.5** | 290.9 | 271.0 |
+| 96 | well | 520.1 | 433.4 | 374.0 |
+| 96 | **watchtower (worse)** | **295.5** | 263.4 | 242.8 |
+
+**Build miss, ms per child (1 thread), rule (b) = pass rule / uniform = reported:**
+| model | (b) old cache -> new | clamped children (b) | clamp ms | clamp share of build | uniform new | uniform clamped |
+|---|---|---|---|---|---|---|
+| well | 0.729 -> 0.538 | 38/706 (5.4 %) | 1.80 | 18 % | 0.701 | 66/732 (9.0 %) at 3.16 ms |
+| watchtower | 2.817 -> 1.491 | 51/616 (8.3 %) | 11.32 | **63 %** | 2.847 | 82/639 (12.8 %) at 17.35 ms |
+Per position class, watchtower (b) new ms: end .39 · new_part .39 · next_op .90 · pose 4.75 (old 10.08). Old first-op miss (reported
+alongside): watchtower 1.195 ms, well 0.70 ms. Part-cache hits 2086/2467 (watchtower), 3773/4190 (well). Peak RSS 106 MB.
+Leaf render v2 per child: watchtower 0.90 ms, well 0.47 ms.
+
+**Verdict: STOP C FAIL at the 10 % share** (best worse-model trunk nano5 p48 316.5/s vs 595 = 53 %). Also **below the 20 % pass
+bar** (328 = 298 + 10 % margin): 316.5 (p48) / 295.5 (p96). Gain over run 4: +7 % (p48 295.1 -> 316.5).
+Where the watchtower time goes (3.16 ms per child): build 1.49 (of which width-clamp bisections 0.94) · render .90 · head .30 ·
+trunk/K .20 · canvas/K .16 · rgb .09. The non-clamped build mean is 0.60 ms: the D22 clamp on too-wide inset/bevel widths is the
+single largest leaf cost.
