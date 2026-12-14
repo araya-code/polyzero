@@ -1,0 +1,125 @@
+{
+ "arm": "scalar",
+ "bars": {
+  "10%": 595.0,
+  "20%": 328.0
+ },
+ "rows": {
+  "chosen": {
+   "48": {
+    "per_model": {
+     "nano5/well": 772.6,
+     "nano5/watchtower": 444.9,
+     "nano10/well": 630.7,
+     "nano10/watchtower": 395.3,
+     "nano15/well": 542.5,
+     "nano15/watchtower": 358.1
+    },
+    "worse": {
+     "nano5": 444.9,
+     "nano10": 395.3,
+     "nano15": 358.1
+    }
+   },
+   "96": {
+    "per_model": {
+     "nano5/well": 697.0,
+     "nano5/watchtower": 418.2,
+     "nano10/well": 536.4,
+     "nano10/watchtower": 358.0,
+     "nano15/well": 452.1,
+     "nano15/watchtower": 318.6
+    },
+    "worse": {
+     "nano5": 418.2,
+     "nano10": 358.0,
+     "nano15": 318.6
+    }
+   },
+   "outcome": {
+    "band": "328-595 (20 % share, no further leaf round)",
+    "trunk": "nano15",
+    "large_p96_pass": false
+   }
+  },
+  "python": {
+   "48": {
+    "per_model": {
+     "nano5/well": 591.6,
+     "nano5/watchtower": 319.1,
+     "nano10/well": 506.2,
+     "nano10/watchtower": 292.8,
+     "nano15/well": 446.6,
+     "nano15/watchtower": 272.3
+    },
+    "worse": {
+     "nano5": 319.1,
+     "nano10": 292.8,
+     "nano15": 272.3
+    }
+   },
+   "96": {
+    "per_model": {
+     "nano5/well": 535.3,
+     "nano5/watchtower": 281.3,
+     "nano10/well": 442.9,
+     "nano10/watchtower": 252.2,
+     "nano15/well": 382.1,
+     "nano15/watchtower": 232.9
+    },
+    "worse": {
+     "nano5": 281.3,
+     "nano10": 252.2,
+     "nano15": 232.9
+    }
+   },
+   "outcome": {
+    "band": "< 328 (FAIL recorded; gate (b) decides at step 8)",
+    "trunk": "nano5",
+    "large_p96_pass": false
+   }
+  },
+  "derived_numpy_rust_raster": {
+   "48": {
+    "per_model": {
+     "nano5/well": 708.8,
+     "nano5/watchtower": 359.8,
+     "nano10/well": 587.5,
+     "nano10/watchtower": 326.6,
+     "nano15/well": 510.3,
+     "nano15/watchtower": 300.8
+    },
+    "worse": {
+     "nano5": 359.8,
+     "nano10": 326.6,
+     "nano15": 300.8
+    }
+   },
+   "96": {
+    "per_model": {
+     "nano5/well": 644.7,
+     "nano5/watchtower": 342.1,
+     "nano10/well": 504.9,
+     "nano10/watchtower": 300.7,
+     "nano15/well": 429.5,
+     "nano15/watchtower": 272.4
+    },
+    "worse": {
+     "nano5": 342.1,
+     "nano10": 300.7,
+     "nano15": 272.4
+    }
+   },
+   "outcome": {
+    "band": "328-595 (20 % share, no further leaf round)",
+    "trunk": "nano5",
+    "large_p96_pass": true
+   }
+  }
+ },
+ "verdict": {
+  "band": "328-595 (20 % share, no further leaf round)",
+  "trunk": "nano15",
+  "large_p96_pass": false
+ }
+}
