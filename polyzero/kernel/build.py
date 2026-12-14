@@ -68,6 +68,8 @@ class BuildCache:
         self.items[key] = value
 
 
+_EYE4 = np.eye(4)  # copied, never written: np.eye is slow for tiny matrices
+
 _TOO_WIDE = {"inset_too_wide", "bevel_too_wide"}
 
 
@@ -145,7 +147,7 @@ def _apply(mesh, op, cfg):
 
 def _rigid(p):
     """The translate and rotate of an xform op; scale is not inherited."""
-    out = np.eye(4)
+    out = _EYE4.copy()
     out[:3, :3] = ops.rotation(p["rotate"])
     out[:3, 3] = p["translate"]
     return out
@@ -155,7 +157,7 @@ def _local(part, cfg, ops=None, prefix=None):
     """The part's mesh in its parent's frame, and the rigid transform its xforms add. With a _PrefixLRU, resume
     from the longest cached op prefix (same states, so the same bytes) and cache every new state."""
     seq = part.ops if ops is None else ops
-    rigid = np.eye(4)
+    rigid = _EYE4.copy()
     mesh = None
     start, keys = 0, []
     if prefix is not None:
@@ -226,7 +228,7 @@ def _frozen(value):
 def _cached(part, cfg, cache):
     """(pre-pose mesh, its rigid frame, pose 4x4, digest). mesh = pose @ pre-pose mesh."""
     index, with_rotate = _pose(part)
-    ops, pose = part.ops, np.eye(4)
+    ops, pose = part.ops, _EYE4.copy()
     if index is not None:
         p = ops[index].params
         pose = _rigid({"translate": p["translate"],
@@ -258,7 +260,7 @@ def _suffix(axes):
 
 
 def _reflection(axes):
-    m = np.eye(4)
+    m = _EYE4.copy()
     for a in axes:
         i = "xy".index(a)
         m[i, i] = -1
@@ -291,7 +293,7 @@ def build(program, cfg, cache=None) -> list:
     order = sorted(program.parts, key=lambda p: (sum(1 for _ in chain(p)), p.name))
     frames, axes, out = {}, {}, []
     for part in order:
-        outer = frames[part.parent] if part.parent else np.eye(4)
+        outer = frames[part.parent] if part.parent else _EYE4.copy()
         if cache is None:
             mesh, rigid = _local(part, cfg)
             mesh.verts = mesh.verts @ outer[:3, :3].T + outer[:3, 3]

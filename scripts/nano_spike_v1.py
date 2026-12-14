@@ -315,18 +315,7 @@ def leaf_render_rows(cfg, path, res, views_n, ks, reps):
     return rows
 
 
-class LeafHead(nn.Module):
-    """Value-only leaf head: queries (summary + new part + child canvas tokens) attend to the cached parent states."""
-
-    def __init__(self, d, heads, layers=2):
-        super().__init__()
-        layer = nn.TransformerDecoderLayer(d, heads, 4 * d, dropout=0.0, activation="gelu", batch_first=True,
-                                           norm_first=True)
-        self.dec = nn.TransformerDecoder(layer, layers)
-        self.value = nn.Linear(d, 1)
-
-    def forward(self, q, memory, mem_pad):
-        return self.value(self.dec(q, memory, memory_key_padding_mask=mem_pad)[:, 0])
+from polyzero.model.leaf import LeafHead  # noqa: E402  (moved to the package for the D50 leaf round; same module)
 
 
 def main():
@@ -345,6 +334,11 @@ def main():
     ap.add_argument("--no-batched", action="store_true", help="skip the batched-children raster rows")
     ap.add_argument("--leaf-batched", action="store_true",
                     help="D47 leaf: batched render + composite inside the leaf (replaces the per-child incremental render)")
+    ap.add_argument("--head-shared", action="store_true",
+                    help="D50: also time LeafHead.forward_shared (parent memory K/V once per expansion; same function)")
+    ap.add_argument("--leaf-build", default=None,
+                    help="D50 amendment: scripts/leaf_sibling_build.py JSON (rule empirical); its new-cache ms/child "
+                         "replaces the first-op build miss in the leaf (the first-op miss is still reported)")
     a = ap.parse_args()
     if torch.cuda.is_available():
         raise SystemExit("refusing: hide the GPU (CUDA/HIP/ROCR_VISIBLE_DEVICES empty); the spike is CPU only")
@@ -403,6 +397,12 @@ def main():
             for vn in a.views:
                 r = render[(path.stem, res, vn)]
                 build_s = r.get("build_ops_change") or r.get("build_pose_change") or 0.0  # a new part = a miss
+                first_op_s = build_s
+                if a.leaf_build:
+                    lb = json.loads(Path(a.leaf_build).read_text())
+                    if lb.get("rule") != "empirical":
+                        raise SystemExit("--leaf-build must be a rule-empirical leaf_sibling_build run (D50 amendment 2)")
+                    build_s = lb[path.stem]["new_ms_per_child"] / 1e3
                 for grid in a.grids:
                     m = PolyBrain(cfg, d, layers, heads, views=vn, res=res, grid=grid).eval()
                     with torch.inference_mode():
@@ -426,6 +426,8 @@ def main():
                                   f"e2e {e2e:6.1f} leaf/s (overhead {over * 1000:.2f} ms)", flush=True)
                     head = LeafHead(d, heads).eval()
                     hkinds = [("fp32", head)]
+                    if a.head_shared:
+                        hkinds.append(("fp32_shared", head))
                     if grid == 4 and vn == 4:
                         hkinds.append(("int8_nofast", NoFastPath(torch.ao.quantization.quantize_dynamic(
                             head, {nn.Linear}, dtype=torch.qint8))))
@@ -443,7 +445,10 @@ def main():
                                     mem = torch.randn(1, mem_len, d).expand(k, -1, -1)
                                     pad = torch.zeros(k, mem_len, dtype=torch.bool)
                                     q = torch.randn(k, 2 + grid * grid, d)
-                                    hd = timed(lambda: hm(q, mem, pad), a.reps)
+                                    if hk == "fp32_shared":  # memory K/V once per expansion, inside the timing
+                                        hd = timed(lambda: hm.forward_shared(q, hm.memory_kv(mem[:1])), a.reps)
+                                    else:
+                                        hd = timed(lambda: hm(q, mem, pad), a.reps)
                                 o = over
                                 if a.leaf_batched:  # D47 leaf: batched render per child replaces the incremental render
                                     o = over - r["incremental_mean"] + leafr[(path.stem, vn, k)]
@@ -456,7 +461,8 @@ def main():
                                       "expansions_per_s": round(1 / trunk, 1),
                                       "valued_children_per_s": round(1 / child, 1),
                                       "e2e_valued_per_s_at_k": round(1 / per_valued, 1),
-                                      "head_params": n_params(head)})
+                                      "head_params": n_params(head), "build_s": round(build_s, 6),
+                                      "build_first_op_s": round(first_op_s, 6), "leaf_build": a.leaf_build})
                                 print(f"{path.stem} {preset} v{vn} g{grid} beam {beam} K {k:2d} {hk:11s}: "
                                       f"expansions {1 / trunk:6.1f}/s valued {1 / child:6.1f}/s "
                                       f"e2e {1 / per_valued:6.1f}/s", flush=True)

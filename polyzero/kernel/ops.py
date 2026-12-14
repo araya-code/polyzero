@@ -4,13 +4,16 @@ import numpy as np
 from .mesh import EPS, KernelError, Mesh, combine, edge, newell, pairs, unit
 
 
+_EYE3 = np.eye(3)
+
+
 def rotation(degrees):
     """XYZ Euler, as in Blender: R = Rz @ Ry @ Rx."""
-    out = np.eye(3)
+    out = _EYE3.copy()
     for axis, angle in enumerate(np.radians(degrees)):
         c, s = np.cos(angle), np.sin(angle)
         i, j = (axis + 1) % 3, (axis + 2) % 3
-        m = np.eye(3)
+        m = _EYE3.copy()
         m[i, i] = m[j, j] = c
         m[j, i], m[i, j] = s, -s
         out = m @ out
