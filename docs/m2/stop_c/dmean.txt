@@ -1,0 +1,8 @@
+primary (all yielded + the 7): n tiny 2399 mean 27.4, small 2401 mean 37.2, medium 601 mean 87.8 -> D_mean 41.59
+   bar (valued leaves/s, CPU-4): share 5% 1191/s, share 10% 595/s, share 20% 298/s
+de-duplicated by token sha256: n tiny 2391 mean 27.5, small 2395 mean 37.3, medium 601 mean 87.8 -> D_mean 41.60
+   bar (valued leaves/s, CPU-4): share 5% 1191/s, share 10% 596/s, share 20% 298/s
+  fence_section   small 27.4, tiny 18.1
+  pine_tree       small 33.8, tiny 24.6
+  rocket          medium 87.9, small 42.5, tiny 31.7
+  treasure_chest  small 45.3, tiny 35.5

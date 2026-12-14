@@ -1,0 +1,94 @@
+python 3.14.4 torch 2.14.1+rocm7.2 threads 4 interop 1 Linux-7.0.0-48-generic-x86_64-with-glibc2.43 load 0.85 run def67d6dfee8
+render well res 64 views 6: tris 620 parts 13 source_parts 12 rasterise_all 5.63ms channels 0.20ms triangle_soup 1.24ms build_pose_change 0.61ms build_ops_change 0.82ms rgb_diff 0.09ms incremental_mean 2.11ms incremental_max 3.62ms composite_mismatch_pixels_total 0 composite_pixels_per_check 24576 composite_checks 12 cache_bytes_per_node 122880
+render well res 64 views 4: tris 620 parts 13 source_parts 12 rasterise_all 4.76ms channels 0.16ms triangle_soup 1.25ms build_pose_change 0.61ms build_ops_change 0.80ms rgb_diff 0.09ms incremental_mean 1.89ms incremental_max 3.22ms composite_mismatch_pixels_total 0 composite_pixels_per_check 16384 composite_checks 12 cache_bytes_per_node 81920
+render well res 128 views 6: tris 620 parts 13 source_parts 12 rasterise_all 8.28ms channels 0.49ms triangle_soup 1.25ms build_pose_change 0.61ms build_ops_change 0.84ms rgb_diff 0.28ms incremental_mean 3.10ms incremental_max 5.33ms composite_mismatch_pixels_total 0 composite_pixels_per_check 98304 composite_checks 12 cache_bytes_per_node 491520
+render well res 128 views 4: tris 620 parts 13 source_parts 12 rasterise_all 7.13ms channels 0.38ms triangle_soup 1.26ms build_pose_change 0.62ms build_ops_change 0.80ms rgb_diff 0.19ms incremental_mean 2.72ms incremental_max 4.63ms composite_mismatch_pixels_total 0 composite_pixels_per_check 65536 composite_checks 12 cache_bytes_per_node 327680
+render watchtower res 64 views 6: tris 2754 parts 8 source_parts 8 rasterise_all 7.05ms channels 0.21ms triangle_soup 5.33ms build_pose_change 0.43ms build_ops_change 1.40ms rgb_diff 0.10ms incremental_mean 2.65ms incremental_max 5.33ms composite_mismatch_pixels_total 0 composite_pixels_per_check 24576 composite_checks 8 cache_bytes_per_node 122880
+render watchtower res 64 views 4: tris 2754 parts 8 source_parts 8 rasterise_all 5.70ms channels 0.16ms triangle_soup 5.31ms build_pose_change 0.43ms build_ops_change 1.36ms rgb_diff 0.08ms incremental_mean 2.34ms incremental_max 4.44ms composite_mismatch_pixels_total 0 composite_pixels_per_check 16384 composite_checks 8 cache_bytes_per_node 81920
+render watchtower res 128 views 6: tris 2754 parts 8 source_parts 8 rasterise_all 14.33ms channels 0.50ms triangle_soup 5.30ms build_pose_change 0.44ms build_ops_change 1.38ms rgb_diff 0.28ms incremental_mean 3.96ms incremental_max 7.77ms composite_mismatch_pixels_total 0 composite_pixels_per_check 98304 composite_checks 8 cache_bytes_per_node 491520
+render watchtower res 128 views 4: tris 2754 parts 8 source_parts 8 rasterise_all 8.55ms channels 0.37ms triangle_soup 5.28ms build_pose_change 0.43ms build_ops_change 1.40ms rgb_diff 0.19ms incremental_mean 3.51ms incremental_max 6.73ms composite_mismatch_pixels_total 0 composite_pixels_per_check 65536 composite_checks 8 cache_bytes_per_node 327680
+leaf render well v4 K 16: 0.64 ms/child (composite mismatches 0)
+leaf render watchtower v4 K 16: 0.81 ms/child (composite mismatches 0)
+/home/arjun/polyzero-m2/scripts/nano_spike_v1.py:413: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+For migrations of users: 
+1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+see https://github.com/pytorch/ao/issues/2259 for more details
+  kinds.append(("int8_nofast", NoFastPath(torch.ao.quantization.quantize_dynamic(
+/home/arjun/polyzero/.venv/lib/python3.14/site-packages/torch/ao/nn/quantized/modules/utils.py:72: UserWarning: torch.quantize_per_tensor, torch.quantize_per_channel and other quantized tensor creation functions that produce tensors with dtype torch.quint8, torch.qint8, and torch.qint32 are deprecated and will be removed in a future PyTorch release. Please see https://github.com/pytorch/pytorch/issues/184982 for more information. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/quantized/Quantizer.cpp:111.)
+  qweight = torch.quantize_per_tensor(
+well nano5 v4 g4 b16 fp32       : net   148.7 e2e  104.9 leaf/s (overhead 2.80 ms)
+well nano5 v4 g4 b16 fp32_nofast: net   174.7 e2e  117.2 leaf/s (overhead 2.80 ms)
+well nano5 v4 g4 b16 int8_nofast: net   229.5 e2e  139.6 leaf/s (overhead 2.80 ms)
+/home/arjun/polyzero-m2/scripts/nano_spike_v1.py:430: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+For migrations of users: 
+1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+see https://github.com/pytorch/ao/issues/2259 for more details
+  hkinds.append(("int8_nofast", NoFastPath(torch.ao.quantization.quantize_dynamic(
+well nano5 v4 g4 beam 8 K 16 fp32       : expansions  189.0/s valued  447.6/s e2e  389.9/s
+well nano5 v4 g4 beam 8 K 16 int8_nofast: expansions  189.0/s valued  456.4/s e2e  396.6/s
+/home/arjun/polyzero-m2/scripts/nano_spike_v1.py:413: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+For migrations of users: 
+1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+see https://github.com/pytorch/ao/issues/2259 for more details
+  kinds.append(("int8_nofast", NoFastPath(torch.ao.quantization.quantize_dynamic(
+well nano10 v4 g4 b16 fp32       : net    82.5 e2e   66.9 leaf/s (overhead 2.81 ms)
+well nano10 v4 g4 b16 fp32_nofast: net    92.4 e2e   73.3 leaf/s (overhead 2.81 ms)
+well nano10 v4 g4 b16 int8_nofast: net   123.8 e2e   91.8 leaf/s (overhead 2.81 ms)
+well nano10 v4 g4 beam 8 K 16 fp32       : expansions  101.8/s valued  399.3/s e2e  320.7/s
+well nano10 v4 g4 beam 8 K 16 int8_nofast: expansions  101.8/s valued  413.1/s e2e  329.5/s
+well nano15 v4 g4 b16 fp32       : net    69.7 e2e   58.3 leaf/s (overhead 2.81 ms)
+well nano15 v4 g4 b16 fp32_nofast: net    71.0 e2e   59.2 leaf/s (overhead 2.81 ms)
+well nano15 v4 g4 b16 int8_nofast: net    95.1 e2e   75.1 leaf/s (overhead 2.81 ms)
+well nano15 v4 g4 beam 8 K 16 fp32       : expansions   78.1/s valued  359.5/s e2e  279.2/s
+well nano15 v4 g4 beam 8 K 16 int8_nofast: expansions   78.1/s valued  377.8/s e2e  290.1/s
+watchtower nano5 v4 g4 b16 fp32       : net   183.1 e2e  107.9 leaf/s (overhead 3.81 ms)
+watchtower nano5 v4 g4 b16 fp32_nofast: net   194.3 e2e  111.7 leaf/s (overhead 3.81 ms)
+watchtower nano5 v4 g4 b16 int8_nofast: net   267.6 e2e  132.5 leaf/s (overhead 3.81 ms)
+watchtower nano5 v4 g4 beam 8 K 16 fp32       : expansions  187.2/s valued  336.6/s e2e  302.6/s
+watchtower nano5 v4 g4 beam 8 K 16 int8_nofast: expansions  187.2/s valued  342.5/s e2e  307.4/s
+watchtower nano10 v4 g4 b16 fp32       : net   100.9 e2e   72.9 leaf/s (overhead 3.81 ms)
+watchtower nano10 v4 g4 b16 fp32_nofast: net   101.9 e2e   73.4 leaf/s (overhead 3.81 ms)
+watchtower nano10 v4 g4 b16 int8_nofast: net   145.8 e2e   93.7 leaf/s (overhead 3.81 ms)
+watchtower nano10 v4 g4 beam 8 K 16 fp32       : expansions  102.2/s valued  310.5/s e2e  260.9/s
+watchtower nano10 v4 g4 beam 8 K 16 int8_nofast: expansions  102.2/s valued  318.6/s e2e  266.7/s
+watchtower nano15 v4 g4 b16 fp32       : net    72.8 e2e   57.0 leaf/s (overhead 3.82 ms)
+watchtower nano15 v4 g4 b16 fp32_nofast: net    67.9 e2e   53.9 leaf/s (overhead 3.82 ms)
+watchtower nano15 v4 g4 b16 int8_nofast: net    93.3 e2e   68.8 leaf/s (overhead 3.82 ms)
+watchtower nano15 v4 g4 beam 8 K 16 fp32       : expansions   77.5/s valued  284.9/s e2e  231.7/s
+watchtower nano15 v4 g4 beam 8 K 16 int8_nofast: expansions   77.5/s valued  296.6/s e2e  239.4/s
+best ('full', 'watchtower', 'nano10', 4, 4, 'fp32'): 72.9/s 
+best ('full', 'watchtower', 'nano10', 4, 4, 'fp32_nofast'): 73.4/s 
+best ('full', 'watchtower', 'nano10', 4, 4, 'int8_nofast'): 93.7/s 
+best ('full', 'watchtower', 'nano15', 4, 4, 'fp32'): 57.0/s 
+best ('full', 'watchtower', 'nano15', 4, 4, 'fp32_nofast'): 53.9/s 
+best ('full', 'watchtower', 'nano15', 4, 4, 'int8_nofast'): 68.8/s 
+best ('full', 'watchtower', 'nano5', 4, 4, 'fp32'): 107.9/s 
+best ('full', 'watchtower', 'nano5', 4, 4, 'fp32_nofast'): 111.7/s 
+best ('full', 'watchtower', 'nano5', 4, 4, 'int8_nofast'): 132.5/s 
+best ('full', 'well', 'nano10', 4, 4, 'fp32'): 66.9/s 
+best ('full', 'well', 'nano10', 4, 4, 'fp32_nofast'): 73.3/s 
+best ('full', 'well', 'nano10', 4, 4, 'int8_nofast'): 91.8/s 
+best ('full', 'well', 'nano15', 4, 4, 'fp32'): 58.3/s 
+best ('full', 'well', 'nano15', 4, 4, 'fp32_nofast'): 59.2/s 
+best ('full', 'well', 'nano15', 4, 4, 'int8_nofast'): 75.1/s 
+best ('full', 'well', 'nano5', 4, 4, 'fp32'): 104.9/s 
+best ('full', 'well', 'nano5', 4, 4, 'fp32_nofast'): 117.2/s 
+best ('full', 'well', 'nano5', 4, 4, 'int8_nofast'): 139.6/s 
+best ('prefix', 'watchtower', 'nano10', 4, 4, 'fp32'): 260.9/s 
+best ('prefix', 'watchtower', 'nano10', 4, 4, 'int8_nofast'): 266.7/s 
+best ('prefix', 'watchtower', 'nano15', 4, 4, 'fp32'): 231.7/s 
+best ('prefix', 'watchtower', 'nano15', 4, 4, 'int8_nofast'): 239.4/s 
+best ('prefix', 'watchtower', 'nano5', 4, 4, 'fp32'): 302.6/s 
+best ('prefix', 'watchtower', 'nano5', 4, 4, 'int8_nofast'): 307.4/s 
+best ('prefix', 'well', 'nano10', 4, 4, 'fp32'): 320.7/s 
+best ('prefix', 'well', 'nano10', 4, 4, 'int8_nofast'): 329.5/s 
+best ('prefix', 'well', 'nano15', 4, 4, 'fp32'): 279.2/s 
+best ('prefix', 'well', 'nano15', 4, 4, 'int8_nofast'): 290.1/s 
+best ('prefix', 'well', 'nano5', 4, 4, 'fp32'): 389.9/s 
+best ('prefix', 'well', 'nano5', 4, 4, 'int8_nofast'): 396.6/s 
