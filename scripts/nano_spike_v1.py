@@ -272,6 +272,49 @@ def batched_rows(cfg, path, res, views_n, ks, reps):
     return rows
 
 
+def leaf_render_rows(cfg, path, res, views_n, ks, reps):
+    """D47 leaf render: K children of one expansion, ONE batched rasterise + per-child channels + composite
+    against the cached rest-of-model canvas (the parent state); checks the composite colours equal the full raster."""
+    p = ir.load(path)
+    parts = build(p, cfg)
+    soup = triangle_soup(parts)
+    views = camera_rig(cfg, *frame(soup["verts"].reshape(-1, 3)))[:views_n]
+    full = channels(soup, *rasterise(soup, views, res, cfg))["colour"]
+    base = np.array([parts[i].name.partition(MIRROR_TAG)[0] for i in soup["part"]])
+    entries = []
+    for sp in p.parts:
+        changed = base == sp.name
+        if not changed.any():
+            continue
+        one, rest = sub(soup, changed), sub(soup, ~changed)
+        if (~changed).any():
+            d_rest, t_rest = rasterise(rest, views, res, cfg)
+            c_rest = channels(rest, d_rest, t_rest)["colour"]
+        else:
+            d_rest = c_rest = None
+        entries.append((one, d_rest, c_rest))
+    rows = []
+    for k in ks:
+        kids = [entries[i % len(entries)] for i in range(k)]
+
+        def step():
+            outs = []
+            for (one, d_rest, c_rest), (d, t) in zip(kids, rasterise_many([e[0] for e in kids], views, res, cfg)):
+                c = channels(one, d, t)["colour"]
+                if d_rest is not None:
+                    closer = d < d_rest
+                    outs.append(torch.where(closer, c, c_rest))
+                else:
+                    outs.append(c)
+            return outs
+
+        sec = timed(step, max(3, reps // 4), 1)
+        mism = sum(int((c != full).sum()) for c in step())
+        rows.append({"example": path.stem, "res": res, "views": views_n, "children": k,
+                     "leaf_render_s": sec, "leaf_render_per_child_s": sec / k, "composite_mismatch_pixels": mism})
+    return rows
+
+
 class LeafHead(nn.Module):
     """Value-only leaf head: queries (summary + new part + child canvas tokens) attend to the cached parent states."""
 
@@ -300,6 +343,8 @@ def main():
     ap.add_argument("--views", type=int, nargs="+", default=[6, 4], help="view counts for the network rows")
     ap.add_argument("--grids", type=int, nargs="+", default=[8, 4], help="canvas grids for the network rows")
     ap.add_argument("--no-batched", action="store_true", help="skip the batched-children raster rows")
+    ap.add_argument("--leaf-batched", action="store_true",
+                    help="D47 leaf: batched render + composite inside the leaf (replaces the per-child incremental render)")
     a = ap.parse_args()
     if torch.cuda.is_available():
         raise SystemExit("refusing: hide the GPU (CUDA/HIP/ROCR_VISIBLE_DEVICES empty); the spike is CPU only")
@@ -342,6 +387,15 @@ def main():
                       f" batched {r['batched_s'] * 1e3:.1f} ms ({r['per_child_batched_s'] * 1e3:.2f} ms/child),"
                       f" byte-identical {r['byte_identical']}", flush=True)
 
+    res = 64
+    leafr = {}
+    for path in (exs if a.leaf_batched else []):
+        for vn in a.views:
+            for r in leaf_render_rows(cfg, path, res, vn, a.children, a.reps):
+                leafr[(path.stem, vn, r["children"])] = r["leaf_render_per_child_s"]
+                emit({"kind": "leaf_render", **r})
+                print(f"leaf render {path.stem} v{vn} K {r['children']:2d}: {r['leaf_render_per_child_s'] * 1e3:.2f} ms/child"
+                      f" (composite mismatches {r['composite_mismatch_pixels']})", flush=True)
     res = 64
     for path in ([] if a.render_only else exs):
         for preset in a.presets:
@@ -390,12 +444,15 @@ def main():
                                     pad = torch.zeros(k, mem_len, dtype=torch.bool)
                                     q = torch.randn(k, 2 + grid * grid, d)
                                     hd = timed(lambda: hm(q, mem, pad), a.reps)
-                                child = over + (cnn + hd) / k
+                                o = over
+                                if a.leaf_batched:  # D47 leaf: batched render per child replaces the incremental render
+                                    o = over - r["incremental_mean"] + leafr[(path.stem, vn, k)]
+                                child = o + (cnn + hd) / k
                                 per_valued = child + trunk / k
                                 emit({"kind": "prefix_head", "example": path.stem, "preset": preset, "views": vn,
                                       "grid": grid, "beam": beam, "children": k, "dtype": hk,
                                       "trunk_per_expansion_s": round(trunk, 5), "canvas_s": round(cnn, 5),
-                                      "head_s": round(hd, 5), "overhead_s": round(over, 6),
+                                      "head_s": round(hd, 5), "overhead_s": round(o, 6), "leaf_batched": a.leaf_batched,
                                       "expansions_per_s": round(1 / trunk, 1),
                                       "valued_children_per_s": round(1 / child, 1),
                                       "e2e_valued_per_s_at_k": round(1 / per_valued, 1),
