@@ -37,6 +37,7 @@ grid_snap_m: 0.01
 angle_snap_deg: 7.5
 weld_distance_m: 0.001
 build_cache_limit: 4096           # M1.5 search: pre-pose part meshes kept by kernel.build.BuildCache (cleared when full)
+build_prefix_limit: 4096          # D50 leaf round: op-prefix states kept by BuildCache(prefix=True) (LRU); opt-in, byte-identical
 parity_tolerance: 1.0e-4
 
 # kernel

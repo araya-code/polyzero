@@ -4,6 +4,7 @@
 BEFORE its pose (the translate of its last xform, and that xform's rotate when it is the last op),
 so moving a part only re-places a cached mesh. Final results are always rebuilt without a cache.
 """
+from collections import OrderedDict
 from dataclasses import dataclass
 from itertools import combinations
 
@@ -26,13 +27,37 @@ class PartMesh:
     place: np.ndarray | None = None   # cached build only: isometry, mesh = place @ pre-pose mesh
 
 
+class _PrefixLRU:
+    """Op-prefix states for _local (D50 leaf round): the mesh + rigid after ops[:i+1] (or the KernelError at op i),
+    keyed by the exact (kind, params) prefix. Capped LRU (D29 memory rule); counts ops reused vs replayed."""
+
+    def __init__(self, limit):
+        self.limit, self.items = limit, OrderedDict()
+        self.reused = self.replayed = 0
+
+    def get(self, key):
+        hit = self.items.get(key)
+        if hit is not None:
+            self.items.move_to_end(key)
+        return hit
+
+    def put(self, key, value):
+        self.items[key] = value
+        self.items.move_to_end(key)
+        if len(self.items) > self.limit:
+            self.items.popitem(last=False)
+
+
 class BuildCache:
     """Pre-pose part meshes (or the KernelError they raise), keyed by part name + ops with the pose
-    taken out. Use one cache per cfg: cfg values are not part of the key."""
+    taken out. Use one cache per cfg: cfg values are not part of the key. prefix=True also keeps
+    op-prefix states, so a part whose ops extend a built prefix replays only the new ops (opt-in; the
+    meshes are byte-identical to prefix=False, tests/test_build_prefix.py)."""
 
-    def __init__(self, cfg):
+    def __init__(self, cfg, prefix=False):
         self.limit = cfg["build_cache_limit"]
         self.items = {}
+        self.prefix = _PrefixLRU(cfg["build_prefix_limit"]) if prefix else None
 
     def get(self, key):
         return self.items.get(key)
@@ -123,11 +148,34 @@ def _rigid(p):
     return out
 
 
-def _local(part, cfg, ops=None):
-    """The part's mesh in its parent's frame, and the rigid transform its xforms add."""
+def _local(part, cfg, ops=None, prefix=None):
+    """The part's mesh in its parent's frame, and the rigid transform its xforms add. With a _PrefixLRU, resume
+    from the longest cached op prefix (same states, so the same bytes) and cache every new state."""
+    seq = part.ops if ops is None else ops
     rigid = np.eye(4)
     mesh = None
-    for index, op in enumerate(part.ops if ops is None else ops):
+    start, keys = 0, []
+    if prefix is not None:
+        k = ()
+        for op in seq:
+            k = (k, op.kind, _frozen(op.params))
+            keys.append(k)
+        for j in range(len(seq), 0, -1):
+            hit = prefix.get(keys[j - 1])
+            if hit is None:
+                continue
+            if isinstance(hit[0], str):  # the prefix ends in a kernel error at op hit[2]
+                prefix.reused += j
+                error = KernelError(hit[0], hit[1])
+                error.part, error.op_index = part.name, hit[2]
+                raise error
+            mesh, rigid = hit
+            start = j
+            break
+        prefix.reused += start
+        prefix.replayed += len(seq) - start
+    for index in range(start, len(seq)):
+        op = seq[index]
         try:
             mesh = prims.make(op.params) if op.kind == "prim" else apply(mesh, op, cfg)
             mesh = mesh.finalize(cfg["planar_tol_m"])
@@ -135,9 +183,13 @@ def _local(part, cfg, ops=None):
                 raise KernelError("coincident_faces")
         except KernelError as e:
             e.part, e.op_index = part.name, index
+            if prefix is not None:
+                prefix.put(keys[index], (e.code, e.detail, index))
             raise
         if op.kind == "xform":
             rigid = _rigid(op.params) @ rigid
+        if prefix is not None:
+            prefix.put(keys[index], (mesh, rigid))
     return mesh, rigid
 
 
@@ -185,7 +237,7 @@ def _cached(part, cfg, cache):
     hit = cache.get(key)
     if hit is None:
         try:
-            mesh, rigid = _local(part, cfg, ops)
+            mesh, rigid = _local(part, cfg, ops, cache.prefix)
             hit = (mesh, rigid, mesh.digest())
         except KernelError as e:
             hit = (e.code, e.detail, e.op_index)
