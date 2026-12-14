@@ -102,10 +102,10 @@ def perturbed(program, pose_only, k=1):
         last["ops"] = list(last["ops"]) + [{"xform": {"translate": [0.0013, 0.0, 0.0]}}]
     else:
         prim = dict(last["ops"][0])
-        (k, v), = prim.items()
+        (kind, v), = prim.items()
         v = dict(v)
         v["size"] = [s * (1 + k / 1e4) for s in v.get("size", [1.0, 1.0, 1.0])]
-        last["ops"] = [{k: v}] + list(last["ops"][1:])
+        last["ops"] = [{kind: v}] + list(last["ops"][1:])
     return ir.from_dict(d)
 
 
@@ -175,6 +175,104 @@ def render_rows(cfg, path, res, views_n, reps):
     return out
 
 
+def rasterise_many(soups, views, res, cfg):
+    """SPIKE ONLY (advisor option 10): the K children of one expansion in ONE rasterise call. Same per-pixel maths as
+    polyzero/render/raster.py rasterise() per child (projection, per-(child, view) depth span, local triangle ids,
+    bucket windows; scatter-amin is order-independent), so the output must equal K separate calls byte for byte:
+    checked by batched_rows(). Returns [(depth (V,res,res), tri (V,res,res))] per child."""
+    from polyzero.render.rig import project
+    dev = torch.device("cpu")
+    c = cfg["render"]
+    eps, id_bits = c["edge_eps"], c["id_bits"]
+    levels = float(2 ** (62 - id_bits))
+    k, nv = len(soups), len(views)
+    counts = [len(sp["verts"]) for sp in soups]
+    tris = np.concatenate([sp["verts"] for sp in soups])
+    group = torch.as_tensor(np.repeat(np.arange(k), counts))
+    local = torch.as_tensor(np.concatenate([np.arange(n) for n in counts]), dtype=torch.int64)
+    n = len(tris)
+    px, py, pz = (torch.as_tensor(a.reshape(nv, n, 3), dtype=torch.float32).repeat(k, 1, 1)  # (k*nv, n, 3)
+                  for a in project(tris.reshape(-1, 3), views, res))
+    vgroup = torch.arange(k).repeat_interleave(nv)                                   # (k*nv,)
+    mine = vgroup[:, None] == group[None, :]                                          # (k*nv, n)
+    big = torch.tensor(float("inf"))
+    zlow = torch.where(mine[..., None], pz, big).amin(dim=(1, 2), keepdim=True)
+    zspan = (torch.where(mine[..., None], pz, -big).amax(dim=(1, 2), keepdim=True) - zlow).clamp(min=1e-6)
+    pixels, inf = res * res, torch.iinfo(torch.int64).max
+    m = k * nv
+    buffer = torch.full((m * pixels,), inf, dtype=torch.int64)
+    x0 = (px.amin(dim=2) - 0.5).floor().clamp(min=0)
+    x1 = (px.amax(dim=2) - 0.5).ceil().clamp(max=res - 1)
+    y0 = (py.amin(dim=2) - 0.5).floor().clamp(min=0)
+    y1 = (py.amax(dim=2) - 0.5).ceil().clamp(max=res - 1)
+    size = torch.maximum(x1 - x0, y1 - y0) + 1
+    area = (px[..., 1] - px[..., 0]) * (py[..., 2] - py[..., 0]) - (px[..., 2] - px[..., 0]) * (py[..., 1] - py[..., 0])
+    drawn = mine & (size > 0) & (x1 >= x0) & (y1 >= y0) & (area.abs() >= eps)
+    low_size = 0
+    for window in list(c["bucket_sizes"]) + [res]:
+        window = min(window, res)
+        pick = drawn & (size > low_size) & (size <= window)
+        low_size = window
+        views_i, tris_i = pick.nonzero(as_tuple=True)
+        if not len(views_i):
+            continue
+        step = max(1, int(c["chunk_elements"] // (window * window)))
+        offsets = torch.arange(window)
+        for s0 in range(0, len(views_i), step):
+            v, t = views_i[s0:s0 + step], tris_i[s0:s0 + step]
+            x, y, z, ar = px[v, t], py[v, t], pz[v, t], area[v, t]
+            gx = x0[v, t][:, None, None] + offsets[None, None, :]
+            gy = y0[v, t][:, None, None] + offsets[None, :, None]
+            ok = (gx <= x1[v, t][:, None, None]) & (gy <= y1[v, t][:, None, None])
+            cx, cy = gx + 0.5, gy + 0.5
+
+            def edge(i, j):
+                return (x[:, j, None, None] - x[:, i, None, None]) * (cy - y[:, i, None, None]) \
+                    - (y[:, j, None, None] - y[:, i, None, None]) * (cx - x[:, i, None, None])
+            w0, w1, w2 = edge(1, 2), edge(2, 0), edge(0, 1)
+            sign = torch.where(ar > 0, 1.0, -1.0)[:, None, None]
+            hit = ok & (w0 * sign >= 0) & (w1 * sign >= 0) & (w2 * sign >= 0)
+            hn, hy, hx = hit.nonzero(as_tuple=True)
+            if not len(hn):
+                continue
+            vh = v[hn]
+            depth = (w0[hn, hy, hx] * z[hn, 0] + w1[hn, hy, hx] * z[hn, 1] + w2[hn, hy, hx] * z[hn, 2]) / ar[hn]
+            quant = (((depth - zlow[vh, 0, 0]) / zspan[vh, 0, 0]).clamp(0, 1) * (levels - 1)).long()
+            key = (quant << id_bits) | local[t[hn]]
+            flat = vh * pixels + gy[hn, hy, 0].long() * res + gx[hn, 0, hx].long()
+            buffer.scatter_reduce_(0, flat, key, reduce="amin", include_self=True)
+    empty = buffer == inf
+    ids = torch.where(empty, torch.full_like(buffer, -1), buffer & ((1 << id_bits) - 1))
+    quant = (buffer >> id_bits).float() / (levels - 1)
+    depth = quant.reshape(m, pixels) * zspan[:, :, 0] + zlow[:, :, 0]
+    depth = torch.where(empty.reshape(m, pixels), torch.full_like(depth, float("inf")), depth)
+    depth, ids = depth.reshape(k, nv, res, res), ids.reshape(k, nv, res, res)
+    return [(depth[i], ids[i]) for i in range(k)]
+
+
+def batched_rows(cfg, path, res, views_n, ks, reps):
+    """K children = K single changed sets (part + twins) of the example, cycled; per-child calls vs one batched call;
+    byte equality of depth and triangle ids."""
+    p = ir.load(path)
+    parts = build(p, cfg)
+    soup = triangle_soup(parts)
+    views = camera_rig(cfg, *frame(soup["verts"].reshape(-1, 3)))[:views_n]
+    base = np.array([parts[i].name.partition(MIRROR_TAG)[0] for i in soup["part"]])
+    sets = [sub(soup, base == sp.name) for sp in p.parts if (base == sp.name).any()]
+    rows = []
+    for k in ks:
+        kids = [sets[i % len(sets)] for i in range(k)]
+        one = timed(lambda: [rasterise(c, views, res, cfg, torch.device("cpu")) for c in kids], max(3, reps // 4), 1)
+        many = timed(lambda: rasterise_many(kids, views, res, cfg), max(3, reps // 4), 1)
+        ref = [rasterise(c, views, res, cfg, torch.device("cpu")) for c in kids]
+        got = rasterise_many(kids, views, res, cfg)
+        same = all(torch.equal(a[0], b[0]) and torch.equal(a[1], b[1]) for a, b in zip(ref, got))
+        rows.append({"example": path.stem, "res": res, "views": views_n, "children": k,
+                     "per_child_calls_s": one, "batched_s": many, "per_child_batched_s": many / k,
+                     "byte_identical": same})
+    return rows
+
+
 class LeafHead(nn.Module):
     """Value-only leaf head: queries (summary + new part + child canvas tokens) attend to the cached parent states."""
 
@@ -199,6 +297,10 @@ def main():
     ap.add_argument("--beam", type=int, nargs="+", default=[1, 4, 8])
     ap.add_argument("--reps", type=int, default=20)
     ap.add_argument("--out", default="out/m2/nano_spike_v1.jsonl")
+    ap.add_argument("--render-only", action="store_true", help="only the render/build rows (1)-(2)")
+    ap.add_argument("--views", type=int, nargs="+", default=[6, 4], help="view counts for the network rows")
+    ap.add_argument("--grids", type=int, nargs="+", default=[8, 4], help="canvas grids for the network rows")
+    ap.add_argument("--no-batched", action="store_true", help="skip the batched-children raster rows")
     a = ap.parse_args()
     if torch.cuda.is_available():
         raise SystemExit("refusing: hide the GPU (CUDA/HIP/ROCR_VISIBLE_DEVICES empty); the spike is CPU only")
@@ -233,14 +335,22 @@ def main():
                     f"{k} {v * 1000:.2f}ms" if isinstance(v, float) else f"{k} {v}" for k, v in r.items()
                     if k != "example"), flush=True)
 
+    for path in ([] if a.no_batched else exs):
+        for vn in (6, 4):
+            for r in batched_rows(cfg, path, 64, vn, a.children, a.reps):
+                emit({"kind": "batched_render", **r})
+                print(f"batched {path.stem} v{vn} K {r['children']:2d}: per-child calls {r['per_child_calls_s'] * 1e3:.1f} ms,"
+                      f" batched {r['batched_s'] * 1e3:.1f} ms ({r['per_child_batched_s'] * 1e3:.2f} ms/child),"
+                      f" byte-identical {r['byte_identical']}", flush=True)
+
     res = 64
-    for path in exs:
+    for path in ([] if a.render_only else exs):
         for preset in a.presets:
             d, layers, heads = PRESETS[preset]
-            for vn in (6, 4):
+            for vn in a.views:
                 r = render[(path.stem, res, vn)]
                 build_s = r.get("build_ops_change") or r.get("build_pose_change") or 0.0  # a new part = a miss
-                for grid in (8, 4):
+                for grid in a.grids:
                     m = PolyBrain(cfg, d, layers, heads, views=vn, res=res, grid=grid).eval()
                     with torch.inference_mode():
                         enc = timed(lambda: m.parts(torch.randn(1, m.parts.n_in)), a.reps)
