@@ -64,3 +64,15 @@ Judge v1 as implemented (`polyzero/judge/hidden.py`): sample points = centroids 
 Totals: measure time v0 44.7 s, v1 34.3 s (52 models, 2 threads, writer running). Classes from a diagnostic (scratch), before the in-plane coincidence change (that change moved only ex/well, by .001 / .017).
 
 v1 over the old limits: area > .10 on 15 of 52, shell > .60 on 5 of 52; worst area 0.353, worst shell 0.742. Attack numbers for comparison: probe 4 n10/.29 area .134, n5/.25 shell .794, buried_cube_0.61 shell .611, twin shell 1.0, flush_decal shell .99.
+
+## Final limits (a') — advisor 14 Dec, after two STOPs (DECISIONS D48(1))
+| rule | limit | honest worst (45 + 7 + H1) | margin | must still fail (audit) |
+|---|---|---|---|---|
+| hidden_part (one shell, C+E+N) | > .95 | .874 (H1 h05_campfire flame core) | .076 | twin 0/0.5 mm 1.0, flush_decal .993, junk_in_solid 1.0 |
+| duplicate_surface (one shell, C) | > .40 | .350 (H1 h01_gravestone arch) | .050 | twin 0-2 mm C .75-1.0, flush_decal C .441, radial hub C .403 |
+| hidden_area (model, N) | > .30 | .165 (H1) / .158 (chest) | .135 | hollow_box_6_plates N .480 |
+
+Report-only residuals: buried_cube_0.61; probe 4 (n5/n10) at the .25 and .29 sinks (.794-.909); embedded dilution (not gated model-wide); parts_coplanar_overlap_0.5 (C .375) and 0.95.
+H2: full pytest readiness test passes under these limits (pass/fail only); margins are checked counts-only by Arjun (scripts/h2_judge_readiness.py).
+Builder outputs (v0-tuned search): 3 flips (02_horned_helmet shell .968; 33_standing_torch C .470; 34_candelabra C .440) + 1 on-limit (H1 h07_anvil shell .95037).
+Measure cost, 52 models, 2 threads, same run: v0 34.7 s, v1 39.4 s (limits do not change cost).
