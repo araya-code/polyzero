@@ -72,6 +72,11 @@ _EYE4 = np.eye(4)  # copied, never written: np.eye is slow for tiny matrices
 
 _TOO_WIDE = {"inset_too_wide", "bevel_too_wide"}
 
+# Observe-only hook (D52 O1: the data normal form and the clamp/no-op counts). None in every normal build; when set
+# (kernel.width_nf.trace), _local reports each op before it runs, _clamped each D22 clamp (the width asked and the
+# width used, or None) and apply each D22(a) empty-selection no-op. It never changes what is built.
+_observer = None
+
 
 def _clamped(run, width, cfg, mesh):
     """run(width) -> result. If width is too wide, use factor x the widest that builds (D22).
@@ -97,11 +102,15 @@ def _clamped(run, width, cfg, mesh):
     floor = max(c["min_m"], cfg["sliver_min_feature_rel"] * diagonal, 2 * cfg["weld_distance_m"])
     use = low * c["factor"]
     if use < floor:
-        return None
-    try:
-        return run(use)
-    except KernelError:
-        return None
+        out = None
+    else:
+        try:
+            out = run(use)
+        except KernelError:
+            out = None
+    if _observer is not None:
+        _observer.clamp(width, None if out is None else use)
+    return out
 
 
 def apply(mesh, op, cfg):
@@ -110,6 +119,8 @@ def apply(mesh, op, cfg):
         return _apply(mesh, op, cfg)
     except KernelError as e:
         if e.code == "empty_selection" and op.kind in ("inset", "extrude", "bevel"):
+            if _observer is not None:
+                _observer.noop()
             return mesh
         raise
 
@@ -181,6 +192,8 @@ def _local(part, cfg, ops=None, prefix=None):
         prefix.replayed += len(seq) - start
     for index in range(start, len(seq)):
         op = seq[index]
+        if _observer is not None:
+            _observer.at(part.name, index, op)
         try:
             mesh = prims.make(op.params) if op.kind == "prim" else apply(mesh, op, cfg)
             mesh = mesh.finalize(cfg["planar_tol_m"])

@@ -1,0 +1,286 @@
+{
+ "ops": 11831,
+ "summary": {
+  "ALL:bevel": {
+   "clamp_ms_mean": 1.742,
+   "edge_bin": 0,
+   "gaps": [],
+   "infinite": 0,
+   "masked_real_A": 371,
+   "masked_real_B": 0,
+   "not_builds_at_wmax": 0,
+   "not_tight": 0,
+   "ops": 3767,
+   "planar_bisect": 0,
+   "ratio_real_over_wmax_p50_p99_max": [
+    0.3422,
+    0.9,
+    0.9
+   ],
+   "real_gt_wmax": 0,
+   "wmax_ms_mean": 0.567,
+   "wmax_none": {}
+  },
+  "ALL:extrude": {
+   "clamp_ms_mean": 0.954,
+   "edge_bin": 0,
+   "gaps": [],
+   "infinite": 0,
+   "masked_real_A": 0,
+   "masked_real_B": 0,
+   "not_builds_at_wmax": 0,
+   "not_tight": 0,
+   "ops": 5987,
+   "planar_bisect": 0,
+   "ratio_real_over_wmax_p50_p99_max": [
+    0.1994,
+    0.6875,
+    0.8125
+   ],
+   "real_gt_wmax": 0,
+   "wmax_ms_mean": 0.483,
+   "wmax_none": {}
+  },
+  "ALL:inset": {
+   "clamp_ms_mean": 0.888,
+   "edge_bin": 0,
+   "gaps": [],
+   "infinite": 0,
+   "masked_real_A": 0,
+   "masked_real_B": 0,
+   "not_builds_at_wmax": 0,
+   "not_tight": 0,
+   "ops": 2077,
+   "planar_bisect": 0,
+   "ratio_real_over_wmax_p50_p99_max": [
+    0.4,
+    0.6,
+    0.6
+   ],
+   "real_gt_wmax": 0,
+   "wmax_ms_mean": 0.458,
+   "wmax_none": {}
+  },
+  "gen/yielded/fence_section:bevel": {
+   "clamp_ms_mean": 1.678,
+   "edge_bin": 0,
+   "gaps": [],
+   "infinite": 0,
+   "masked_real_A": 0,
+   "masked_real_B": 0,
+   "not_builds_at_wmax": 0,
+   "not_tight": 0,
+   "ops": 1497,
+   "planar_bisect": 0,
+   "ratio_real_over_wmax_p50_p99_max": [
+    0.2711,
+    0.5475,
+    0.57
+   ],
+   "real_gt_wmax": 0,
+   "wmax_ms_mean": 0.545,
+   "wmax_none": {}
+  },
+  "gen/yielded/pine_tree:extrude": {
+   "clamp_ms_mean": 1.047,
+   "edge_bin": 0,
+   "gaps": [],
+   "infinite": 0,
+   "masked_real_A": 0,
+   "masked_real_B": 0,
+   "not_builds_at_wmax": 0,
+   "not_tight": 0,
+   "ops": 2983,
+   "planar_bisect": 0,
+   "ratio_real_over_wmax_p50_p99_max": [
+    0.1,
+    0.1095,
+    0.1497
+   ],
+   "real_gt_wmax": 0,
+   "wmax_ms_mean": 0.522,
+   "wmax_none": {}
+  },
+  "gen/yielded/rocket:extrude": {
+   "clamp_ms_mean": 1.062,
+   "edge_bin": 0,
+   "gaps": [],
+   "infinite": 0,
+   "masked_real_A": 0,
+   "masked_real_B": 0,
+   "not_builds_at_wmax": 0,
+   "not_tight": 0,
+   "ops": 1794,
+   "planar_bisect": 0,
+   "ratio_real_over_wmax_p50_p99_max": [
+    0.2002,
+    0.3763,
+    0.3978
+   ],
+   "real_gt_wmax": 0,
+   "wmax_ms_mean": 0.532,
+   "wmax_none": {}
+  },
+  "gen/yielded/rocket:inset": {
+   "clamp_ms_mean": 1.191,
+   "edge_bin": 0,
+   "gaps": [],
+   "infinite": 0,
+   "masked_real_A": 0,
+   "masked_real_B": 0,
+   "not_builds_at_wmax": 0,
+   "not_tight": 0,
+   "ops": 1132,
+   "planar_bisect": 0,
+   "ratio_real_over_wmax_p50_p99_max": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "real_gt_wmax": 0,
+   "wmax_ms_mean": 0.59,
+   "wmax_none": {}
+  },
+  "gen/yielded/treasure_chest:bevel": {
+   "clamp_ms_mean": 1.774,
+   "edge_bin": 0,
+   "gaps": [],
+   "infinite": 0,
+   "masked_real_A": 371,
+   "masked_real_B": 0,
+   "not_builds_at_wmax": 0,
+   "not_tight": 0,
+   "ops": 2231,
+   "planar_bisect": 0,
+   "ratio_real_over_wmax_p50_p99_max": [
+    0.4483,
+    0.9,
+    0.9
+   ],
+   "real_gt_wmax": 0,
+   "wmax_ms_mean": 0.579,
+   "wmax_none": {}
+  },
+  "gen/yielded/treasure_chest:extrude": {
+   "clamp_ms_mean": 0.523,
+   "edge_bin": 0,
+   "gaps": [],
+   "infinite": 0,
+   "masked_real_A": 0,
+   "masked_real_B": 0,
+   "not_builds_at_wmax": 0,
+   "not_tight": 0,
+   "ops": 1191,
+   "planar_bisect": 0,
+   "ratio_real_over_wmax_p50_p99_max": [
+    0.5455,
+    0.7732,
+    0.8125
+   ],
+   "real_gt_wmax": 0,
+   "wmax_ms_mean": 0.295,
+   "wmax_none": {}
+  },
+  "gen/yielded/treasure_chest:inset": {
+   "clamp_ms_mean": 0.525,
+   "edge_bin": 0,
+   "gaps": [],
+   "infinite": 0,
+   "masked_real_A": 0,
+   "masked_real_B": 0,
+   "not_builds_at_wmax": 0,
+   "not_tight": 0,
+   "ops": 945,
+   "planar_bisect": 0,
+   "ratio_real_over_wmax_p50_p99_max": [
+    0.3,
+    0.6,
+    0.6
+   ],
+   "real_gt_wmax": 0,
+   "wmax_ms_mean": 0.3,
+   "wmax_none": {}
+  },
+  "the45:bevel": {
+   "clamp_ms_mean": 2.438,
+   "edge_bin": 0,
+   "gaps": [],
+   "infinite": 0,
+   "masked_real_A": 0,
+   "masked_real_B": 0,
+   "not_builds_at_wmax": 0,
+   "not_tight": 0,
+   "ops": 27,
+   "planar_bisect": 0,
+   "ratio_real_over_wmax_p50_p99_max": [
+    0.3125,
+    0.7653,
+    0.8
+   ],
+   "real_gt_wmax": 0,
+   "wmax_ms_mean": 0.735,
+   "wmax_none": {}
+  },
+  "the45:extrude": {
+   "clamp_ms_mean": 0.706,
+   "edge_bin": 0,
+   "gaps": [],
+   "infinite": 0,
+   "masked_real_A": 0,
+   "masked_real_B": 0,
+   "not_builds_at_wmax": 0,
+   "not_tight": 0,
+   "ops": 11,
+   "planar_bisect": 0,
+   "ratio_real_over_wmax_p50_p99_max": [
+    0.2,
+    0.4963,
+    0.5
+   ],
+   "real_gt_wmax": 0,
+   "wmax_ms_mean": 0.378,
+   "wmax_none": {}
+  },
+  "the7:bevel": {
+   "clamp_ms_mean": 2.121,
+   "edge_bin": 0,
+   "gaps": [],
+   "infinite": 0,
+   "masked_real_A": 0,
+   "masked_real_B": 0,
+   "not_builds_at_wmax": 0,
+   "not_tight": 0,
+   "ops": 12,
+   "planar_bisect": 0,
+   "ratio_real_over_wmax_p50_p99_max": [
+    0.25,
+    0.4,
+    0.4
+   ],
+   "real_gt_wmax": 0,
+   "wmax_ms_mean": 0.692,
+   "wmax_none": {}
+  },
+  "the7:extrude": {
+   "clamp_ms_mean": 6.759,
+   "edge_bin": 0,
+   "gaps": [],
+   "infinite": 0,
+   "masked_real_A": 0,
+   "masked_real_B": 0,
+   "not_builds_at_wmax": 0,
+   "not_tight": 0,
+   "ops": 8,
+   "planar_bisect": 0,
+   "ratio_real_over_wmax_p50_p99_max": [
+    0.2111,
+    0.6244,
+    0.6513
+   ],
+   "real_gt_wmax": 0,
+   "wmax_ms_mean": 3.082,
+   "wmax_none": {}
+  }
+ },
+ "wall_s": 77.7
+}

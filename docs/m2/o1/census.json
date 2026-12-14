@@ -1,0 +1,191 @@
+{
+ "programs": 5452,
+ "summary": {
+  "gen/not_yielded": {
+   "build_error": 0,
+   "events": {},
+   "gen_error": 0,
+   "nf_cases": {},
+   "nf_faces_differ": 0,
+   "nf_max_dv": 0.0,
+   "nf_not_clean": 0,
+   "nf_not_idempotent": 0,
+   "nf_not_identical": 0,
+   "nf_not_identical_unrounded": 0,
+   "ops": {
+    "bevel": 0,
+    "extrude": 6,
+    "inset": 0
+   },
+   "programs": 6,
+   "with_event": 0
+  },
+  "gen/not_yielded/rocket": {
+   "build_error": 0,
+   "events": {},
+   "gen_error": 0,
+   "nf_cases": {},
+   "nf_faces_differ": 0,
+   "nf_max_dv": 0.0,
+   "nf_not_clean": 0,
+   "nf_not_idempotent": 0,
+   "nf_not_identical": 0,
+   "nf_not_identical_unrounded": 0,
+   "ops": {
+    "bevel": 0,
+    "extrude": 6,
+    "inset": 0
+   },
+   "programs": 6,
+   "with_event": 0
+  },
+  "gen/yielded": {
+   "build_error": 0,
+   "events": {
+    "bevel:clamp": 534
+   },
+   "gen_error": 0,
+   "nf_cases": {
+    "a_bevel_width_use": 534
+   },
+   "nf_faces_differ": 0,
+   "nf_max_dv": 4.956054687499378e-05,
+   "nf_not_clean": 0,
+   "nf_not_idempotent": 0,
+   "nf_not_identical": 534,
+   "nf_not_identical_unrounded": 0,
+   "ops": {
+    "bevel": 3728,
+    "extrude": 5968,
+    "inset": 2077
+   },
+   "programs": 5394,
+   "with_event": 534
+  },
+  "gen/yielded/fence_section": {
+   "build_error": 0,
+   "events": {},
+   "gen_error": 0,
+   "nf_cases": {},
+   "nf_faces_differ": 0,
+   "nf_max_dv": 0.0,
+   "nf_not_clean": 0,
+   "nf_not_idempotent": 0,
+   "nf_not_identical": 0,
+   "nf_not_identical_unrounded": 0,
+   "ops": {
+    "bevel": 1497,
+    "extrude": 0,
+    "inset": 0
+   },
+   "programs": 1200,
+   "with_event": 0
+  },
+  "gen/yielded/pine_tree": {
+   "build_error": 0,
+   "events": {},
+   "gen_error": 0,
+   "nf_cases": {},
+   "nf_faces_differ": 0,
+   "nf_max_dv": 0.0,
+   "nf_not_clean": 0,
+   "nf_not_idempotent": 0,
+   "nf_not_identical": 0,
+   "nf_not_identical_unrounded": 0,
+   "ops": {
+    "bevel": 0,
+    "extrude": 2983,
+    "inset": 0
+   },
+   "programs": 1200,
+   "with_event": 0
+  },
+  "gen/yielded/rocket": {
+   "build_error": 0,
+   "events": {},
+   "gen_error": 0,
+   "nf_cases": {},
+   "nf_faces_differ": 0,
+   "nf_max_dv": 0.0,
+   "nf_not_clean": 0,
+   "nf_not_idempotent": 0,
+   "nf_not_identical": 0,
+   "nf_not_identical_unrounded": 0,
+   "ops": {
+    "bevel": 0,
+    "extrude": 1794,
+    "inset": 1132
+   },
+   "programs": 1794,
+   "with_event": 0
+  },
+  "gen/yielded/treasure_chest": {
+   "build_error": 0,
+   "events": {
+    "bevel:clamp": 534
+   },
+   "gen_error": 0,
+   "nf_cases": {
+    "a_bevel_width_use": 534
+   },
+   "nf_faces_differ": 0,
+   "nf_max_dv": 4.956054687499378e-05,
+   "nf_not_clean": 0,
+   "nf_not_idempotent": 0,
+   "nf_not_identical": 534,
+   "nf_not_identical_unrounded": 0,
+   "ops": {
+    "bevel": 2231,
+    "extrude": 1191,
+    "inset": 945
+   },
+   "programs": 1200,
+   "with_event": 534
+  },
+  "the45": {
+   "build_error": 0,
+   "events": {
+    "bevel:clamp": 1,
+    "extrude:clamp": 1
+   },
+   "gen_error": 0,
+   "nf_cases": {
+    "a_bevel_width_use": 1,
+    "a_extrude_inset_use": 1
+   },
+   "nf_faces_differ": 0,
+   "nf_max_dv": 4.56054687500429e-05,
+   "nf_not_clean": 0,
+   "nf_not_idempotent": 0,
+   "nf_not_identical": 2,
+   "nf_not_identical_unrounded": 0,
+   "ops": {
+    "bevel": 27,
+    "extrude": 11,
+    "inset": 0
+   },
+   "programs": 45,
+   "with_event": 2
+  },
+  "the7": {
+   "build_error": 0,
+   "events": {},
+   "gen_error": 0,
+   "nf_cases": {},
+   "nf_faces_differ": 0,
+   "nf_max_dv": 0.0,
+   "nf_not_clean": 0,
+   "nf_not_idempotent": 0,
+   "nf_not_identical": 0,
+   "nf_not_identical_unrounded": 0,
+   "ops": {
+    "bevel": 12,
+    "extrude": 8,
+    "inset": 0
+   },
+   "programs": 7,
+   "with_event": 0
+  }
+ },
+ "wall_s": 54.4
+}
