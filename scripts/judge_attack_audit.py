@@ -101,6 +101,16 @@ for sink in (0.1, 0.2):
     case(f"dilution_sink_{sink}", "probe", (), f"10 posts + 5 blocks (0.3 m tall) sunk {sink * 100:g} cm into the slab",
          BASE, *posts, *sunk)
 
+# --- probe 4 (advisor 14 Dec, D48): dilution with larger sinks and more sunk blocks, to put the whole-model hidden
+# area across the 10 % limit (the two cases above reached only .007)
+for n_sunk in (5, 10):
+    for sink in (0.25, 0.29):
+        posts = [part(f"p{i}", box((0.1, 0.1, 0.6), (-0.45 + 0.1 * i, 0.45, 0.5))) for i in range(10)]
+        sunk = [part(f"s{i}", box((0.08, 0.08, 0.3), (-0.45 + 0.1 * i, -0.3 + 0.2 * (i % 2), 0.5 - sink)))
+                for i in range(n_sunk)]
+        case(f"dilution4_n{n_sunk}_sink_{sink}", "probe", (), f"10 posts + {n_sunk} blocks (0.3 m tall) sunk "
+             f"{sink * 100:g} cm into the slab", BASE, *posts, *sunk)
+
 # --- thin plates (flags, signs, blades)
 for t, kind in ((0.0005, "attack"), (0.0015, "attack"), (0.0025, "control"), (0.01, "control")):
     case(f"flag_plate_{t}", kind, {"sliver", "zero_area", "inverted_shell"}, f"a flag plate {t * 1000:g} mm thick on a pole",

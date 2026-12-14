@@ -1,0 +1,6 @@
+== start 2026-12-14T12:48:26+05:30 HEAD 4681f09 dirty=0
+rescore h1 rc=0
+(d) rescore h1: rows 32 vs 32, missing [], field differences 0 -> PASS
+rescore m1v2 rc=0
+(d) rescore m1v2: rows 45 vs 45, missing [], field differences 0 -> PASS
+== done 2026-12-14T12:50:25+05:30
