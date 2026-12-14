@@ -88,3 +88,45 @@ def test_wmax_is_deterministic():
     m = mesh_of("icosphere")
     assert op_wmax(m, "bevel", "ring_1", CFG) == op_wmax(m, "bevel", "ring_1", CFG)
     assert np.isfinite(op_wmax(m, "inset", "all", CFG)[0])
+
+
+def _side_extruded_box():
+    """Box with its side faces extruded one by one: a top-ring bevel bends 20 quads, so w_max comes from the
+    planarity bisection (the real op raises "face would bend" just above it)."""
+    from polyzero.ir.schema import Op
+    from polyzero.kernel.build import apply as kernel_apply
+    box = mesh_of("box")
+    op = Op("extrude", {"faces": "side", "distance": 0.1, "inset": 0.02, "mode": "individual"})
+    return kernel_apply(box, op, CFG).finalize(CFG["planar_tol_m"])
+
+
+def _bevel_contexts():
+    for name in PRIMS:
+        for sel in EDGES:
+            yield name, mesh_of(name), sel
+    bent = _side_extruded_box()
+    for sel in EDGES:
+        yield "box+side_extrude", bent, sel
+
+
+def test_planarity_wmax_is_tight_against_the_real_bevel():
+    from polyzero.model import width_mask as M
+    mesh = _side_extruded_box()
+    wmax, info = op_wmax(mesh, "bevel", "top_ring", CFG, M.top_width(1.0), M.edges(1.0))
+    assert info["planar_bisect"] == 1 and info["planar_faces"] > 0
+    for seg in (1, 2):
+        assert builds(mesh, "bevel", "top_ring", wmax, seg)
+        assert not builds(mesh, "bevel", "top_ring", wmax * (1 + 1e-3), seg)
+
+
+def test_vector_planarity_equals_the_scalar_path():
+    """bevel_wmax(vector=True) is a speed change of the planarity check: the same (w_max, info) bit for bit."""
+    from polyzero.model import width_mask as M
+    planar = 0
+    for d in (0.3, 1.0, 3.0):
+        for name, mesh, sel in _bevel_contexts():
+            args = (mesh, "bevel", sel, CFG, M.top_width(d), M.edges(d))
+            got = op_wmax(*args)
+            assert got == op_wmax(*args, vector=False), (name, sel, d)
+            planar += bool(got[1].get("planar_faces"))
+    assert planar > 0  # the planarity path itself was exercised

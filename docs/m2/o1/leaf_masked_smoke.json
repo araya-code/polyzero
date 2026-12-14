@@ -1,0 +1,142 @@
+{
+ "rule": "empirical",
+ "hist_sha": "d3e64fd39dd05b89425c96bd24acc786462a65c8304689d5b022def9e44deb29",
+ "mask": true,
+ "well": {
+  "tokens": 47,
+  "children": 540,
+  "not_identical": 0,
+  "errors": 6,
+  "old_part_cache": {
+   "part_hit": 2625,
+   "part_miss": 417,
+   "clamped_children": 89,
+   "clamp_mean_ms": 2.04,
+   "true_clamp_children": 0,
+   "true_clamp_mean_ms": 0.0,
+   "empty_noop_children": 0,
+   "true_clamp_examples": []
+  },
+  "new_part_cache": {
+   "part_hit": 2625,
+   "part_miss": 417,
+   "clamped_children": 38,
+   "clamp_mean_ms": 1.58,
+   "true_clamp_children": 0,
+   "true_clamp_mean_ms": 0.0,
+   "empty_noop_children": 0,
+   "true_clamp_examples": []
+  },
+  "classes": {
+   "end": {
+    "children": 1,
+    "old_ms": 0.521,
+    "new_ms": 0.531,
+    "ops_reused": 0,
+    "ops_replayed": 0
+   },
+   "new_part": {
+    "children": 204,
+    "old_ms": 0.542,
+    "new_ms": 0.545,
+    "ops_reused": 0,
+    "ops_replayed": 192
+   },
+   "next_op": {
+    "children": 143,
+    "old_ms": 0.785,
+    "new_ms": 0.505,
+    "ops_reused": 156,
+    "ops_replayed": 106
+   },
+   "pose": {
+    "children": 192,
+    "old_ms": 1.21,
+    "new_ms": 0.712,
+    "ops_reused": 199,
+    "ops_replayed": 121
+   }
+  },
+  "old_ms_per_child": 0.844,
+  "new_ms_per_child": 0.594,
+  "mask": {
+   "mask_ms_total": 32.49,
+   "mask_ms_per_child": 0.0602,
+   "mesh_ms_total_excluded": 14.36,
+   "wmax_cache_hits": 8,
+   "wmax_cache_misses": 24,
+   "no_legal_bin_redraws": 0,
+   "parent_build_failures": 0,
+   "duplicate_children_dropped": 166
+  }
+ },
+ "watchtower": {
+  "tokens": 41,
+  "children": 505,
+  "not_identical": 0,
+  "errors": 9,
+  "old_part_cache": {
+   "part_hit": 1565,
+   "part_miss": 375,
+   "clamped_children": 106,
+   "clamp_mean_ms": 12.28,
+   "true_clamp_children": 0,
+   "true_clamp_mean_ms": 0.0,
+   "empty_noop_children": 0,
+   "true_clamp_examples": []
+  },
+  "new_part_cache": {
+   "part_hit": 1565,
+   "part_miss": 375,
+   "clamped_children": 46,
+   "clamp_mean_ms": 8.96,
+   "true_clamp_children": 0,
+   "true_clamp_mean_ms": 0.0,
+   "empty_noop_children": 0,
+   "true_clamp_examples": []
+  },
+  "classes": {
+   "end": {
+    "children": 1,
+    "old_ms": 0.393,
+    "new_ms": 0.421,
+    "ops_reused": 0,
+    "ops_replayed": 0
+   },
+   "new_part": {
+    "children": 136,
+    "old_ms": 0.477,
+    "new_ms": 0.476,
+    "ops_reused": 0,
+    "ops_replayed": 128
+   },
+   "next_op": {
+    "children": 240,
+    "old_ms": 1.421,
+    "new_ms": 0.876,
+    "ops_reused": 344,
+    "ops_replayed": 174
+   },
+   "pose": {
+    "children": 128,
+    "old_ms": 9.176,
+    "new_ms": 3.677,
+    "ops_reused": 217,
+    "ops_replayed": 76
+   }
+  },
+  "old_ms_per_child": 3.13,
+  "new_ms_per_child": 1.477,
+  "mask": {
+   "mask_ms_total": 517.06,
+   "mask_ms_per_child": 1.0239,
+   "mesh_ms_total_excluded": 66.1,
+   "wmax_cache_hits": 10,
+   "wmax_cache_misses": 35,
+   "no_legal_bin_redraws": 5,
+   "parent_build_failures": 0,
+   "duplicate_children_dropped": 111
+  }
+ },
+ "peak_rss_mb": 92.8
+}

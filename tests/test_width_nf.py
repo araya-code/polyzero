@@ -14,7 +14,9 @@ from polyzero import ir
 from polyzero.ir.schema import to_dict
 from polyzero.judge.checks import check
 from polyzero.kernel import build
-from polyzero.kernel.width_nf import is_normal, normalise, trace
+from polyzero.kernel import width_nf
+from polyzero.kernel.build import BuildCache
+from polyzero.kernel.width_nf import NFError, is_normal, normalise, trace
 
 ROOT = Path(__file__).resolve().parents[1]
 B = importlib.import_module("polyzero.kernel.build")
@@ -31,7 +33,9 @@ def gates(prog):
 
 def assert_nf(prog, cases, exact):
     nf, t, counts = normalise(prog, CFG)
+    dv = counts.pop("max_dv")
     assert counts == cases
+    assert dv == 0.0 if exact else 0.0 < dv <= width_nf.MAX_DV
     assert is_normal(nf, CFG)                                    # NF makes no D22 repair: zero clamps, zero no-ops
     nf2, _, counts2 = normalise(nf, CFG)
     assert counts2 == {} and to_dict(nf2) == to_dict(nf)         # idempotent
@@ -130,8 +134,38 @@ def test_input_program_is_not_changed():
 
 
 def test_a_program_that_does_not_build_has_no_nf():
-    with pytest.raises(ValueError):
+    with pytest.raises(NFError):
         normalise(program(part(ops=[prim(), {"loopcut": {"axis": "z", "position": 2.0}}])), CFG)
+
+
+def test_trace_refuses_a_cached_build():
+    prog = program(part(ops=[prim(), {"inset": {"faces": "top", "width": 0.6}}]))
+    B._observer = width_nf.Trace()
+    try:
+        with pytest.raises(RuntimeError):
+            build(prog, CFG, BuildCache(CFG, prefix=True))
+    finally:
+        B._observer = None
+
+
+def test_nf_that_still_needs_a_repair_is_refused(monkeypatch):
+    monkeypatch.setattr(width_nf, "is_normal", lambda prog, cfg: False)
+    with pytest.raises(NFError) as e:
+        normalise(program(part(ops=[prim(), {"inset": {"faces": "top", "width": 0.6}}])), CFG)
+    assert e.value.code == "nf_not_normal"
+
+
+def test_nf_vertex_shift_above_the_limit_stops(monkeypatch):
+    monkeypatch.setattr(width_nf, "MAX_DV", 0.0)
+    with pytest.raises(NFError) as e:
+        normalise(program(part(ops=[prim(), {"bevel": {"edges": "all", "width": 0.6}}])), CFG)
+    assert e.value.code == "nf_dv_too_large"
+
+
+def test_a_program_without_repairs_is_returned_unchanged():
+    prog = program(part(ops=[prim(), {"inset": {"faces": "top", "width": 0.1}}]))
+    nf, t, counts = normalise(prog, CFG)
+    assert counts == {} and not t.events and to_dict(nf) == to_dict(prog)
 
 
 def test_the_45_and_the_7():

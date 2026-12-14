@@ -76,6 +76,7 @@ _TOO_WIDE = {"inset_too_wide", "bevel_too_wide"}
 # (kernel.width_nf.trace), _local reports each op before it runs, _clamped each D22 clamp (the width asked and the
 # width used, or None) and apply each D22(a) empty-selection no-op. It never changes what is built.
 _observer = None
+_native_finalize = None  # D52 O2 prototype: None in every normal build; only a search harness sets it (polyzero.native)
 
 
 def _clamped(run, width, cfg, mesh):
@@ -196,9 +197,12 @@ def _local(part, cfg, ops=None, prefix=None):
             _observer.at(part.name, index, op)
         try:
             mesh = prims.make(op.params) if op.kind == "prim" else apply(mesh, op, cfg)
-            mesh = mesh.finalize(cfg["planar_tol_m"])
-            if mesh.has_coincident_faces(cfg["weld_distance_m"]):
-                raise KernelError("coincident_faces")
+            if _native_finalize is not None:  # D52 O2 prototype, search harness only: same result or same error
+                mesh = _native_finalize(mesh, cfg)
+            else:
+                mesh = mesh.finalize(cfg["planar_tol_m"])
+                if mesh.has_coincident_faces(cfg["weld_distance_m"]):
+                    raise KernelError("coincident_faces")
         except KernelError as e:
             e.part, e.op_index = part.name, index
             if prefix is not None:
@@ -240,6 +244,8 @@ def _frozen(value):
 
 def _cached(part, cfg, cache):
     """(pre-pose mesh, its rigid frame, pose 4x4, digest). mesh = pose @ pre-pose mesh."""
+    if getattr(_observer, "uncached_only", False):  # cached ops replay without reporting: a trace must be uncached
+        raise RuntimeError("build with a cache while width_nf.trace observes")
     index, with_rotate = _pose(part)
     ops, pose = part.ops, _EYE4.copy()
     if index is not None:

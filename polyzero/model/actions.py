@@ -91,6 +91,15 @@ class Q:
         k, r = t["bin"]
         return t["sign"] * self.unlog(k, r if residuals else 0.0, self.c["length_bins"], self.c["length_range"])
 
+    def width_len(self, t, residuals):
+        """D52 O1 width fields (inset width, bevel width, extrude inset): residual clipped to the bin's range
+        [-step/2, +step/2] (model.width_mask); otherwise as unsigned_len."""
+        k, r = t["bin"]
+        bins, rng = self.c["length_bins"], self.c["length_range"]
+        half = (math.log(rng[1] * self.d) - math.log(rng[0] * self.d)) / (bins - 1) / 2
+        r = min(max(r, -half), half) if residuals else 0.0
+        return t["sign"] * self.unlog(k, r, bins, rng)
+
     def unit(self, v, top=1.0):
         n = self.c["unit_bins"]
         k = min(n - 1, max(0, round(v / top * n - 0.5)))
@@ -219,14 +228,14 @@ def decode(tokens, cfg, residuals=True, c=None):
             elif t["kind"] == "loopcut":
                 ops.append(Op("loopcut", {"axis": t["axis"], "position": round(q.ununit(t["position"], residuals), 4)}))
             elif t["kind"] == "inset":
-                ops.append(Op("inset", {"faces": t["faces"], "width": round(q.unsigned_len(t["width"], residuals), 4)}))
+                ops.append(Op("inset", {"faces": t["faces"], "width": round(q.width_len(t["width"], residuals), 4)}))
             elif t["kind"] == "extrude":
                 ops.append(Op("extrude", {"faces": t["faces"], "mode": t["mode"],
                                           "distance": round(q.unsigned_len(t["distance"], residuals), 4),
-                                          "inset": round(q.unsigned_len(t["inset"], residuals), 4) if t["inset"] else 0.0}))
+                                          "inset": round(q.width_len(t["inset"], residuals), 4) if t["inset"] else 0.0}))
             elif t["kind"] == "bevel":
                 ops.append(Op("bevel", {"edges": t["edges"], "segments": t["segments"],
-                                        "width": round(q.unsigned_len(t["width"], residuals), 4)}))
+                                        "width": round(q.width_len(t["width"], residuals), 4)}))
             i += 1
         pose_t = tokens[i]
         assert pose_t["t"] == "POSE"

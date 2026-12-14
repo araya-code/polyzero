@@ -38,6 +38,7 @@ class Event:
 class Trace:
     events: list = field(default_factory=list)
     error: str | None = None   # the build raised (KernelError / IRError): no NF for this program
+    uncached_only = True       # build._cached refuses to run while this observes (cached ops would go unreported)
     _at: tuple = (None, None, None)
 
     def at(self, part, index, op):
@@ -53,7 +54,8 @@ class Trace:
 
 
 def trace(program, cfg):
-    """Build once without a cache with the observe-only hook; return the Trace (events in build order)."""
+    """Build once WITHOUT a cache with the observe-only hook; return the Trace (events in build order). A cached build
+    would replay ops from the prefix cache without reporting them; build._cached refuses to run while tracing."""
     t = Trace()
     previous, _build._observer = _build._observer, t
     try:
@@ -65,14 +67,46 @@ def trace(program, cfg):
     return t
 
 
-def normalise(program, cfg):
-    """(NF program, Trace, counts). The input is not changed. Raises ValueError if the program does not build."""
+class NFError(ValueError):
+    """The program has no usable NF: it does not build, the NF still needs a repair, or the NF build moved more than
+    MAX_DV. The caller excludes it and counts it by `code` (R13: never stored, never silent)."""
+
+    def __init__(self, code, detail=""):
+        super().__init__(f"{code}: {detail}")
+        self.code = code
+
+
+MAX_DV = 1e-4  # m: the largest vertex shift case (a)'s 4-dp rounding may cause (advisor: an assert, not a report)
+
+
+def _outcome(program, cfg):
+    return [(p.name, p.mesh.verts, tuple(p.mesh.faces), frozenset(p.mesh.seams), p.frame.tobytes())
+            for p in _build.build(program, cfg)]
+
+
+def verify(program, nf, cfg):
+    """Compare the NF build with the original (clamped) build over the whole program: same parts (mirror twins and
+    children included), same faces, seams and frames, every vertex within MAX_DV. Returns max |dv| (0.0 when
+    byte-identical). Raises NFError otherwise."""
+    a, b = _outcome(program, cfg), _outcome(nf, cfg)
+    if [(x[0], x[2], x[3], x[4]) for x in a] != [(y[0], y[2], y[3], y[4]) for y in b]:
+        raise NFError("nf_structure_changed")
+    dv = max((float(abs(x[1] - y[1]).max(initial=0.0)) for x, y in zip(a, b)), default=0.0)
+    if dv > MAX_DV:
+        raise NFError("nf_dv_too_large", f"{dv:.3g} m")
+    return dv
+
+
+def normalise(program, cfg, check=True):
+    """(NF program, Trace, counts). The input is not changed. Raises NFError if the program does not build, if the NF
+    program still makes a D22 repair (legality is not proven monotone and an earlier rewrite moves later ops' meshes),
+    or (check=True) if verify fails; counts["max_dv"] then holds the vertex shift."""
     errors, prog = analyse(program, cfg)
     if errors:
-        raise ValueError("; ".join(errors))
+        raise NFError("invalid", "; ".join(errors))
     t = trace(prog, cfg)
     if t.error is not None:
-        raise ValueError(t.error)
+        raise NFError("build_error", t.error)
     decimals = cfg["canonical_decimals"]
     prog = copy.deepcopy(prog)
     by_name = {p.name: p for p in prog.parts}
@@ -101,6 +135,11 @@ def normalise(program, cfg):
     for name, indices in drop.items():
         part = by_name[name]
         part.ops = [op for i, op in enumerate(part.ops) if i not in indices]
+    if counts:
+        if not is_normal(prog, cfg):
+            raise NFError("nf_not_normal")
+        if check:
+            counts["max_dv"] = verify(program, prog, cfg)
     return prog, t, counts
 
 

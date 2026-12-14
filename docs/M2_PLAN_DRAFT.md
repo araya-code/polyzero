@@ -44,6 +44,18 @@ The bet: policy + refine reaches the builder's quality in a fraction of the time
   - then the next part or END_BLOCKOUT.
 - **Phase D (detail):** per part, OP from {taper, loopcut, extrude, inset, bevel, END_PART} with masked semantic selectors and bins + residual, then END_PROGRAM.
 - **Decoding:** an autoregressive per-op parameter decoder; invalid actions are masked using the validator's rules; world poses are converted to parent-relative xforms.
+- **Amendment (D52 O1, 14 Dec): width-fit mask + width normal form.** "Invalid actions" now also covers kernel
+  feasibility of widths: for an inset width, a bevel width or an extrude inset, w_max of the (part mesh before the op,
+  selection) comes from `kernel.width_fit.op_wmax` (closed forms off the inset/bevel prep records; bevel planarity by a
+  sampled + bisected scalar check). Mask rule B (`model.width_mask`): length bin k is legal iff floor4(w_max) >= 1e-4 and
+  bottom4(k) <= floor4(w_max); the residual is clipped to its bin ([-step/2, +step/2], the codec's width fields too) and
+  the decoded width capped at floor4(w_max). No legal bin -> the op kind / selection is masked upstream (never an
+  all -inf row). Extrude inset 0 is always legal. Data: every program is stored in width NF (`kernel.width_nf`: clamped
+  width -> round(use, 4); clamp to nothing -> op dropped; extrude-inset to nothing -> inset 0; empty selection -> op
+  dropped), NF verified (0 repairs, idempotent, same faces/seams/frames, |dv| <= 1e-4 m, gates re-run); w_max and the cap
+  are stored per width op; the dataset builder asserts every real width bin is legal and round-trips (`check_real`);
+  training uses the masked log-softmax with the same functions. The D22 clamp stays as the backstop (refine,
+  hand-written programs). Evidence docs/m2/o1/.
 - **Part order:** topological. Among ready parts, the largest posed-AABB diagonal first (0.01D); ties go to lower z_min, then the content hash. Mirrored parts are emitted once; array copies are never separate parts.
 - **Round-trip bar:** encode → decode → build gives IoU ≥ 0.995 on every generated program, with all hard gates still passing. Expressibility of the 7 and the 45 is reported (target ≥ 90%).
 

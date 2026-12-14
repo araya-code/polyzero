@@ -29,10 +29,13 @@ sys.path.insert(0, str(ROOT))
 
 from polyzero import ir  # noqa: E402
 from polyzero.config import load_config  # noqa: E402
-from polyzero.ir.schema import IRError  # noqa: E402
+from polyzero.ir.schema import IRError, Program, to_dict  # noqa: E402
 from polyzero.kernel import build  # noqa: E402
 from polyzero.kernel.build import BuildCache  # noqa: E402
 from polyzero.kernel.mesh import KernelError  # noqa: E402
+from polyzero.kernel import prims  # noqa: E402
+from polyzero.kernel.width_fit import op_wmax  # noqa: E402
+from polyzero.model import width_mask as WM  # noqa: E402
 from polyzero.model.actions import DEFAULTS, Q, decode, encode  # noqa: E402
 
 AFTER = {"BEGIN": ["PART"], "POSE": ["PART", "END"], "PART": ["PRIM"], "PRIM": ["PRE", "OP", "ARRAY", "MIRROR_OP", "POSE"],
@@ -87,9 +90,21 @@ class Empirical:
         types = set(hist["shape"]) | set(shapes)
         self.shapes = {t: sorted(set(hist["shape"].get(t, {})) | {_shape_of(x) for x in shapes.get(t, [])}) for t in types}
 
-    def token(self, kind, rng, n_parts, palette):
+    def token(self, kind, rng, n_parts, palette, mask=None):
+        """mask (D52 O1, --mask only): callable(shape) -> None (no width field / no mask) or (legal bins, cap fn) for
+        the shape's width field; a shape with no legal bin is redrawn (masked upstream). mask=None: the frozen
+        D50 (b) rule, same draws as before."""
         if kind == "END":
             return {"t": "END"}
+        if mask is None:
+            return self._token(kind, rng, n_parts, palette)
+        for _ in range(50):
+            tok = self._token(kind, rng, n_parts, palette, mask)
+            if tok is not None:
+                return tok
+        return None
+
+    def _token(self, kind, rng, n_parts, palette, mask=None):
         for _ in range(50):
             shape = json.loads(_draw(self.h["shape"].get(kind, {}), self.shapes[kind], rng))
             if kind != "PART" or shape.get("parent") is None or shape["parent"] < n_parts:
@@ -99,11 +114,17 @@ class Empirical:
         if kind == "PART":
             shape["colour"] = min(shape.get("colour", 0), max(0, len(palette) - 1))
         sub = shape.get("kind") or shape.get("mode") or shape.get("type") or ""
+        legal = mask(shape) if mask is not None else None
+        if legal is not None and not any(legal[0]):
+            return None  # no legal width for this (kind, selection) here: masked upstream, redraw
         tok = {"t": kind}
         for f, v in shape.items():
             cnt = self.h["bins"].get(f"{kind}/{sub}.{f}", {})
             if f in ("size", "translate", "offset", "rotate"):
                 tok[f] = [(int(_draw(cnt, [str(c) for c in range(BINS[f])], rng)), 0.0) for _ in range(v)]
+            elif v == "len" and legal is not None and f == WIDTH_FIELD.get(sub):
+                k = int(_draw(cnt, [str(c) for c in range(BINS["len"]) if legal[0][c]], rng))
+                tok[f] = {"sign": 1, "bin": (k, legal[1](k))}
             elif v == "len":
                 tok[f] = {"sign": 1, "bin": (int(_draw(cnt, [str(c) for c in range(BINS["len"])], rng)), 0.0)}
             elif v == "unit":
@@ -132,7 +153,73 @@ def _shape_of(tok):
     return json.dumps(shape, sort_keys=True)
 
 
-def alternatives(tokens, t, shapes, rng, emp=None):
+WIDTH_FIELD = {"inset": "width", "bevel": "width", "extrude": "inset"}
+
+
+class Masker:
+    """D52 O1 decoder mask for the harness (--mask): w_max of (the open part's mesh before the new op, kind, selector)
+    via kernel.width_fit.op_wmax, legal bins via model.width_mask (rule B) and the residual cap. Cached per
+    (position, faces|edges, selector) (inset and extrude-inset share the face prep). Times op_wmax (mask_ms; the
+    parent mesh comes from the build prefix cache in a real search: its replay here is timed apart, mesh_ms)."""
+
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self.mask_ms = self.mesh_ms = 0.0
+        self.hits = self.misses = self.illegal = self.parent_fail = 0
+        self.cache, self.mesh_at = {}, {}
+
+    def at(self, tokens, t, q):
+        self.tokens, self.t, self.q = tokens, t, q
+
+    def _mesh(self):
+        if self.t in self.mesh_at:
+            return self.mesh_at[self.t]
+        t0 = time.perf_counter()
+        probe = {"t": "OP", "kind": "taper", "axis": "z", "factor": (16, 0.0)}
+        mesh = None
+        try:
+            prog = decode(complete(self.tokens[:self.t] + [probe], self.q), self.cfg)
+            part = prog.parts[-1]
+            last = max(i for i, op in enumerate(part.ops) if op.kind != "xform")
+            mesh, _ = _build_mod._local(part, self.cfg, ops=part.ops[:last])  # the kernel's own op loop, same bytes
+        except (KernelError, IRError):  # the parent does not build: no mask (the child is a paid miss anyway)
+            mesh = None
+            self.parent_fail += 1
+        self.mesh_ms += (time.perf_counter() - t0) * 1e3
+        self.mesh_at = {self.t: mesh}
+        return mesh
+
+    def __call__(self, shape):
+        sub = shape.get("kind")
+        if self.tokens[self.t - 1]["t"] == "BEGIN" or sub not in WIDTH_FIELD or shape.get(WIDTH_FIELD[sub]) != "len":
+            return None
+        sel = shape["edges"] if sub == "bevel" else shape["faces"]
+        key = (self.t, "edges" if sub == "bevel" else "faces", sel)
+        hit = self.cache.get(key)
+        if hit is None:
+            self.misses += 1
+            mesh = self._mesh()
+            if mesh is None:
+                return None
+            d = self.q.d
+            t0 = time.perf_counter()
+            wmax, _ = op_wmax(mesh, sub, sel, self.cfg, WM.top_width(d), WM.edges(d))
+            legal = WM.legal_bins(d, wmax)
+            self.mask_ms += (time.perf_counter() - t0) * 1e3
+            cap = WM.floor4(wmax) if wmax is not None else 0.0
+
+            def res(k, d=d, wmax=wmax, cap=cap):
+                return 0.0 if WM.decode_width(d, k, 0.0) <= cap else WM.max_residual(d, k, wmax)
+            hit = (legal, res)
+            self.cache[key] = hit
+        else:
+            self.hits += 1
+        if not any(hit[0]):
+            self.illegal += 1
+        return hit
+
+
+def alternatives(tokens, t, shapes, rng, emp=None, mask=None):
     real = tokens[t]
     prev = tokens[t - 1]["t"]
     n_parts = sum(1 for x in tokens[:t] if x["t"] == "PART")
@@ -142,7 +229,9 @@ def alternatives(tokens, t, shapes, rng, emp=None):
     while len(out) < 16 and tries < 400:
         tries += 1
         if emp is not None:
-            cand = emp.token(emp.kind(prev, rng), rng, n_parts, tokens[0]["palette"])
+            cand = emp.token(emp.kind(prev, rng), rng, n_parts, tokens[0]["palette"], mask)
+            if cand is None:
+                continue
             key = json.dumps(cand, sort_keys=True)
             if key not in seen:
                 seen.add(key)
@@ -210,6 +299,29 @@ def _counted(run_, width, cfg_, mesh):
 _build_mod._clamped = _counted
 
 
+class _Repairs:
+    """Observe-only counter (kernel.build._observer): TRUE D22 repairs (too-wide clamps, empty-selection no-ops) in
+    the ops a child actually runs (cache hits run nothing). The _CLAMPS counter above counts every _clamped CALL, i.e.
+    every inset / bevel / extrude-inset op built, too wide or not (D50's "clamped_children" measured that)."""
+
+    def __init__(self):
+        self.clamps = self.noops = 0
+        self.where, self.examples = None, []
+
+    def at(self, part, index, op):
+        self.where = (part, index, op)
+
+    def clamp(self, asked, use):
+        self.clamps += 1
+        if len(self.examples) < 40 and self.where is not None:
+            part, index, op = self.where
+            self.examples.append({"part": part, "op_index": index, "kind": op.kind, "asked": asked, "use": use,
+                                  "params": {k: v for k, v in op.params.items() if not hasattr(v, "shape")}})
+
+    def noop(self):
+        self.noops += 1
+
+
 def run(name, cfg, prefix, children_of):
     cache = BuildCache(cfg, prefix=prefix)
     clamp = {"children": 0, "ms": 0.0}
@@ -223,10 +335,14 @@ def run(name, cfg, prefix, children_of):
     cache.get = get
     ms, outs = defaultdict(list), []
     reuse = defaultdict(lambda: [0, 0])
+    rep = _Repairs()
+    true = {"children": 0, "ms": 0.0, "noop_children": 0}
+    _build_mod._observer = rep
     for cls, progs in children_of:
         for prog in progs:
             r0 = (cache.prefix.reused, cache.prefix.replayed) if prefix else (0, 0)
             c0 = _CLAMPS[0]
+            k0, n0 = rep.clamps, rep.noops
             t0 = time.perf_counter()
             out = outcome(prog, cfg, cache)
             dt = (time.perf_counter() - t0) * 1e3
@@ -234,12 +350,21 @@ def run(name, cfg, prefix, children_of):
             if _CLAMPS[0] > c0:
                 clamp["children"] += 1
                 clamp["ms"] += dt
+            if rep.clamps > k0:
+                true["children"] += 1
+                true["ms"] += dt
+            true["noop_children"] += rep.noops > n0
             outs.append(out)
             if prefix:
                 reuse[cls][0] += cache.prefix.reused - r0[0]
                 reuse[cls][1] += cache.prefix.replayed - r0[1]
-    hits["clamped_children"] = clamp["children"]
+    _build_mod._observer = None
+    hits["clamped_children"] = clamp["children"]   # = children that built a width op (see _Repairs)
     hits["clamp_mean_ms"] = round(clamp["ms"] / max(1, clamp["children"]), 2)
+    hits["true_clamp_children"] = true["children"]
+    hits["true_clamp_mean_ms"] = round(true["ms"] / max(1, true["children"]), 2)
+    hits["empty_noop_children"] = true["noop_children"]
+    hits["true_clamp_examples"] = rep.examples
     return ms, outs, hits, dict(reuse)
 
 
@@ -250,7 +375,13 @@ def main():
     ap.add_argument("--rule", choices=["uniform", "empirical"], default="empirical")
     ap.add_argument("--hist", default="docs/m2/stop_c/token_field_hist.json")
     ap.add_argument("--hist-sha", default="d3e64fd39dd05b89425c96bd24acc786462a65c8304689d5b022def9e44deb29")
+    ap.add_argument("--mask", action="store_true",
+                    help="D52 O1 re-measure: the decoder's width-fit mask (model.width_mask rule B) on the width "
+                         "fields of rule-empirical alternatives; children de-duplicated by decoded program; mask ms "
+                         "per child reported (mask_ms_per_child, added to the leaf by nano_spike_v1 --leaf-build)")
     a = ap.parse_args()
+    if a.mask and a.rule != "empirical":
+        sys.exit("--mask needs --rule empirical (the pre-registered re-measure rule)")
     cfg = load_config()
     streams = {m: encode(ir.load(ROOT / "examples" / f"{m}.yaml"), cfg) for m in a.models}
     shapes = defaultdict(list)
@@ -264,15 +395,29 @@ def main():
         if hashlib.sha256(raw).hexdigest() != a.hist_sha:
             sys.exit(f"{a.hist}: sha differs from the pre-registered {a.hist_sha}")
         emp = Empirical(json.loads(raw), shapes)
-    report, bad = {"rule": a.rule, "hist_sha": a.hist_sha if emp else None}, 0
+    report, bad = {"rule": a.rule, "hist_sha": a.hist_sha if emp else None, "mask": a.mask}, 0
     for m, toks in streams.items():
         q = Q(toks[0]["D"])
         children_of = []
+        masker = Masker(cfg) if a.mask else None
+        dupes = 0
         for t in range(1, len(toks)):
             rng = random.Random(t)
-            kids = alternatives(toks, t, shapes, rng, emp)
-            children_of.append((classify(toks[t]["t"]),
-                                [program_of(complete(toks[:t] + [k], q), cfg) for k in kids]))
+            if masker is not None:
+                masker.at(toks, t, q)
+            kids = alternatives(toks, t, shapes, rng, emp, masker)
+            progs = [program_of(complete(toks[:t] + [k], q), cfg) for k in kids]
+            if masker is not None:  # every residual above the cap decodes to one width: keep one child per program
+                seen, kept = set(), []
+                for prog in progs:
+                    key = repr(to_dict(prog)) if isinstance(prog, Program) else repr(prog)
+                    if key in seen:
+                        dupes += 1
+                        continue
+                    seen.add(key)
+                    kept.append(prog)
+                progs = kept
+            children_of.append((classify(toks[t]["t"]), progs))
         old_ms, old_out, old_hits, _ = run(m, cfg, False, children_of)
         new_ms, new_out, new_hits, reuse = run(m, cfg, True, children_of)
         diff = sum(1 for x, y in zip(old_out, new_out) if x != y)
@@ -288,6 +433,12 @@ def main():
         alln = [v for x in new_ms.values() for v in x]
         row["old_ms_per_child"] = round(sum(allo) / len(allo), 3)
         row["new_ms_per_child"] = round(sum(alln) / len(alln), 3)
+        if masker is not None:
+            row["mask"] = {"mask_ms_total": round(masker.mask_ms, 2), "mask_ms_per_child": round(masker.mask_ms / len(alln), 4),
+                           "mesh_ms_total_excluded": round(masker.mesh_ms, 2), "wmax_cache_hits": masker.hits,
+                           "wmax_cache_misses": masker.misses, "no_legal_bin_redraws": masker.illegal,
+                           "parent_build_failures": masker.parent_fail,
+                           "duplicate_children_dropped": dupes}
         report[m] = row
         print(m, json.dumps(row), flush=True)
     report["peak_rss_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)

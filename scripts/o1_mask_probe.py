@@ -1,4 +1,4 @@
-"""D52 O1 exhaustive mask probe (advisor review change 3): 0 too-wide raises below w_max.
+"""D52 O1 exhaustive mask probe (advisor review change 3 + evening change 6): 0 failures of any kind below w_max.
 
 Contexts (mesh just before a width op, op kind, selector):
   - corpus: every width op of the NF corpus (pilot yielded + the 45 + the 7; never H1/H2);
@@ -31,10 +31,16 @@ from polyzero import ir  # noqa: E402
 from polyzero.config import load_config  # noqa: E402
 from polyzero.gen import generate  # noqa: E402
 from polyzero.ir.validator import analyse  # noqa: E402
-from polyzero.kernel import ops, prims, selectors  # noqa: E402
+from polyzero.kernel import prims  # noqa: E402
 from polyzero.kernel.build import apply as kernel_apply  # noqa: E402
 from polyzero.kernel.mesh import KernelError  # noqa: E402
+from polyzero.ir.schema import Op  # noqa: E402
 from polyzero.kernel.width_fit import op_wmax  # noqa: E402
+from polyzero.kernel.width_nf import Trace  # noqa: E402
+from polyzero.model import width_mask as M  # noqa: E402
+import importlib  # noqa: E402
+
+Bm = importlib.import_module("polyzero.kernel.build")
 from polyzero.kernel.width_nf import normalise  # noqa: E402
 from polyzero.model.actions import DEFAULTS, Q, encode, scale_of  # noqa: E402
 
@@ -67,48 +73,57 @@ def contexts(prog, cfg, only_last=None):
 
 
 def probe_widths(wmax, d):
-    n, (r0, r1) = DEFAULTS["length_bins"], DEFAULTS["length_range"]
-    lo, hi = math.log(r0 * d), math.log(r1 * d)
-    step = (hi - lo) / (n - 1)
-    ws = set()
-    for k in range(n):
-        for off in (-step / 2, 0.0, step / 2):
-            w = round(math.exp(lo + k * step + off), 4)
-            if 0 < w <= wmax:
-                ws.add(w)
-    cap = math.floor(wmax * 1e4) / 1e4
+    """Every bin bottom / centre / top <= cap, the cap itself (rule B), and 32 uniform points in (0, w_max]."""
+    cap = M.floor4(wmax)
+    ws = {w for w in M.edges(d) if 0 < w <= cap}
     if cap > 0:
         ws.add(cap)
     ws.update(wmax * k / 32 for k in range(1, 33))
     return sorted(ws)
 
 
-def run_op(mesh, kind, selector, w, seg, cfg):
-    if kind == "bevel":
-        chosen = selectors.edges(mesh, selector, cfg)
-        ops.bevel(mesh, chosen, w, seg, cfg)
-    else:
-        ops.inset(mesh, selectors.faces(mesh, selector, cfg), w)
-
-
 def probe(mesh, op, d, cfg, tag):
+    """Hard count (must be 0): any KernelError of the op, any D22 clamp entry, any empty-selection no-op, at every
+    probe width, through the kernel's own apply (extrude contexts probe their inset as an inset op on the same faces).
+    Report-only: post-op failures (finalize, coincident faces) by width band: top 10 % of (0, w_max], under
+    2 x weld, the rest (mid)."""
     sel = op.params["edges"] if op.kind == "bevel" else op.params["faces"]
     if mesh is None:
         return {"tag": tag, "skip": "no_mesh"}
-    wmax, info = op_wmax(mesh, op.kind, sel, cfg)
-    rec = {"tag": tag, "kind": op.kind, "info": info, "probes": 0, "fail": Counter()}
+    wmax, info = op_wmax(mesh, op.kind, sel, cfg, M.top_width(d), M.edges(d))
+    rec = {"tag": tag, "kind": op.kind, "info": info, "probes": 0, "fail": Counter(), "post": Counter()}
+    if op.kind == "bevel":  # the vectorised planarity check = the scalar reference path, bit for bit
+        rec["scalar_equal"] = (wmax, info) == op_wmax(mesh, op.kind, sel, cfg, M.top_width(d), M.edges(d), vector=False)
     if wmax is None or not math.isfinite(wmax):
         rec["wmax"] = None if wmax is None else "inf"
+        rec["fail"], rec["post"] = {}, {}
         return rec
     rec["wmax"] = wmax
     for w in probe_widths(wmax, d):
         for seg in ((1, 2) if op.kind == "bevel" else (1,)):
             rec["probes"] += 1
+            probe_op = (Op("bevel", {"edges": sel, "width": w, "segments": seg}) if op.kind == "bevel"
+                        else Op("inset", {"faces": sel, "width": w}))
+            t = Trace()
+            Bm._observer = t
             try:
-                run_op(mesh, op.kind, sel, w, seg, cfg)
+                out = kernel_apply(mesh, probe_op, cfg)
             except KernelError as e:
-                rec["fail"][e.code] += 1
-    rec["fail"] = dict(rec["fail"])
+                rec["fail"][f"error:{e.code}"] += 1
+                continue
+            finally:
+                Bm._observer = None
+            for e in t.events:
+                rec["fail"][f"repair:{e.what}"] += 1
+            band = ("top10" if w > 0.9 * wmax else
+                    "under_2weld" if w < 2 * cfg["weld_distance_m"] else "mid")
+            try:
+                out = out.finalize(cfg["planar_tol_m"])
+                if out.has_coincident_faces(cfg["weld_distance_m"]):
+                    rec["post"][f"{band}:coincident_faces"] += 1
+            except KernelError as e:
+                rec["post"][f"{band}:{e.code}"] += 1
+    rec["fail"], rec["post"] = dict(rec["fail"]), dict(rec["post"])
     return rec
 
 
@@ -179,9 +194,13 @@ def main():
         recs = [r for rs in pool.map(corpus_job, list(corpus()), chunksize=8) for r in rs]
         recs += [r for rs in pool.map(harness_job, harness_items(), chunksize=4) for r in rs]
     summary = defaultdict(lambda: {"contexts": 0, "skipped": Counter(), "wmax_none": Counter(), "probes": 0,
-                                   "fail": Counter()})
+                                   "fail": Counter(), "post": Counter(), "planar_bisect": 0, "scalar_not_equal": 0,
+                                   "scalar_checked": 0})
     for r in recs:
         s = summary[r["tag"]]
+        if "scalar_equal" in r:
+            s["scalar_checked"] += 1
+            s["scalar_not_equal"] += not r["scalar_equal"]
         if "skip" in r:
             s["skipped"][r["skip"]] += 1
             continue
@@ -191,9 +210,11 @@ def main():
             continue
         s["probes"] += r["probes"]
         s["fail"].update(r["fail"])
+        s["post"].update(r["post"])
+        s["planar_bisect"] += bool(r["info"].get("planar_bisect"))
     summary = {k: {kk: dict(vv) if isinstance(vv, Counter) else vv for kk, vv in v.items()} for k, v in summary.items()}
-    too_wide = sum(v["fail"].get(c, 0) for v in summary.values() for c in ("inset_too_wide", "bevel_too_wide"))
-    result = {"wall_s": round(time.time() - t0, 1), "too_wide_raises": too_wide, "summary": summary}
+    hard = sum(sum(v["fail"].values()) + v["scalar_not_equal"] for v in summary.values())
+    result = {"wall_s": round(time.time() - t0, 1), "hard_failures": hard, "summary": summary}
     (out / "mask_probe.json").write_text(json.dumps(result, indent=1, sort_keys=True))
     print(json.dumps(result, indent=1, sort_keys=True))
 

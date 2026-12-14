@@ -2,10 +2,12 @@
  "ops": 11831,
  "summary": {
   "ALL:bevel": {
-   "clamp_ms_mean": 1.742,
+   "check_real_fail": 0,
+   "clamp_ms_mean": 1.927,
    "edge_bin": 0,
    "gaps": [],
    "infinite": 0,
+   "masked_A_was_clamped": 0,
    "masked_real_A": 371,
    "masked_real_B": 0,
    "not_builds_at_wmax": 0,
@@ -18,14 +20,18 @@
     0.9
    ],
    "real_gt_wmax": 0,
-   "wmax_ms_mean": 0.567,
+   "scalar_not_equal": 0,
+   "was_clamped": 535,
+   "wmax_ms_mean": 0.74,
    "wmax_none": {}
   },
   "ALL:extrude": {
-   "clamp_ms_mean": 0.954,
+   "check_real_fail": 0,
+   "clamp_ms_mean": 1.046,
    "edge_bin": 0,
    "gaps": [],
    "infinite": 0,
+   "masked_A_was_clamped": 0,
    "masked_real_A": 0,
    "masked_real_B": 0,
    "not_builds_at_wmax": 0,
@@ -38,14 +44,18 @@
     0.8125
    ],
    "real_gt_wmax": 0,
-   "wmax_ms_mean": 0.483,
+   "scalar_not_equal": 0,
+   "was_clamped": 1,
+   "wmax_ms_mean": 0.642,
    "wmax_none": {}
   },
   "ALL:inset": {
-   "clamp_ms_mean": 0.888,
+   "check_real_fail": 0,
+   "clamp_ms_mean": 0.984,
    "edge_bin": 0,
    "gaps": [],
    "infinite": 0,
+   "masked_A_was_clamped": 0,
    "masked_real_A": 0,
    "masked_real_B": 0,
    "not_builds_at_wmax": 0,
@@ -58,14 +68,18 @@
     0.6
    ],
    "real_gt_wmax": 0,
-   "wmax_ms_mean": 0.458,
+   "scalar_not_equal": 0,
+   "was_clamped": 0,
+   "wmax_ms_mean": 0.62,
    "wmax_none": {}
   },
   "gen/yielded/fence_section:bevel": {
-   "clamp_ms_mean": 1.678,
+   "check_real_fail": 0,
+   "clamp_ms_mean": 1.81,
    "edge_bin": 0,
    "gaps": [],
    "infinite": 0,
+   "masked_A_was_clamped": 0,
    "masked_real_A": 0,
    "masked_real_B": 0,
    "not_builds_at_wmax": 0,
@@ -78,14 +92,18 @@
     0.57
    ],
    "real_gt_wmax": 0,
-   "wmax_ms_mean": 0.545,
+   "scalar_not_equal": 0,
+   "was_clamped": 0,
+   "wmax_ms_mean": 0.696,
    "wmax_none": {}
   },
   "gen/yielded/pine_tree:extrude": {
-   "clamp_ms_mean": 1.047,
+   "check_real_fail": 0,
+   "clamp_ms_mean": 1.135,
    "edge_bin": 0,
    "gaps": [],
    "infinite": 0,
+   "masked_A_was_clamped": 0,
    "masked_real_A": 0,
    "masked_real_B": 0,
    "not_builds_at_wmax": 0,
@@ -98,14 +116,18 @@
     0.1497
    ],
    "real_gt_wmax": 0,
-   "wmax_ms_mean": 0.522,
+   "scalar_not_equal": 0,
+   "was_clamped": 0,
+   "wmax_ms_mean": 0.677,
    "wmax_none": {}
   },
   "gen/yielded/rocket:extrude": {
-   "clamp_ms_mean": 1.062,
+   "check_real_fail": 0,
+   "clamp_ms_mean": 1.174,
    "edge_bin": 0,
    "gaps": [],
    "infinite": 0,
+   "masked_A_was_clamped": 0,
    "masked_real_A": 0,
    "masked_real_B": 0,
    "not_builds_at_wmax": 0,
@@ -118,14 +140,18 @@
     0.3978
    ],
    "real_gt_wmax": 0,
-   "wmax_ms_mean": 0.532,
+   "scalar_not_equal": 0,
+   "was_clamped": 0,
+   "wmax_ms_mean": 0.705,
    "wmax_none": {}
   },
   "gen/yielded/rocket:inset": {
-   "clamp_ms_mean": 1.191,
+   "check_real_fail": 0,
+   "clamp_ms_mean": 1.316,
    "edge_bin": 0,
    "gaps": [],
    "infinite": 0,
+   "masked_A_was_clamped": 0,
    "masked_real_A": 0,
    "masked_real_B": 0,
    "not_builds_at_wmax": 0,
@@ -138,14 +164,18 @@
     0.4
    ],
    "real_gt_wmax": 0,
-   "wmax_ms_mean": 0.59,
+   "scalar_not_equal": 0,
+   "was_clamped": 0,
+   "wmax_ms_mean": 0.762,
    "wmax_none": {}
   },
   "gen/yielded/treasure_chest:bevel": {
-   "clamp_ms_mean": 1.774,
+   "check_real_fail": 0,
+   "clamp_ms_mean": 1.994,
    "edge_bin": 0,
    "gaps": [],
    "infinite": 0,
+   "masked_A_was_clamped": 0,
    "masked_real_A": 371,
    "masked_real_B": 0,
    "not_builds_at_wmax": 0,
@@ -158,14 +188,18 @@
     0.9
    ],
    "real_gt_wmax": 0,
-   "wmax_ms_mean": 0.579,
+   "scalar_not_equal": 0,
+   "was_clamped": 534,
+   "wmax_ms_mean": 0.766,
    "wmax_none": {}
   },
   "gen/yielded/treasure_chest:extrude": {
-   "clamp_ms_mean": 0.523,
+   "check_real_fail": 0,
+   "clamp_ms_mean": 0.586,
    "edge_bin": 0,
    "gaps": [],
    "infinite": 0,
+   "masked_A_was_clamped": 0,
    "masked_real_A": 0,
    "masked_real_B": 0,
    "not_builds_at_wmax": 0,
@@ -178,14 +212,18 @@
     0.8125
    ],
    "real_gt_wmax": 0,
-   "wmax_ms_mean": 0.295,
+   "scalar_not_equal": 0,
+   "was_clamped": 0,
+   "wmax_ms_mean": 0.443,
    "wmax_none": {}
   },
   "gen/yielded/treasure_chest:inset": {
-   "clamp_ms_mean": 0.525,
+   "check_real_fail": 0,
+   "clamp_ms_mean": 0.586,
    "edge_bin": 0,
    "gaps": [],
    "infinite": 0,
+   "masked_A_was_clamped": 0,
    "masked_real_A": 0,
    "masked_real_B": 0,
    "not_builds_at_wmax": 0,
@@ -198,14 +236,18 @@
     0.6
    ],
    "real_gt_wmax": 0,
-   "wmax_ms_mean": 0.3,
+   "scalar_not_equal": 0,
+   "was_clamped": 0,
+   "wmax_ms_mean": 0.449,
    "wmax_none": {}
   },
   "the45:bevel": {
-   "clamp_ms_mean": 2.438,
+   "check_real_fail": 0,
+   "clamp_ms_mean": 2.682,
    "edge_bin": 0,
    "gaps": [],
    "infinite": 0,
+   "masked_A_was_clamped": 0,
    "masked_real_A": 0,
    "masked_real_B": 0,
    "not_builds_at_wmax": 0,
@@ -218,14 +260,18 @@
     0.8
    ],
    "real_gt_wmax": 0,
-   "wmax_ms_mean": 0.735,
+   "scalar_not_equal": 0,
+   "was_clamped": 1,
+   "wmax_ms_mean": 0.924,
    "wmax_none": {}
   },
   "the45:extrude": {
-   "clamp_ms_mean": 0.706,
+   "check_real_fail": 0,
+   "clamp_ms_mean": 0.761,
    "edge_bin": 0,
    "gaps": [],
    "infinite": 0,
+   "masked_A_was_clamped": 0,
    "masked_real_A": 0,
    "masked_real_B": 0,
    "not_builds_at_wmax": 0,
@@ -238,14 +284,18 @@
     0.5
    ],
    "real_gt_wmax": 0,
-   "wmax_ms_mean": 0.378,
+   "scalar_not_equal": 0,
+   "was_clamped": 1,
+   "wmax_ms_mean": 0.529,
    "wmax_none": {}
   },
   "the7:bevel": {
-   "clamp_ms_mean": 2.121,
+   "check_real_fail": 0,
+   "clamp_ms_mean": 2.384,
    "edge_bin": 0,
    "gaps": [],
    "infinite": 0,
+   "masked_A_was_clamped": 0,
    "masked_real_A": 0,
    "masked_real_B": 0,
    "not_builds_at_wmax": 0,
@@ -258,14 +308,18 @@
     0.4
    ],
    "real_gt_wmax": 0,
-   "wmax_ms_mean": 0.692,
+   "scalar_not_equal": 0,
+   "was_clamped": 0,
+   "wmax_ms_mean": 0.904,
    "wmax_none": {}
   },
   "the7:extrude": {
-   "clamp_ms_mean": 6.759,
+   "check_real_fail": 0,
+   "clamp_ms_mean": 7.886,
    "edge_bin": 0,
    "gaps": [],
    "infinite": 0,
+   "masked_A_was_clamped": 0,
    "masked_real_A": 0,
    "masked_real_B": 0,
    "not_builds_at_wmax": 0,
@@ -278,9 +332,11 @@
     0.6513
    ],
    "real_gt_wmax": 0,
-   "wmax_ms_mean": 3.082,
+   "scalar_not_equal": 0,
+   "was_clamped": 0,
+   "wmax_ms_mean": 3.652,
    "wmax_none": {}
   }
  },
- "wall_s": 77.7
+ "wall_s": 101.8
 }

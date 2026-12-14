@@ -39,7 +39,8 @@ from polyzero.kernel import ops, prims, selectors  # noqa: E402
 from polyzero.kernel.build import apply as kernel_apply  # noqa: E402
 from polyzero.kernel.mesh import KernelError  # noqa: E402
 from polyzero.kernel.width_fit import op_wmax  # noqa: E402
-from polyzero.kernel.width_nf import normalise  # noqa: E402
+from polyzero.kernel.width_nf import normalise, trace  # noqa: E402
+from polyzero.model import width_mask as M  # noqa: E402
 from polyzero.model.actions import DEFAULTS, Q, scale_of  # noqa: E402
 
 _CFG = None
@@ -78,8 +79,10 @@ def job(item):
     if src == "gen/not_yielded":
         return []
     prog = generate(*spec, cfg) if src.startswith("gen") else ir.load(ROOT / spec)
-    prog, _, _ = normalise(prog, cfg)
     _, prog = analyse(prog, cfg)
+    clamped = {(e.part, e.index) for e in trace(prog, cfg).events if e.what == "clamp"}
+    prog, _, counts = normalise(prog, cfg)
+    assert not any(k.startswith(("b_", "c_", "d_")) for k in counts)  # no op dropped: indices still align
     q = Q(scale_of(prog, cfg))
     lo, step, n = bins_of(q)
     out = []
@@ -92,10 +95,14 @@ def job(item):
                 sel = p["edges"] if op.kind == "bevel" else p["faces"]
                 seg = p.get("segments", 1)
                 t0 = time.perf_counter()
-                wmax, info = op_wmax(mesh, op.kind, sel, cfg)
+                wmax, info = op_wmax(mesh, op.kind, sel, cfg, M.top_width(q.d), M.edges(q.d))
                 ms = 1000 * (time.perf_counter() - t0)
                 rec = {"src": src, "name": name, "part": part.name, "index": index, "kind": op.kind,
-                       "width": width, "wmax": wmax, "info": info, "wmax_ms": ms}
+                       "width": width, "wmax": wmax, "info": info, "wmax_ms": ms,
+                       "was_clamped": (part.name, index) in clamped}
+                if op.kind == "bevel":  # the vectorised planarity check = the scalar reference path, bit for bit
+                    rec["scalar_equal"] = (wmax, info) == op_wmax(mesh, op.kind, sel, cfg, M.top_width(q.d),
+                                                                  M.edges(q.d), vector=False)
                 if wmax is not None:
                     run = runner(mesh, op.kind, sel, cfg)
                     t0 = time.perf_counter()
@@ -120,10 +127,13 @@ def job(item):
                     rec["real_le_wmax"] = width <= wmax
                     k, r = q.log(width, n, DEFAULTS["length_range"])
                     rec["bin"], rec["res"] = k, r
-                    top = round(math.exp(lo + k * step + step / 2), 4)
-                    bottom = round(math.exp(lo + k * step - step / 2), 4)
-                    rec["masked_real_A"] = top > wmax
-                    rec["masked_real_B"] = bottom > wmax
+                    rec["masked_real_A"] = not M.legal_rule_a(q.d, wmax)[k]
+                    rec["masked_real_B"] = not M.legal_bins(q.d, wmax)[k]
+                    try:
+                        M.check_real(q.d, wmax, width)
+                        rec["check_real"] = True
+                    except ValueError:
+                        rec["check_real"] = False
                     rec["edge_bin"] = k in (0, n - 1)
                 out.append(rec)
             mesh = prims.make(p) if op.kind == "prim" else kernel_apply(mesh, op, cfg)
@@ -161,8 +171,12 @@ def main():
              "real_gt_wmax": sum(1 for r in fin if not r["real_le_wmax"]),
              "masked_real_A": sum(1 for r in fin if r["masked_real_A"]),
              "masked_real_B": sum(1 for r in fin if r["masked_real_B"]),
+             "check_real_fail": sum(1 for r in fin if not r["check_real"]),
+             "masked_A_was_clamped": sum(1 for r in fin if r["masked_real_A"] and r["was_clamped"]),
+             "was_clamped": sum(1 for r in fin if r["was_clamped"]),
              "edge_bin": sum(1 for r in fin if r["edge_bin"]),
              "planar_bisect": sum(1 for r in fin if r["info"].get("planar_bisect")),
+             "scalar_not_equal": sum(1 for r in rs if r.get("scalar_equal") is False),
              "wmax_ms_mean": round(float(np.mean([r["wmax_ms"] for r in rs])), 3),
              "clamp_ms_mean": round(float(np.mean([r["clamp_ms"] for r in fin])), 3) if fin else None,
              "ratio_real_over_wmax_p50_p99_max": [round(float(x), 4) for x in np.quantile(

@@ -59,7 +59,11 @@ def job(item):
         return row
     row["events"] = [[e.kind, e.what, e.asked, e.use] for e in t.events]
     if t.events:
-        nf, _, counts = normalise(prog, cfg)
+        try:
+            nf, _, counts = normalise(prog, cfg)
+        except Exception as e:  # noqa: BLE001 - NFError: excluded and counted
+            row["nf_error"] = getattr(e, "code", type(e).__name__)
+            return row
         row["nf_counts"] = counts
         a, b = outcome(prog, cfg), outcome(nf, cfg)
         row["nf_identical"] = a == b
@@ -69,8 +73,20 @@ def job(item):
                                    for x, y in zip(a, b))
         row["nf_rounded"] = sum(1 for e in t.events if e.what == "clamp")
         row["nf_clean"] = not trace(nf, cfg).events
+        from polyzero.gen.report import silhouettes
+        from polyzero.judge.checks import check
+        from polyzero.judge.soft import mean_iou
+        from polyzero.render import camera_rig, frame, triangle_soup
+        pa, pb = build(prog, cfg), build(nf, cfg)
+        ga = sorted(dict.fromkeys(f.code for f in check(pa, prog, cfg)))
+        gb = sorted(dict.fromkeys(f.code for f in check(pb, nf, cfg)))
+        row["gates_orig"], row["gates_nf"], row["gate_flip"] = ga, gb, (not ga) != (not gb)
+        orbit = cfg["render"]["orbit_views"]
+        views = camera_rig(cfg, *frame(triangle_soup(pa)["verts"].reshape(-1, 3)))[:orbit]
+        row["iou_vs_clamped"] = mean_iou(silhouettes(pa, views, cfg), silhouettes(pb, views, cfg), orbit)
         nf2, _, counts2 = normalise(nf, cfg)
         row["nf_idempotent"] = (not counts2) and to_dict(nf2) == to_dict(nf)
+        row["nf_max_dv_checked"] = counts.get("max_dv")
     return row
 
 
@@ -109,7 +125,9 @@ def main():
     summary = defaultdict(lambda: {"programs": 0, "gen_error": 0, "build_error": 0, "with_event": 0,
                                    "ops": Counter(), "events": Counter(), "nf_cases": Counter(),
                                    "nf_not_identical": 0, "nf_not_identical_unrounded": 0,
-                                   "nf_faces_differ": 0, "nf_max_dv": 0.0, "nf_not_clean": 0, "nf_not_idempotent": 0})
+                                   "nf_faces_differ": 0, "nf_max_dv": 0.0, "nf_not_clean": 0, "nf_not_idempotent": 0,
+                                   "nf_error": Counter(), "gate_flip": 0, "gates_fail_orig": 0, "gates_fail_nf": 0,
+                                   "max_abs_diou": 0.0})
     for r in rows:
         for g in {group_of(r), r["src"]}:
             s = summary[g]
@@ -125,7 +143,14 @@ def main():
                 s["with_event"] += 1
                 for kind, what, _, _ in r["events"]:
                     s["events"][f"{kind}:{what}"] += 1
-                s["nf_cases"].update(r["nf_counts"])
+                if "nf_error" in r:
+                    s["nf_error"][r["nf_error"]] += 1
+                    continue
+                s["nf_cases"].update({k: v for k, v in r["nf_counts"].items() if k != "max_dv"})
+                s["gate_flip"] += r["gate_flip"]
+                s["gates_fail_orig"] += bool(r["gates_orig"])
+                s["gates_fail_nf"] += bool(r["gates_nf"])
+                s["max_abs_diou"] = max(s["max_abs_diou"], abs(1.0 - r["iou_vs_clamped"]))
                 s["nf_not_identical"] += not r["nf_identical"]
                 s["nf_not_identical_unrounded"] += (not r["nf_identical"]) and not r["nf_rounded"]
                 s["nf_faces_differ"] += not r["nf_same_faces"]
@@ -140,7 +165,8 @@ def main():
         print(f"{k:40s} n {s['programs']:5d} err {s['gen_error']}/{s['build_error']} with_event {s['with_event']:4d} "
               f"ops {s['ops']} events {s['events']} | NF bad: ident {s['nf_not_identical']} clean "
               f"{s['nf_not_clean']} idem {s['nf_not_idempotent']} | unrounded-not-ident {s['nf_not_identical_unrounded']} "
-              f"faces-differ {s['nf_faces_differ']} max_dv {s['nf_max_dv']:.2e}")
+              f"faces-differ {s['nf_faces_differ']} max_dv {s['nf_max_dv']:.2e} | nf_error {s['nf_error']} gate_flip "
+              f"{s['gate_flip']} fail orig/nf {s['gates_fail_orig']}/{s['gates_fail_nf']} max|dIoU| {s['max_abs_diou']:.2e}")
     print("wall", round(time.time() - t0, 1), "s")
 
 

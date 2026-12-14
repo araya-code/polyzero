@@ -1,0 +1,87 @@
+{
+ "hard_failures": 0,
+ "summary": {
+  "gen": {
+   "contexts": 11773,
+   "fail": {},
+   "planar_bisect": 0,
+   "post": {
+    "mid:coincident_faces": 4055,
+    "top10:concave_face": 2698,
+    "under_2weld:coincident_faces": 3800
+   },
+   "probes": 1101444,
+   "scalar_checked": 3728,
+   "scalar_not_equal": 0,
+   "skipped": {},
+   "wmax_none": {}
+  },
+  "harness/empirical": {
+   "contexts": 85,
+   "fail": {},
+   "planar_bisect": 3,
+   "post": {
+    "mid:coincident_faces": 7,
+    "top10:coincident_faces": 12,
+    "top10:concave_face": 10,
+    "under_2weld:coincident_faces": 90
+   },
+   "probes": 7124,
+   "scalar_checked": 29,
+   "scalar_not_equal": 0,
+   "skipped": {},
+   "wmax_none": {
+    "{\"empty\": 1}": 2
+   }
+  },
+  "harness/uniform": {
+   "contexts": 148,
+   "fail": {},
+   "planar_bisect": 9,
+   "post": {
+    "mid:coincident_faces": 70,
+    "top10:coincident_faces": 42,
+    "top10:concave_face": 10,
+    "under_2weld:coincident_faces": 292
+   },
+   "probes": 13020,
+   "scalar_checked": 80,
+   "scalar_not_equal": 0,
+   "skipped": {},
+   "wmax_none": {
+    "{\"empty\": 1}": 7
+   }
+  },
+  "the45": {
+   "contexts": 38,
+   "fail": {},
+   "planar_bisect": 0,
+   "post": {
+    "mid:coincident_faces": 13,
+    "top10:concave_face": 4,
+    "under_2weld:coincident_faces": 8
+   },
+   "probes": 5017,
+   "scalar_checked": 27,
+   "scalar_not_equal": 0,
+   "skipped": {},
+   "wmax_none": {}
+  },
+  "the7": {
+   "contexts": 20,
+   "fail": {},
+   "planar_bisect": 0,
+   "post": {
+    "mid:coincident_faces": 11,
+    "top10:concave_face": 8,
+    "under_2weld:coincident_faces": 9
+   },
+   "probes": 2272,
+   "scalar_checked": 12,
+   "scalar_not_equal": 0,
+   "skipped": {},
+   "wmax_none": {}
+  }
+ },
+ "wall_s": 213.7
+}
