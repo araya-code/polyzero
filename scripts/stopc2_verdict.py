@@ -12,6 +12,9 @@ Rows: chosen (the ARM's build + mask, Rust raster if kept), python (numpy + torc
 numpy + Rust-raster row (report; the 9(v) contingency, D52 amendment (O2 control arm) (viii)):
   e2e' = 1 / (1/e2e_chosen - build_s_chosen + build_s_numpy), build_s_numpy = (new_ms_per_child +
   mask.mask_ms_per_child) / 1e3 from leaf_masked.json (exact: build_s enters the leaf additively).
+Report-only row added after the run (advisor 15 Dec, R12 contingency for the Rust raster; the verdict field is
+unchanged): derived_arm_torch_raster = the python row with the chosen arm's build, 1 / (1/e2e_python - build_s_python +
+build_s_chosen).
 Refuses a run whose log says void, or whose rows do not carry the expected arm.
 """
 import argparse
@@ -75,10 +78,10 @@ def main():
     lb = json.loads((d / "leaf_masked.json").read_text())
     numpy_build = {m: (lb[m]["new_ms_per_child"] + lb[m]["mask"]["mask_ms_per_child"]) / 1e3 for m in MODELS}
     report = {"arm": a.arm, "bars": {"10%": BAR10, "20%": BAR20}, "rows": {}}
-    for row in ("chosen", "python", "derived_numpy_rust_raster"):
+    for row in ("chosen", "python", "derived_numpy_rust_raster", "derived_arm_torch_raster"):
         per_p = {}
         for p in (48, 96):
-            src = "python" if row == "python" else "chosen"
+            src = "python" if row in ("python", "derived_arm_torch_raster") else "chosen"
             rs = rows(d / f"spike_{src}_p{p}.jsonl")
             want = "python" if src == "python" else a.arm
             arms = {r.get("leaf_arm") for r in rs if r.get("kind") == "prefix_head"}
@@ -87,6 +90,10 @@ def main():
             sel = select(rs)
             if row == "derived_numpy_rust_raster":
                 sel = {k: (round(1 / (1 / v - b + numpy_build[k[1]]), 1), numpy_build[k[1]]) for k, (v, b) in sel.items()}
+            if row == "derived_arm_torch_raster":  # advisor 15 Dec (R12, report only): the Rust-raster contingency =
+                # the python row (numpy build + torch raster) with the chosen arm's build: 1/(1/e2e_py - b_py + b_arm)
+                arm_b = {k: b for k, (_, b) in select(rows(d / f"spike_chosen_p{p}.jsonl")).items()}
+                sel = {k: (round(1 / (1 / v - b + arm_b[k]), 1), arm_b[k]) for k, (v, b) in sel.items()}
             per_p[p] = {"per_model": {f"{t}/{m}": sel[(t, m)][0] for t in TRUNKS for m in MODELS}, "worse": worse(sel)}
         per_p["outcome"] = outcome(per_p[48]["worse"], per_p[96]["worse"])
         report["rows"][row] = per_p
