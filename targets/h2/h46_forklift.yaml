@@ -1,0 +1,59 @@
+object: forklift
+polyir_version: 1
+palette: ["#E8A33D", "#2B2D42", "#3A3F4B", "#8D99AE"]
+budget: small
+parts:
+  - name: chassis
+    color: 0
+    ops:
+      - prim: {type: box, size: [0.9, 1.4, 0.45]}
+      - bevel: {edges: top_ring, width: 0.04, segments: 2}
+      - xform: {translate: [0, 0, 0.2]}
+  - name: counterweight
+    parent: chassis
+    color: 2
+    ops:
+      - prim: {type: box, size: [0.9, 0.3, 0.55]}
+      - bevel: {edges: all, width: 0.04, segments: 2}
+      - xform: {translate: [0, 0.82, 0]}
+  - name: wheel_front
+    color: 1
+    mirror: x
+    ops:
+      - prim: {type: cyl, segments: 12, size: [0.44, 0.44, 0.16]}
+      - extrude: {faces: top, distance: -0.03, inset: 0.07}
+      - xform: {rotate: [0, 90, 0], translate: [0.4, -0.4, 0.22]}
+  - name: wheel_back
+    parent: wheel_front
+    color: 1
+    ops:
+      - prim: {type: cyl, segments: 12, size: [0.36, 0.36, 0.16]}
+      - extrude: {faces: top, distance: -0.03, inset: 0.06}
+      - xform: {translate: [0.04, 0.95, 0]}
+  - name: seat
+    parent: chassis
+    color: 1
+    ops:
+      - prim: {type: box, size: [0.4, 0.35, 0.12]}
+      - bevel: {edges: top_ring, width: 0.03, segments: 1}
+      - xform: {translate: [0, 0.25, 0.45]}
+  - name: mast_rail
+    parent: chassis
+    color: 3
+    mirror: x
+    ops:
+      - prim: {type: box, size: [0.08, 0.1, 1.9]}
+      - xform: {translate: [0.28, -0.74, -0.12]}
+  - name: carriage
+    parent: chassis
+    color: 3
+    ops:
+      - prim: {type: box, size: [0.7, 0.06, 0.4]}
+      - xform: {translate: [0, -0.815, -0.2]}
+  - name: fork
+    parent: carriage
+    color: 3
+    mirror: x
+    ops:
+      - prim: {type: box, size: [0.1, 0.8, 0.05]}
+      - xform: {translate: [0.2, -0.42, 0]}

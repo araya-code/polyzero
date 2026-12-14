@@ -114,6 +114,23 @@ features:
     box_baseline_max: 0.75       # every prop (D26 in practice; the 45's max is 0.710)
     box_baseline_mean_tol: 0.05  # tier mean vs the 45's
     cross_max: 0.80              # highest size-normalised cross IoU both ways vs the other props (D24/D26: keeps T 0.85)
+  quotas_h2:                     # M2 H2 (advisor, M2 plan 13 Dec): 48 props, 12 per family (4 t1 + 8 t2), budgets 5 tiny / 5 small / 2 medium per family
+    scale: true                  # structure counts vs the 45's scaled to the set's tier size; tolerances scaled the same way
+    props: {'1': 16, '2': 32}
+    budgets: {tiny: 20, small: 20, medium: 8}
+    tilted: 1
+    open_frame: {'1': 0, '2': 1}
+    open_frame_hole_px_ratio: [0.5, 2.0]
+    small_colour: {'1': 1, '2': 2}
+    small_share_floor: 0.003
+    thin: {'1': 1, '2': 2}
+    axisym: {'1': 1, '2': 2}
+    box_cyl_points: 10
+    parts_mean: [4, 6]           # tiny props only
+    tris_mean: [150, 220]        # tiny props only
+    box_baseline_max: 0.75
+    box_baseline_mean_tol: 0.05
+    cross_max: 0.80              # vs the 45, the 7, H1 (masked) and the rest of H2
 
 # M1.3 hidden-geometry gate (D27)
 hidden:

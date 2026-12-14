@@ -60,3 +60,25 @@ def test_the_45_near_axisymmetric_counts_per_tier():
     from polyzero.bench.target_features import features, load_set
     rows = [(t, features(p, CFG)["selfsim"]) for _, t, p in load_set(ROOT / "targets" / "m1v2", [1, 2])]
     assert [sum(s >= CFG["features"]["axisym_min"] for t, s in rows if t == k) for k in (1, 2)] == [4, 1]
+
+
+def test_tilted_composes_parents_and_radial_copies():
+    """H2 freeze review R1: world-frame tilt = parent frames composed; a rotate after a radial array is applied to
+    every copy (copy i = R_after @ R_array(i) @ R_before)."""
+    from polyzero import ir
+    from polyzero.bench.target_features import tilted
+
+    def prog(parts):
+        return ir.from_dict({"object": "t", "polyir_version": 1, "palette": ["#FFFFFF"], "budget": "tiny", "parts": parts})
+    box = {"prim": {"type": "box", "size": [0.2, 0.2, 1.0]}}
+    base = {"name": "base", "color": 0, "ops": [box, {"xform": {"rotate": [30, 0, 0]}}]}
+    child = {"name": "child", "parent": "base", "color": 0, "ops": [box, {"xform": {"translate": [0, 0, 1]}}]}
+    assert tilted(prog([base, child])) == ["base", "child"]  # the child inherits its parent's tilt
+    flat = {"name": "base", "color": 0, "ops": [box]}
+    assert tilted(prog([flat, child])) == []
+    rod = {"prim": {"type": "cyl", "segments": 6, "size": [0.1, 0.1, 1.0]}}
+    lying = {"name": "spokes", "color": 0, "ops": [rod, {"xform": {"rotate": [90, 0, 0]}},
+                                                   {"array": {"mode": "radial", "count": 4, "axis": "z", "angle": 360}}]}
+    assert tilted(prog([lying])) == []  # horizontal spokes stay horizontal about z
+    tipped = {"name": "spokes", "color": 0, "ops": lying["ops"] + [{"xform": {"rotate": [0, 45, 0]}}]}
+    assert tilted(prog([tipped])) == ["spokes"]  # a rotate after the array tips some copies

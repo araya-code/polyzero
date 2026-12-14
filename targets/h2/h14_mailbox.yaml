@@ -1,0 +1,35 @@
+object: mailbox
+polyir_version: 1
+palette: ["#5C3D26", "#3E5C8A", "#2B2D42", "#D64545"]
+budget: tiny
+parts:
+  - name: post
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.1, 0.1, 1.0]}
+  - name: body
+    parent: post
+    color: 1
+    ops:
+      - prim: {type: box, size: [0.26, 0.5, 0.26]}
+      - bevel: {edges: top_ring, width: 0.09, segments: 2}
+      - xform: {translate: [0, 0, 1.0]}
+  - name: door
+    parent: body
+    color: 2
+    ops:
+      - prim: {type: box, size: [0.24, 0.03, 0.2]}
+      - bevel: {edges: all, width: 0.006, segments: 1}
+      - xform: {translate: [0, -0.26, 0.01]}
+  - name: flag_arm
+    parent: body
+    color: 3
+    ops:
+      - prim: {type: box, size: [0.035, 0.04, 0.26]}
+      - xform: {translate: [0.147, 0.1, 0.06]}
+  - name: flag
+    parent: flag_arm
+    color: 3
+    ops:
+      - prim: {type: box, size: [0.035, 0.14, 0.08]}
+      - xform: {translate: [0, 0.07, 0.24]}

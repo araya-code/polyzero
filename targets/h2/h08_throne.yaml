@@ -1,0 +1,65 @@
+object: throne
+polyir_version: 1
+palette: ["#B8892E", "#8E1F2F", "#5C3D26", "#3E7CB1"]
+budget: small
+parts:
+  - name: dais
+    color: 2
+    ops:
+      - prim: {type: box, size: [1.2, 1.0, 0.15]}
+      - bevel: {edges: top_ring, width: 0.03, segments: 2}
+  - name: seat
+    parent: dais
+    color: 0
+    ops:
+      - prim: {type: box, size: [0.8, 0.7, 0.3]}
+      - bevel: {edges: all, width: 0.02, segments: 2}
+      - xform: {translate: [0, 0, 0.15]}
+  - name: cushion
+    parent: seat
+    color: 1
+    ops:
+      - prim: {type: box, size: [0.62, 0.56, 0.08]}
+      - bevel: {edges: all, width: 0.03, segments: 2}
+      - xform: {translate: [0, -0.04, 0.3]}
+  - name: back
+    parent: seat
+    color: 1
+    ops:
+      - prim: {type: box, size: [0.66, 0.1, 1.0]}
+      - bevel: {edges: all, width: 0.02, segments: 2}
+      - xform: {translate: [0, 0.29, 0.3]}
+  - name: post
+    parent: seat
+    color: 0
+    mirror: x
+    ops:
+      - prim: {type: box, size: [0.1, 0.14, 1.2]}
+      - xform: {translate: [0.36, 0.28, 0.3]}
+  - name: finial
+    parent: post
+    color: 0
+    ops:
+      - prim: {type: uvsphere, segments: 8, rings: 4, size: [0.14, 0.14, 0.14]}
+      - xform: {translate: [0, 0, 1.19]}
+  - name: armrest
+    parent: seat
+    color: 0
+    mirror: x
+    ops:
+      - prim: {type: box, size: [0.12, 0.62, 0.07]}
+      - bevel: {edges: all, width: 0.015, segments: 1}
+      - xform: {translate: [0.36, -0.06, 0.55]}
+  - name: arm_post
+    parent: seat
+    color: 0
+    mirror: x
+    ops:
+      - prim: {type: box, size: [0.08, 0.08, 0.26]}
+      - xform: {translate: [0.36, -0.3, 0.3]}
+  - name: gem
+    parent: back
+    color: 3
+    ops:
+      - prim: {type: icosphere, subdiv: 1, size: [0.18, 0.08, 0.18]}
+      - xform: {translate: [0, -0.07, 0.75]}

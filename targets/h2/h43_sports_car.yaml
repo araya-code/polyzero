@@ -1,0 +1,53 @@
+object: sports_car
+polyir_version: 1
+palette: ["#E8A33D", "#2B2D42", "#3A3F4B", "#F7F1C6", "#C0392B"]
+budget: small
+parts:
+  - name: chassis
+    color: 0
+    ops:
+      - prim: {type: box, size: [0.9, 2.0, 0.3]}
+      - bevel: {edges: all, width: 0.05, segments: 2}
+      - xform: {translate: [0, 0, 0.12]}
+  - name: cabin
+    parent: chassis
+    color: 1
+    ops:
+      - prim: {type: box, size: [0.76, 0.95, 0.28]}
+      - taper: {axis: z, factor: 0.7}
+      - bevel: {edges: top_ring, width: 0.04, segments: 2}
+      - xform: {translate: [0, 0.12, 0.3]}
+  - name: wheel_front
+    color: 2
+    mirror: x
+    ops:
+      - prim: {type: cyl, segments: 12, size: [0.34, 0.34, 0.14]}
+      - extrude: {faces: top, distance: -0.03, inset: 0.05}
+      - xform: {rotate: [0, 90, 0], translate: [0.36, -0.62, 0.17]}
+  - name: wheel_back
+    parent: wheel_front
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 12, size: [0.34, 0.34, 0.14]}
+      - extrude: {faces: top, distance: -0.03, inset: 0.05}
+      - xform: {translate: [0, 1.24, 0]}
+  - name: spoiler
+    parent: chassis
+    color: 1
+    ops:
+      - prim: {type: wedge, size: [0.86, 0.2, 0.1]}
+      - xform: {translate: [0, 0.88, 0.3]}
+  - name: headlight
+    parent: chassis
+    color: 3
+    mirror: x
+    ops:
+      - prim: {type: box, size: [0.18, 0.04, 0.07]}
+      - xform: {translate: [0.28, -1.005, 0.16]}
+  - name: taillight
+    parent: chassis
+    color: 4
+    mirror: x
+    ops:
+      - prim: {type: box, size: [0.2, 0.04, 0.06]}
+      - xform: {translate: [0.27, 1.005, 0.17]}

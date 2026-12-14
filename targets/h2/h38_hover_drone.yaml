@@ -1,0 +1,41 @@
+object: hover_drone
+polyir_version: 1
+palette: ["#E8E8E8", "#2B2D42", "#3A3F4B", "#E84A3C"]
+budget: tiny
+parts:
+  - name: body
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.36, 0.36, 0.14]}
+      - bevel: {edges: top_ring, width: 0.03, segments: 1}
+      - xform: {translate: [0, 0, 0.18]}
+  - name: arms
+    parent: body
+    color: 2
+    ops:
+      - prim: {type: box, size: [0.5, 0.06, 0.04]}
+      - xform: {translate: [0.4, 0, 0.06]}
+      - xform: {rotate: [0, 0, 45]}
+      - array: {mode: radial, count: 4, axis: z, angle: 360}
+  - name: rotors
+    parent: body
+    color: 1
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.3, 0.3, 0.04]}
+      - xform: {translate: [0.6, 0, 0.1]}
+      - xform: {rotate: [0, 0, 45]}
+      - array: {mode: radial, count: 4, axis: z, angle: 360}
+  - name: legs
+    parent: body
+    color: 2
+    ops:
+      - prim: {type: box, size: [0.04, 0.04, 0.18]}
+      - xform: {translate: [0.12, 0, -0.18]}
+      - xform: {rotate: [0, 0, 45]}
+      - array: {mode: radial, count: 4, axis: z, angle: 360}
+  - name: camera
+    parent: body
+    color: 2
+    ops:
+      - prim: {type: uvsphere, segments: 8, rings: 4, size: [0.1, 0.1, 0.1]}
+      - xform: {translate: [0, -0.12, -0.08]}

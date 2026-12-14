@@ -35,23 +35,56 @@ from .refine_examples import ROOT
 ROUND = ("cyl", "cone", "uvsphere", "icosphere", "torus")
 
 
-def _elevations(part):
-    """Elevation (degrees) of each local axis that defines the part's orientation, in the world frame."""
+def _frame_rotation(part):
+    """The rotation part of the frame a part gives its children: the composed xform rotates (kernel/build.py:
+    rigid = R_xform @ rigid; arrays and scale are not inherited)."""
     r = np.eye(3)
-    prim = None
     for op in part.ops:
-        if op.kind == "prim":
-            prim = op.params
-        elif op.kind == "xform":
+        if op.kind == "xform":
             r = rotation(op.params.get("rotate", [0, 0, 0])) @ r
+    return r
+
+
+def _copy_rotations(part):
+    """The part's own orientation per copy, in its parent's frame: xform rotates compose, and a radial array
+    multiplies the copies (copy i = R_after @ R_array(i) @ R_before), as kernel/ops.array places them."""
+    rs = [np.eye(3)]
+    for op in part.ops:
+        if op.kind == "xform":
+            rs = [rotation(op.params.get("rotate", [0, 0, 0])) @ r for r in rs]
+        elif op.kind == "array" and op.params.get("mode") == "radial":
+            p = op.params
+            step = p["angle"] / p["count"] if p["angle"] == 360 else p["angle"] / (p["count"] - 1)
+            k = "xyz".index(p["axis"])
+            out = []
+            for i in range(p["count"]):
+                deg = [0.0, 0.0, 0.0]
+                deg[k] = i * step
+                out += [rotation(deg) @ r for r in rs]
+            rs = out
+    return rs
+
+
+def _elevations(part, by_name=None):
+    """Elevation (degrees) of each local axis that defines the part's orientation, in the WORLD frame: the parent
+    chain's frames composed (D40(2)(ii) "all xforms composed"; H2 freeze review R1), every radial-array copy."""
+    world = np.eye(3)
+    p = part
+    while by_name and p.parent:
+        p = by_name[p.parent]
+        world = _frame_rotation(p) @ world
+    prim = next((op.params for op in part.ops if op.kind == "prim"), None)
     axes = [2] if prim and prim["type"] in ROUND and abs(prim["size"][0] - prim["size"][1]) < 1e-9 else [0, 1, 2]
-    return [float(np.degrees(np.arcsin(min(1.0, abs(r[2, k]))))) for k in axes]
+    return [float(np.degrees(np.arcsin(min(1.0, abs(r[2, k]))))) for r in (world @ c for c in _copy_rotations(part))
+            for k in axes]
 
 
 def tilted(program, cfg=None):
-    """Names of parts with a local axis between tilt_deg[0] and tilt_deg[1] elevation (world frame)."""
+    """Names of parts with a local axis between tilt_deg[0] and tilt_deg[1] elevation (world frame, parents and
+    radial-array copies included)."""
     lo, hi = (cfg or load_config())["features"]["tilt_deg"]
-    return [p.name for p in program.parts if any(lo <= e <= hi for e in _elevations(p))]
+    by_name = {p.name: p for p in program.parts}
+    return [p.name for p in program.parts if any(lo <= e <= hi for e in _elevations(p, by_name))]
 
 
 def holes(mask, min_px):
@@ -134,9 +167,13 @@ def summary(rows, cfg):
                                   if rows and all("box_baseline" in r for r in rows) else None)}
 
 
-def quota_table(rows, ref, cfg):
-    """D40(2) quotas (advisor, 11 Dec): per tier, the set vs the reference (the 45) by the same code."""
-    q = cfg["features"]["quotas"]
+def quota_table(rows, ref, cfg, key="quotas"):
+    """D40(2) quotas (advisor, 11 Dec): per tier, the set vs the reference (the 45) by the same code.
+    key "quotas_h2" (M2 plan, advisor 13 Dec): a larger, mixed-budget set. Structure counts are compared as the
+    45's count scaled to the set's tier size (tolerance scaled too), parts/tris means over tiny props only, and
+    props per tier and budgets per set must equal the configured counts."""
+    q = cfg["features"][key]
+    scaled = bool(q.get("scale"))
     out = []
 
     def add(name, tier, value, refv, rule, ok):
@@ -145,10 +182,16 @@ def quota_table(rows, ref, cfg):
     for t in sorted({r["tier"] for r in ref}):
         s = summary([r for r in rows if r["tier"] == t], cfg)
         g = summary([r for r in ref if r["tier"] == t], cfg)
-        add("props", t, s["n"], g["n"], "equal", s["n"] == g["n"])
-        for key in ("tilted", "open_frame", "small_colour", "thin", "axisym"):
-            tol = q[key][str(t)] if isinstance(q[key], dict) else q[key]
-            add(key, t, s[key], g[key], f"45 +- {tol}", abs(s[key] - g[key]) <= tol)
+        f = s["n"] / g["n"] if scaled and g["n"] else 1.0
+        want_n = q["props"][str(t)] if scaled else g["n"]
+        add("props", t, s["n"], want_n, "equal", s["n"] == want_n)
+        for name in ("tilted", "open_frame", "small_colour", "thin", "axisym"):
+            tol = (q[name][str(t)] if isinstance(q[name], dict) else q[name]) * f
+            refv = round(g[name] * f, 2)
+            add(name, t, s[name], refv, f"45{'(scaled)' if scaled else ''} +- {tol:g}", abs(s[name] - refv) <= tol + 1e-9)
+        if scaled:  # parts/tris means compare like with like: tiny props only
+            s = {**s, **{k: v for k, v in summary([r for r in rows if r["tier"] == t and r["budget"] == "tiny"], cfg).items()
+                         if k in ("parts_mean", "tris_mean")}}
         if g["open_frame"]:
             lo, hi = q["open_frame_hole_px_ratio"]
             v, m = s["open_frame_hole_px_median"], g["open_frame_hole_px_median"]
@@ -167,6 +210,11 @@ def quota_table(rows, ref, cfg):
             add("box_baseline_mean", t, s["box_baseline_mean"], g["box_baseline_mean"],
                 f"45 +- {q['box_baseline_mean_tol']}",
                 abs(s["box_baseline_mean"] - g["box_baseline_mean"]) <= q["box_baseline_mean_tol"])
+    if scaled:
+        for b, want in q["budgets"].items():
+            n = sum(r["budget"] == b for r in rows)
+            add(f"budget_{b}", "all", n, want, "equal", n == want)
+        return out
     small = sum(r["budget"] != "tiny" for r in rows)
     add("small_budgets", "all", small, sum(r["budget"] != "tiny" for r in ref), f"<= {q['small_budgets_max']}",
         small <= q["small_budgets_max"])
@@ -176,7 +224,8 @@ def quota_table(rows, ref, cfg):
 def load_set(folder, tiers=None):
     folder = Path(folder)
     tier = yaml.safe_load((folder / "difficulty.yaml").read_text(encoding="utf-8"))
-    names = sorted(p.stem for p in folder.glob("[0-9a-z]*.yaml") if p.stem != "difficulty")
+    from .m1_targets import SET_META
+    names = sorted(p.stem for p in folder.glob("[0-9a-z]*.yaml") if p.stem not in SET_META)
     return [(n, tier[n], ir.load(folder / f"{n}.yaml")) for n in names if not tiers or tier[n] in tiers]
 
 

@@ -1,0 +1,90 @@
+object: tank
+polyir_version: 1
+palette: ["#5E6B3A", "#3A3F4B", "#4A5530", "#2B2D42"]
+budget: medium
+parts:
+  - name: track
+    color: 1
+    mirror: x
+    ops:
+      - prim: {type: box, size: [0.44, 3.4, 0.52]}
+      - loopcut: {axis: y, position: 0.0833}
+      - loopcut: {axis: y, position: 0.1667}
+      - loopcut: {axis: y, position: 0.25}
+      - loopcut: {axis: y, position: 0.3333}
+      - loopcut: {axis: y, position: 0.4167}
+      - loopcut: {axis: y, position: 0.5}
+      - loopcut: {axis: y, position: 0.5833}
+      - loopcut: {axis: y, position: 0.6667}
+      - loopcut: {axis: y, position: 0.75}
+      - loopcut: {axis: y, position: 0.8333}
+      - loopcut: {axis: y, position: 0.9167}
+      - extrude: {faces: top, distance: 0.025, inset: 0.03, mode: individual}
+      - xform: {translate: [0.86, 0, 0]}
+  - name: road_wheels
+    parent: track
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 16, size: [0.4, 0.4, 0.08]}
+      - extrude: {faces: top, distance: 0.03, inset: 0.12}
+      - xform: {rotate: [0, 90, 0], translate: [0.22, -1.25, 0.24]}
+      - array: {mode: linear, count: 6, offset: [0, 0.5, 0]}
+  - name: hull
+    color: 0
+    ops:
+      - prim: {type: box, size: [1.3, 3.0, 0.5]}
+      - bevel: {edges: top_ring, width: 0.06, segments: 2}
+      - xform: {translate: [0, 0.1, 0.3]}
+  - name: glacis
+    parent: hull
+    color: 0
+    ops:
+      - prim: {type: wedge, size: [1.3, 0.4, 0.5]}
+      - xform: {translate: [0, -1.6, 0]}
+  - name: fender
+    parent: hull
+    color: 2
+    mirror: x
+    ops:
+      - prim: {type: box, size: [0.5, 3.3, 0.06]}
+      - xform: {translate: [0.86, -0.1, 0.22]}
+  - name: turret
+    parent: hull
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 16, size: [1.3, 1.4, 0.45]}
+      - taper: {axis: z, factor: 0.85}
+      - bevel: {edges: top_ring, width: 0.05, segments: 2}
+      - xform: {translate: [0, 0.2, 0.5]}
+  - name: mantlet
+    parent: turret
+    color: 2
+    ops:
+      - prim: {type: box, size: [0.4, 0.3, 0.28]}
+      - bevel: {edges: all, width: 0.03, segments: 1}
+      - xform: {translate: [0, -0.65, 0.08]}
+  - name: barrel
+    parent: mantlet
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 12, size: [0.14, 0.14, 1.7]}
+      - xform: {rotate: [90, 0, 0], translate: [0, -0.15, 0.14]}
+  - name: muzzle_brake
+    parent: mantlet
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 12, size: [0.2, 0.2, 0.2]}
+      - xform: {rotate: [90, 0, 0], translate: [0, -1.75, 0.14]}
+  - name: hatch
+    parent: turret
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 12, size: [0.4, 0.4, 0.08]}
+      - bevel: {edges: top_ring, width: 0.02, segments: 1}
+      - xform: {translate: [0.2, 0.25, 0.45]}
+  - name: antenna
+    parent: turret
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 4, size: [0.025, 0.025, 0.9]}
+      - xform: {translate: [-0.4, 0.4, 0.4]}

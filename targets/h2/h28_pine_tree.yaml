@@ -1,0 +1,34 @@
+object: pine_tree
+polyir_version: 1
+palette: ["#6B4226", "#2F6B3A", "#3E8048"]
+budget: small
+parts:
+  - name: trunk
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.2, 0.2, 0.6]}
+      - taper: {axis: z, factor: 0.8}
+  - name: tier_low
+    parent: trunk
+    color: 1
+    ops:
+      - prim: {type: cone, segments: 12, size: [1.4, 1.4, 0.95]}
+      - loopcut: {axis: z, position: 0.4}
+      - extrude: {faces: side, distance: 0.02, inset: 0.03, mode: individual}
+      - xform: {translate: [0, 0, 0.4]}
+  - name: tier_mid
+    parent: tier_low
+    color: 2
+    ops:
+      - prim: {type: cone, segments: 12, size: [1.1, 1.1, 0.85]}
+      - loopcut: {axis: z, position: 0.4}
+      - extrude: {faces: side, distance: 0.02, inset: 0.03, mode: individual}
+      - xform: {translate: [0, 0, 0.5]}
+  - name: tier_top
+    parent: tier_mid
+    color: 1
+    ops:
+      - prim: {type: cone, segments: 12, size: [0.78, 0.78, 0.8]}
+      - loopcut: {axis: z, position: 0.4}
+      - extrude: {faces: side, distance: 0.02, inset: 0.03, mode: individual}
+      - xform: {translate: [0, 0, 0.45]}

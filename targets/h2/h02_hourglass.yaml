@@ -1,0 +1,29 @@
+object: hourglass
+polyir_version: 1
+palette: ["#6B4226", "#CFE3EA", "#E2C17A"]
+budget: tiny
+parts:
+  - name: foot_plate
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 10, size: [0.3, 0.3, 0.04]}
+      - bevel: {edges: top_ring, width: 0.012, segments: 2}
+  - name: sand_bulb
+    parent: foot_plate
+    color: 2
+    ops:
+      - prim: {type: cone, segments: 10, size: [0.22, 0.22, 0.21]}
+      - xform: {translate: [0, 0, 0.04]}
+  - name: glass_bulb
+    parent: foot_plate
+    color: 1
+    ops:
+      - prim: {type: cone, segments: 10, size: [0.22, 0.22, 0.21]}
+      - xform: {rotate: [180, 0, 0], translate: [0, 0, 0.44]}
+  - name: head_plate
+    parent: foot_plate
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 10, size: [0.3, 0.3, 0.04]}
+      - bevel: {edges: top_ring, width: 0.012, segments: 2}
+      - xform: {translate: [0, 0, 0.44]}

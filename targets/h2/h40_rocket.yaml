@@ -1,0 +1,38 @@
+object: rocket
+polyir_version: 1
+palette: ["#E8E8E8", "#C0392B", "#3A3F4B", "#4FC3F7"]
+budget: small
+parts:
+  - name: fins
+    color: 1
+    ops:
+      - prim: {type: box, size: [0.06, 0.32, 0.6]}
+      - taper: {axis: z, factor: 0.35}
+      - xform: {translate: [0, 0.38, 0]}
+      - array: {mode: radial, count: 6, axis: z, angle: 360}
+  - name: body
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 16, size: [0.5, 0.5, 1.6]}
+      - loopcut: {axis: z, position: 0.25}
+      - loopcut: {axis: z, position: 0.5}
+      - loopcut: {axis: z, position: 0.75}
+      - extrude: {faces: side, distance: 0.01, inset: 0.02, mode: individual}
+  - name: band
+    parent: body
+    color: 1
+    ops:
+      - prim: {type: cyl, segments: 16, size: [0.54, 0.54, 0.08]}
+      - xform: {translate: [0, 0, 1.52]}
+  - name: nose
+    parent: body
+    color: 1
+    ops:
+      - prim: {type: cone, segments: 16, size: [0.5, 0.5, 0.6]}
+      - xform: {translate: [0, 0, 1.6]}
+  - name: porthole
+    parent: body
+    color: 3
+    ops:
+      - prim: {type: cyl, segments: 12, size: [0.14, 0.14, 0.06]}
+      - xform: {rotate: [90, 0, 0], translate: [0, -0.22, 1.1]}

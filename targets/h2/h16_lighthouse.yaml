@@ -1,0 +1,63 @@
+object: lighthouse
+polyir_version: 1
+palette: ["#7A7F87", "#F2F2EE", "#C0392B", "#F2C14E", "#2B2D42"]
+budget: small
+parts:
+  - name: base
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 16, size: [1.4, 1.4, 0.3]}
+      - bevel: {edges: top_ring, width: 0.04, segments: 1}
+  - name: tower
+    parent: base
+    color: 1
+    ops:
+      - prim: {type: cyl, segments: 16, size: [1.0, 1.0, 3.0]}
+      - loopcut: {axis: z, position: 0.33}
+      - loopcut: {axis: z, position: 0.66}
+      - taper: {axis: z, factor: 0.65}
+      - xform: {translate: [0, 0, 0.3]}
+  - name: stripe_low
+    parent: tower
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 16, size: [0.93, 0.93, 0.4]}
+      - taper: {axis: z, factor: 0.95}
+      - xform: {translate: [0, 0, 0.8]}
+  - name: stripe_high
+    parent: tower
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 16, size: [0.79, 0.79, 0.4]}
+      - taper: {axis: z, factor: 0.94}
+      - xform: {translate: [0, 0, 2.0]}
+  - name: gallery
+    parent: tower
+    color: 4
+    ops:
+      - prim: {type: cyl, segments: 16, size: [0.9, 0.9, 0.11]}
+      - xform: {translate: [0, 0, 3.0]}
+  - name: railing
+    parent: gallery
+    color: 4
+    ops:
+      - prim: {type: torus, segments: 16, minor_segments: 4, thickness: 0.08, size: [0.88, 0.88, 0.12]}
+      - xform: {translate: [0, 0, 0.11]}
+  - name: lantern
+    parent: gallery
+    color: 3
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.46, 0.46, 0.45]}
+      - xform: {translate: [0, 0, 0.11]}
+  - name: cupola
+    parent: lantern
+    color: 2
+    ops:
+      - prim: {type: cone, segments: 16, size: [0.6, 0.6, 0.4]}
+      - xform: {translate: [0, 0, 0.45]}
+  - name: ball
+    parent: cupola
+    color: 4
+    ops:
+      - prim: {type: uvsphere, segments: 8, rings: 4, size: [0.1, 0.1, 0.1]}
+      - xform: {translate: [0, 0, 0.37]}

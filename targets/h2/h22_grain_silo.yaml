@@ -1,0 +1,58 @@
+object: grain_silo
+polyir_version: 1
+palette: ["#B0B7BF", "#8E1F2F", "#5C6378", "#E8DCC4", "#2B2D42"]
+budget: small
+parts:
+  - name: silo
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 16, size: [1.4, 1.4, 3.6]}
+      - loopcut: {axis: z, position: 0.2}
+      - loopcut: {axis: z, position: 0.4}
+      - loopcut: {axis: z, position: 0.6}
+      - loopcut: {axis: z, position: 0.8}
+      - extrude: {faces: side, distance: 0.015, inset: 0.02, mode: individual}
+  - name: dome
+    parent: silo
+    color: 2
+    ops:
+      - prim: {type: cone, segments: 16, size: [1.5, 1.5, 0.55]}
+      - xform: {translate: [0, 0, 3.6]}
+  - name: vent
+    parent: dome
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.2, 0.2, 0.2]}
+      - xform: {translate: [0, 0, 0.45]}
+  - name: shed
+    color: 1
+    ops:
+      - prim: {type: box, size: [1.3, 1.5, 1.3]}
+      - xform: {translate: [1.25, 0, 0]}
+  - name: shed_roof
+    parent: shed
+    color: 4
+    mirror: y
+    ops:
+      - prim: {type: wedge, size: [1.4, 0.8, 0.5]}
+      - xform: {translate: [0, -0.4, 1.3]}
+  - name: shed_door
+    parent: shed
+    color: 3
+    ops:
+      - prim: {type: box, size: [0.06, 0.8, 0.9]}
+      - xform: {translate: [0.66, 0, 0]}
+  - name: ladder_rail
+    parent: silo
+    color: 4
+    mirror: x
+    ops:
+      - prim: {type: box, size: [0.04, 0.05, 3.3]}
+      - xform: {translate: [0.17, -0.73, 0.1]}
+  - name: rungs
+    parent: silo
+    color: 4
+    ops:
+      - prim: {type: box, size: [0.3, 0.04, 0.03]}
+      - xform: {translate: [0, -0.73, 0.4]}
+      - array: {mode: linear, count: 10, offset: [0, 0, 0.3]}

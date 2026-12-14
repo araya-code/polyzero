@@ -1,0 +1,90 @@
+object: robot
+polyir_version: 1
+palette: ["#8D99AE", "#5C6378", "#2B2D42", "#4FC3F7", "#E8A33D"]
+budget: small
+parts:
+  - name: foot
+    color: 1
+    mirror: x
+    ops:
+      - prim: {type: box, size: [0.2, 0.28, 0.1]}
+      - bevel: {edges: top_ring, width: 0.03, segments: 1}
+      - xform: {translate: [0.26, -0.03, 0]}
+  - name: leg
+    parent: foot
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.14, 0.14, 0.52]}
+      - loopcut: {axis: z, position: 0.5}
+      - xform: {translate: [0, 0.03, 0.1]}
+  - name: pelvis
+    color: 1
+    ops:
+      - prim: {type: box, size: [0.66, 0.28, 0.16]}
+      - bevel: {edges: all, width: 0.02, segments: 1}
+      - xform: {translate: [0, 0, 0.6]}
+  - name: torso
+    parent: pelvis
+    color: 0
+    ops:
+      - prim: {type: box, size: [0.7, 0.44, 0.6]}
+      - bevel: {edges: all, width: 0.04, segments: 2}
+      - xform: {translate: [0, 0, 0.16]}
+  - name: chest_light
+    parent: torso
+    color: 3
+    ops:
+      - prim: {type: cyl, segments: 12, size: [0.14, 0.14, 0.04]}
+      - xform: {rotate: [90, 0, 0], translate: [0, -0.21, 0.36]}
+  - name: shoulder
+    parent: torso
+    color: 1
+    mirror: x
+    ops:
+      - prim: {type: uvsphere, segments: 8, rings: 5, size: [0.22, 0.22, 0.22]}
+      - xform: {translate: [0.4, 0, 0.42]}
+  - name: arm
+    parent: shoulder
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.12, 0.12, 0.5]}
+      - loopcut: {axis: z, position: 0.5}
+      - xform: {translate: [-0.04, 0, -0.42]}
+  - name: hand
+    parent: arm
+    color: 1
+    ops:
+      - prim: {type: box, size: [0.14, 0.16, 0.12]}
+      - bevel: {edges: all, width: 0.02, segments: 1}
+      - xform: {translate: [0, 0, -0.1]}
+  - name: neck
+    parent: torso
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.12, 0.12, 0.08]}
+      - xform: {translate: [0, 0, 0.6]}
+  - name: head
+    parent: neck
+    color: 0
+    ops:
+      - prim: {type: box, size: [0.34, 0.3, 0.26]}
+      - bevel: {edges: all, width: 0.04, segments: 2}
+      - xform: {translate: [0, 0, 0.08]}
+  - name: visor
+    parent: head
+    color: 3
+    ops:
+      - prim: {type: box, size: [0.24, 0.04, 0.07]}
+      - xform: {translate: [0, -0.15, 0.12]}
+  - name: antenna
+    parent: head
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 4, size: [0.03, 0.03, 0.18]}
+      - xform: {translate: [0.1, 0, 0.26]}
+  - name: antenna_tip
+    parent: antenna
+    color: 4
+    ops:
+      - prim: {type: uvsphere, segments: 6, rings: 3, size: [0.06, 0.06, 0.06]}
+      - xform: {translate: [0, 0, 0.16]}

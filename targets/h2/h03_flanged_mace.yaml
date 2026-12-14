@@ -1,0 +1,36 @@
+object: flanged_mace
+polyir_version: 1
+palette: ["#5C3D26", "#8D99AE", "#2B2D42"]
+budget: tiny
+parts:
+  - name: pommel
+    color: 2
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.07, 0.07, 0.05]}
+      - bevel: {edges: top_ring, width: 0.01, segments: 1}
+  - name: haft
+    parent: pommel
+    color: 0
+    ops:
+      - prim: {type: cyl, segments: 8, size: [0.045, 0.045, 0.62]}
+      - xform: {translate: [0, 0, 0.05]}
+  - name: head
+    parent: haft
+    color: 1
+    ops:
+      - prim: {type: uvsphere, segments: 8, rings: 4, size: [0.14, 0.14, 0.18]}
+      - xform: {translate: [0, 0, 0.56]}
+  - name: flanges
+    parent: head
+    color: 1
+    ops:
+      - prim: {type: box, size: [0.03, 0.08, 0.2]}
+      - taper: {axis: z, factor: 0.6}
+      - xform: {translate: [0, 0.08, -0.01]}
+      - array: {mode: radial, count: 6, axis: z, angle: 360}
+  - name: spike
+    parent: head
+    color: 1
+    ops:
+      - prim: {type: cone, segments: 6, size: [0.06, 0.06, 0.12]}
+      - xform: {translate: [0, 0, 0.16]}
