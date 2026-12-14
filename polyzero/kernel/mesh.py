@@ -4,6 +4,7 @@ import hashlib
 import numpy as np
 
 EPS = 1e-12
+FLAT_MARGIN = 1e-9  # D48(2): relative band around a threshold where finalize falls back to the scalar check
 
 
 class KernelError(Exception):
@@ -144,13 +145,54 @@ class Mesh:
             return False
         return max(corner_angles(points, normal)) < 180 - 1e-6
 
+    def flat_convex_mask(self, tol):
+        """Per face: True / False = is_flat_and_convex decided vectorised (faces grouped by vertex count),
+        None = within FLAT_MARGIN (relative) of a threshold or not finite: the caller re-decides it with the
+        scalar is_flat_and_convex, which stays the reference (D48(2)). Triangles: True. Never raises."""
+        out = [True] * len(self.faces)
+        by_k = {}
+        for i, f in enumerate(self.faces):
+            if len(f) > 3:
+                by_k.setdefault(len(f), []).append(i)
+        m = FLAT_MARGIN
+        with np.errstate(all="ignore"):
+            for idx in by_k.values():
+                pts = self.verts[np.array([self.faces[i] for i in idx])]          # (n, k, 3)
+                nrm = _cross(pts, np.roll(pts, -1, axis=1)).sum(axis=1)          # newell
+                length = np.sqrt((nrm * nrm).sum(axis=1))
+                unsure = np.abs(length - EPS) <= m * np.maximum(length, EPS)
+                small = length < EPS
+                n = nrm / np.where(small, 1.0, length)[:, None]
+                rel = pts - pts.mean(axis=1, keepdims=True)
+                dev = np.abs((rel * n[:, None, :]).sum(axis=2)).max(axis=1)
+                extent = np.abs(rel).max(axis=(1, 2))
+                unsure |= np.abs(dev - tol) <= m * np.maximum(tol, extent)
+                a = np.roll(pts, -1, axis=1) - pts
+                b = np.roll(pts, 1, axis=1) - pts
+                c = _cross(a, b)
+                cn = np.sqrt((c * c).sum(axis=2))
+                side = (c * n[:, None, :]).sum(axis=2)
+                unsure |= (np.abs(side + EPS) <= m * np.maximum(cn, EPS)).any(axis=1)
+                ang = np.degrees(np.arctan2(cn, (a * b).sum(axis=2)))
+                ang = np.where(side < -EPS, 360 - ang, ang)
+                top = ang.max(axis=1)
+                unsure |= np.abs(top - (180 - 1e-6)) <= m * 180
+                ok = ~small & (dev <= tol) & (top < 180 - 1e-6)
+                finite = np.isfinite(length) & np.isfinite(dev) & np.isfinite(top)
+                for j, i in enumerate(idx):
+                    out[i] = None if (unsure[j] or not finite[j]) else bool(ok[j])
+        return out
+
     def finalize(self, tol):
         """Split bent or concave faces into triangles and drop unused vertices."""
         faces = []
-        for face in self.faces:
+        mask = self.flat_convex_mask(tol)
+        for face, flat in zip(self.faces, mask):
             if len(set(face)) != len(face) or len(face) < 3:
                 raise KernelError("degenerate", "face repeats a vertex")
-            if len(face) == 3 or self.is_flat_and_convex(face, tol):
+            if flat is None:
+                flat = self.is_flat_and_convex(face, tol)
+            if len(face) == 3 or flat:
                 faces.append(face)
             else:
                 faces += [tuple(face[i] for i in t) for t in fan(self.points(face))]

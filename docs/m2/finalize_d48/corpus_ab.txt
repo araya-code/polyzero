@@ -1,0 +1,2 @@
+programs 2105 (base 105)
+{"programs": 2105, "outcomes": {"ok": 2038, "kernel_error": 2, "ir_error": 65}, "mismatches": 0, "faces_decided": 351224, "faces_fallback": 0, "mask_disagree": 0, "build_s_new_incl_check": 38.13, "build_s_old": 31.21}
