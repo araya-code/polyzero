@@ -36,11 +36,18 @@ def run_blender(script, args, cfg) -> str:
     return result.stdout
 
 
-def compile_program(source, outputs, cfg=None) -> None:
-    """Build source (.yaml/.json) into the given .blend and/or .glb files."""
+def compile_program(source, outputs, cfg=None, roles=None) -> None:
+    """Build source (.yaml/.json) into the given .blend and/or .glb files; every .glb gets its stage manifest
+    (<stem>.stage.json, polyzero/blender/manifest.py) built from the same canonical program. roles: {part: role}."""
+    from . import manifest
     cfg = load_config() if cfg is None else cfg
     outputs = [Path(o).resolve() for o in outputs]
-    job = {"program": ir.canonical(ir.load(source), cfg), "config": cfg}
+    canon = ir.canonical(ir.load(source), cfg)  # the Blender job is unchanged; the manifest reads the same dict
+    program = ir.from_dict(canon)
+    glbs = [o for o in outputs if o.suffix.lower() == ".glb"]
+    for o in glbs:
+        manifest.path_for(o).unlink(missing_ok=True)  # never leave a stale manifest beside a failed export
+    job = {"program": canon, "config": cfg}
     with tempfile.TemporaryDirectory() as folder:
         job_path = Path(folder) / "job.json"
         job_path.write_text(json.dumps(job), encoding="utf-8")
@@ -48,6 +55,8 @@ def compile_program(source, outputs, cfg=None) -> None:
     missing = [str(o) for o in outputs if not o.exists()]
     if missing:
         raise BlenderError(f"Blender did not write {', '.join(missing)}")
+    for o in glbs:
+        manifest.write(program, cfg, o, roles)
 
 
 SILHOUETTES = Path(__file__).with_name("silhouette_worker.py")

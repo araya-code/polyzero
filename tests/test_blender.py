@@ -1,7 +1,10 @@
+import hashlib
 import json
 from pathlib import Path
+import struct
 import subprocess
 
+import numpy as np
 import pytest
 
 from helpers import CFG, needs_blender, part, prim, program, xform
@@ -43,6 +46,25 @@ def test_compile_writes_blend_and_glb(tmp_path):
     for o in objects.values():
         assert o["materials"] == ["pz_0_FFFFFF"]
         assert not o["smooth"] and o["seams"]
+    # M2 step 9: the stage manifest beside the .glb names the same nodes, parents and pivots as Blender
+    m = json.loads((tmp_path / "out.stage.json").read_text())
+    nodes = {n["name"]: n for n in m["nodes"]}
+    assert set(nodes) == set(objects)
+    for name, o in objects.items():
+        assert nodes[name]["pivot"] == pytest.approx(o["pivot"], abs=1e-6)
+        assert (nodes[name]["parent"] or None) == (o["parent"] or None)
+    assert m["glb_sha256"] == hashlib.sha256(glb.read_bytes()).hexdigest()
+    # the axes claim, against the glb itself (stdlib only): node names, root translation = (x, z, -y) of the
+    # manifest pivot, child translation = converted pivot relative to its parent
+    data = glb.read_bytes()
+    size = struct.unpack_from("<I", data, 12)[0]
+    gltf = json.loads(data[20:20 + size])
+    by_name = {n["name"]: n for n in gltf["nodes"]}
+    assert set(by_name) == set(nodes)
+    root = by_name[long_name]
+    assert root.get("translation", [0, 0, 0]) == pytest.approx(nodes[long_name]["pivot_glb"], abs=1e-5)
+    rel = np.subtract(nodes["b"]["pivot_glb"], nodes[long_name]["pivot_glb"])
+    assert by_name["b"].get("translation", [0, 0, 0]) == pytest.approx(rel, abs=1e-5)
 
 
 def test_compile_reports_geometry_errors(tmp_path):
