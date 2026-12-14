@@ -1,0 +1,6 @@
+lifted m1v2 rc=0
+lifted examples rc=0
+(d2) well_s0.yaml identical
+(d2) watchtower_s0.yaml identical
+(d2) 20_tank_s0.yaml identical
+== chain done 2026-12-14T13:03:51+05:30
