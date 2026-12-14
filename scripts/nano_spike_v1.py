@@ -175,7 +175,7 @@ def render_rows(cfg, path, res, views_n, reps):
     return out
 
 
-def rasterise_many(soups, views, res, cfg):
+def rasterise_many(soups, views, res, cfg, stacked=False):
     """SPIKE ONLY (advisor option 10): the K children of one expansion in ONE rasterise call. Same per-pixel maths as
     polyzero/render/raster.py rasterise() per child (projection, per-(child, view) depth span, local triangle ids,
     bucket windows; scatter-amin is order-independent), so the output must equal K separate calls byte for byte:
@@ -246,6 +246,8 @@ def rasterise_many(soups, views, res, cfg):
     depth = quant.reshape(m, pixels) * zspan[:, :, 0] + zlow[:, :, 0]
     depth = torch.where(empty.reshape(m, pixels), torch.full_like(depth, float("inf")), depth)
     depth, ids = depth.reshape(k, nv, res, res), ids.reshape(k, nv, res, res)
+    if stacked:
+        return depth, ids
     return [(depth[i], ids[i]) for i in range(k)]
 
 
@@ -272,7 +274,7 @@ def batched_rows(cfg, path, res, views_n, ks, reps):
     return rows
 
 
-def leaf_render_rows(cfg, path, res, views_n, ks, reps):
+def leaf_render_rows(cfg, path, res, views_n, ks, reps, v2=False):
     """D47 leaf render: K children of one expansion, ONE batched rasterise + per-child channels + composite
     against the cached rest-of-model canvas (the parent state); checks the composite colours equal the full raster."""
     p = ir.load(path)
@@ -308,10 +310,28 @@ def leaf_render_rows(cfg, path, res, views_n, ks, reps):
                     outs.append(c)
             return outs
 
+        v1 = step
+        same_as_v1 = None
+        if v2 and all(e[1] is not None for e in kids):
+            # D50 leaf round: the leaf needs colour only: ONE colour gather over the K children (tri ids offset into
+            # the concatenated colour table) and ONE batched composite against the stacked cached rest canvases.
+            table = torch.cat([torch.as_tensor(e[0]["colour"]) for e in kids])
+            off = torch.as_tensor(np.cumsum([0] + [len(e[0]["colour"]) for e in kids[:-1]]))[:, None, None, None]
+            d_rest_all = torch.stack([e[1] for e in kids])
+            c_rest_all = torch.stack([e[2] for e in kids])
+
+            def step():
+                d, t = rasterise_many([e[0] for e in kids], views, res, cfg, stacked=True)
+                hit = t >= 0
+                c = torch.where(hit, table[t.clamp(min=0) + off], torch.full_like(t, -1))
+                return list(torch.where(d < d_rest_all, c, c_rest_all))
+
+            same_as_v1 = all(torch.equal(a, b) for a, b in zip(step(), v1()))
         sec = timed(step, max(3, reps // 4), 1)
         mism = sum(int((c != full).sum()) for c in step())
         rows.append({"example": path.stem, "res": res, "views": views_n, "children": k,
-                     "leaf_render_s": sec, "leaf_render_per_child_s": sec / k, "composite_mismatch_pixels": mism})
+                     "leaf_render_s": sec, "leaf_render_per_child_s": sec / k, "composite_mismatch_pixels": mism,
+                     "leaf_render_v2": v2, "v2_equal_v1": same_as_v1})
     return rows
 
 
@@ -334,6 +354,8 @@ def main():
     ap.add_argument("--no-batched", action="store_true", help="skip the batched-children raster rows")
     ap.add_argument("--leaf-batched", action="store_true",
                     help="D47 leaf: batched render + composite inside the leaf (replaces the per-child incremental render)")
+    ap.add_argument("--leaf-render-v2", action="store_true",
+                    help="D50: leaf render gathers colour only, batched over the K children (checked equal to v1)")
     ap.add_argument("--head-shared", action="store_true",
                     help="D50: also time LeafHead.forward_shared (parent memory K/V once per expansion; same function)")
     ap.add_argument("--leaf-build", default=None,
@@ -385,11 +407,12 @@ def main():
     leafr = {}
     for path in (exs if a.leaf_batched else []):
         for vn in a.views:
-            for r in leaf_render_rows(cfg, path, res, vn, a.children, a.reps):
+            for r in leaf_render_rows(cfg, path, res, vn, a.children, a.reps, a.leaf_render_v2):
                 leafr[(path.stem, vn, r["children"])] = r["leaf_render_per_child_s"]
                 emit({"kind": "leaf_render", **r})
                 print(f"leaf render {path.stem} v{vn} K {r['children']:2d}: {r['leaf_render_per_child_s'] * 1e3:.2f} ms/child"
-                      f" (composite mismatches {r['composite_mismatch_pixels']})", flush=True)
+                      f" (composite mismatches {r['composite_mismatch_pixels']}, v2 {r['leaf_render_v2']},"
+                      f" equal to v1 {r['v2_equal_v1']})", flush=True)
     res = 64
     for path in ([] if a.render_only else exs):
         for preset in a.presets:
