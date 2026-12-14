@@ -54,3 +54,21 @@ interleaved (rust, scalar) x 3. Unit per model = arm_ms_per_child + arm_mask_ms_
 new prefix cache, + its op_wmax). Per arm per model: the median of the 3 reps. Ratio = control / Rust. Rust is kept
 only if the ratio >= 2.0 on well AND watchtower (D52 amendment O2 (2)); every rep must also have arm_not_identical 0
 and arm_wmax_not_identical 0, else the run is void.
+
+## 3. Keep/reject timing run — 15 Dec 02:00 IST, commit 9000a42 (clean), alone (load 0.77-0.85 before each step)
+out/o2/keep.sh, out/o2/keep.log, keep_{rust,scalar}_{1,2,3}.json. Every rep: not_identical 0, arm_not_identical 0,
+arm_wmax_not_identical 0 (valid). Unit = arm masked leaf build + arm op_wmax, ms/child, median of 3:
+
+| model | Rust (reps) | control (reps) | ratio control / Rust | Python numpy path (same runs) |
+|---|---|---|---|---|
+| well | **0.266** (.261 .266 .269) | **0.419** (.409 .419 .421) | **1.58** | 0.552 |
+| watchtower | **0.305** (.303 .306 .305) | **1.224** (1.202 1.224 1.227) | **4.01** | 1.754 |
+
+**Pre-registered verdict (D52 amendment O2 (2)): Rust op layer NOT kept** (well 1.58 < 2.0; the rule needs >= 2.0 on
+both models). Raster keys stay kept (separate clause). Decision on what follows: advisor (xhigh), below.
+Advisor (xhigh, 15 Dec ~02:05): verdict CONFIRMED. Run 1 = "not kept" forever. The rule is ">= 2.0 on both", as written
+in section 2 before the run; the row's "worse of" wording is loose. Rulings: raster byte check on every harness child +
+the 45 before STOP C (else torch raster); one run 2 allowed after declared shared cuts (section 4, frozen files, arm
+neutrality, deadline 16 Dec 15:00 cuts / 19:00 launch); the control arm may become the STOP C search kernel through its
+own DECISIONS row + guards. Contingency: if the chosen arm fails 9(v), the band is read from the numpy + Rust-raster
+derived row of the same STOP C run.
