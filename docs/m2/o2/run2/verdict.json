@@ -1,0 +1,53 @@
+{
+ "run1": {
+  "well": {
+   "rust": 0.2662,
+   "scalar": 0.41940000000000005,
+   "numpy": 0.552
+  },
+  "watchtower": {
+   "rust": 0.305,
+   "scalar": 1.2235,
+   "numpy": 1.754
+  }
+ },
+ "run2": {
+  "well": {
+   "rust": 0.1853,
+   "scalar": 0.3392,
+   "numpy": 0.45349999999999996
+  },
+  "watchtower": {
+   "rust": 0.24300000000000002,
+   "scalar": 1.1385,
+   "numpy": 1.702
+  }
+ },
+ "void": [],
+ "models": {
+  "well": {
+   "delta": {
+    "rust": 0.0809,
+    "scalar": 0.08020000000000005,
+    "numpy": 0.09850000000000009
+   },
+   "tolerance": 0.03,
+   "arm_neutral": true,
+   "ratio": 1.830545062061522,
+   "ratio_ok": false
+  },
+  "watchtower": {
+   "delta": {
+    "rust": 0.06199999999999997,
+    "scalar": 0.08499999999999996,
+    "numpy": 0.052000000000000046
+   },
+   "tolerance": 0.036705,
+   "arm_neutral": true,
+   "ratio": 4.685185185185185,
+   "ratio_ok": true
+  }
+ },
+ "valid": true,
+ "kept": false
+}

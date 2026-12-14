@@ -1,0 +1,3 @@
+well run2 rust 0.185 control 0.339 numpy 0.453 ratio 1.83 D {'rust': 0.081, 'scalar': 0.08, 'numpy': 0.099} neutral True
+watchtower run2 rust 0.243 control 1.139 numpy 1.702 ratio 4.69 D {'rust': 0.062, 'scalar': 0.085, 'numpy': 0.052} neutral True
+VALID | Rust op layer NOT KEPT

@@ -165,3 +165,15 @@ kernel_fingerprint --check 4498: off / rust / scalar differ 0 (rust + scalar: to
 run 1); harness uniform / empirical / empirical + mask x rust / scalar: not_identical 0, arm_not_identical 0, w_max
 not identical 0 (both models); pytest POLYZERO_NATIVE=1: 1021 passed, 15 skipped, 1 xfailed; POLYZERO_NATIVE=0: 998
 passed, 38 skipped, 1 xfailed (GPU hidden, timeout, watchdog).
+
+## 5. Keep run 2 — 15 Dec 03:14-03:16 IST, cuts d14dfef, driver commit 58e1acd, alone (load .79-.86)
+scripts/ops/run2.sh: frozen list 15/15 equal; the unchanged out/o2/keep.sh (keep.log "dirty 1" = the driver's own
+run2_meta.txt, written just before; no code change). Every rep not_identical 0, arm 0, w_max 0. Medians (ms/child):
+
+| model | Rust | control | numpy | ratio | D Rust / control / numpy (run 1 - run 2) | tolerance |
+|---|---|---|---|---|---|---|
+| well | .185 | .339 | .453 | **1.83** | .081 / .080 / .099 | .030 |
+| watchtower | .243 | 1.139 | 1.702 | **4.69** | .062 / .085 / .052 | .037 |
+
+**Verdict (pre-registered, scripts/o2_run2_verdict.py): VALID, Rust op layer NOT KEPT** (well 1.83 < 2.0). Final for
+this box. STOP C arm: scalar (control-arm row). APPROACHES Q9.
