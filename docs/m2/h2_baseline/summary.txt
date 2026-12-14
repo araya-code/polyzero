@@ -1,0 +1,23 @@
+rows 48/48; gated (tiers [1, 2]) 48
+GATE tiers [1, 2]: reach 43/48 (need 39), identified 47/48 (need 44), gate/export failures 2, over 600 s 3 -> KILL
+identified: 47/48 on the 125-prop union gallery, 48/48 on the 48-prop own set
+CLOCK rows 0; gate failures 2; export failures 0
+wall mean 268.2 s, median 227.1 s, max 893.8 s
+pre-registered ID bar for the policy (gate (a)): min(44, baseline ID - 1) = 44
+by family:
+  buildings_structures   n 12  reach 11  mean IoU 0.929  wall mean  232.7 s max  696.2 s
+  medieval_fantasy       n 12  reach 10  mean IoU 0.931  wall mean  289.4 s max  893.8 s
+  nature                 n 12  reach 11  mean IoU 0.928  wall mean  287.2 s max  594.8 s
+  scifi_vehicles         n 12  reach 11  mean IoU 0.913  wall mean  263.6 s max  656.2 s
+by tier:
+  1                      n 16  reach 14  mean IoU 0.910  wall mean  185.1 s max  341.1 s
+  2                      n 32  reach 29  mean IoU 0.933  wall mean  309.8 s max  893.8 s
+by budget:
+  medium                 n  8  reach  8  mean IoU 0.938  wall mean  494.0 s max  893.8 s
+  small                  n 20  reach 17  mean IoU 0.937  wall mean  284.4 s max  594.8 s
+  tiny                   n 20  reach 18  mean IoU 0.909  wall mean  161.8 s max  232.0 s
+by array:
+  array                  n 27  reach 23  mean IoU 0.906  wall mean  308.2 s max  893.8 s
+  no array               n 21  reach 20  mean IoU 0.950  wall mean  216.8 s max  335.9 s
+aggregates rc=0
+done rc=0
