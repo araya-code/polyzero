@@ -4,7 +4,14 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (14 Dec ~21:00, native Linux) — START HERE
+## RESUME HERE (14 Dec ~21:30, native Linux) — START HERE
+- **Handover to a new session** (Arjun, 14 Dec ~21:20: "stop the work and push everything … another Claude account will start where you left"). Prompt: **docs/NEXT_SESSION_PROMPT.md**.
+- **D52 recorded** (advisor xhigh APPROVE WITH CHANGES, all applied, review in docs/m2/stop_c/advisor_d52_review.md): STOP C stays FAIL at 10 %; share unchanged; O1 width-fit mask + normal form now (measure clamps per kind first); O2 Rust hot-path prototype with a pure-Python control arm (2 days, conditions 9(i)-(vii)); STOP C re-measure pre-registered with an outcome table (>= 595 / 328-595 -> 20 % / < 328); train nano5/10/15; step 8 arms A/B/C pre-registered (val-A/val-B split).
+- **D53 recorded:** Seed AI adoptions + rules R1-R14.
+- **Rust:** Arjun approved the install (advisor approved O2). The first attempt was interrupted by Arjun with nothing written; he then asked again ("install rust again"), so it was re-run (rustup minimal, ~/.cargo, PATH not modified). Check `~/.cargo/bin/rustc --version`.
+- Nothing is running. Nothing of O1/O2 is implemented yet.
+
+## RESUME HERE (14 Dec ~21:00, native Linux) (superseded)
 - **D50 re-measure done (bf4fbed): STOP C FAIL at 10 % (watchtower nano5 316.5/s vs 595), also below the 20 % bar (328).** Arjun delegated the choice to Claude and asked for a deep rethink ("it is the base of our model").
 - **Design study** `docs/m2/stop_c/design_study_leaf.md` (D52 proposal): kernel time = Python overhead on tiny meshes (36k _cross/35k newell calls per watchtower build); width clamps = 63 % of the watchtower build (alternative ops whose width does not fit their selection); P_mean 7.2 parts / D 41.5 tokens; part-level branching only ~1.7x. Proposal: O1 width-fit mask + data normal form now; O2 compiled (Rust) hot-path prototype (needs Arjun's OK to install the Rust toolchain: none on this PC); O3/O4 (part-level, Gumbel) pre-registered for step 8; STOP C re-measured after O1(+O2); train nano5 + nano10; share unchanged for now.
 - **D53 proposal:** Seed AI adoptions (canaries, correction log, concept cards, regression+undo, style add-on after v0.1, calibration) + strict rules R1-R10. Memory: advisor always at effort xhigh (Arjun 14 Dec).
