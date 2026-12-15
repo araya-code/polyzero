@@ -80,7 +80,10 @@ def main(argv=None):
         ap.error("require 0 <= --warmup < --steps")
     for path in (args.store, args.out):
         resolved = path.resolve()
-        if any(p.name in {"h1", "h2"} and p.parent.name == "targets" for p in (resolved, *resolved.parents)):
+        if any(
+            p.name in {"h1", "h2"} and p.parent.name == "targets"
+            for p in (path, *path.parents, resolved, *resolved.parents)
+        ):
             ap.error("refusing a held-out target path")
 
     torch.set_num_threads(args.threads)
