@@ -181,7 +181,11 @@ def test_planted_logp_1ulp_and_value_weight_checks(tmp_path, monkeypatch, overfi
     ckpt, _ = overfit_ckpt
     _patch_overfit_make(monkeypatch)
 
-    # Current decode_v1.beam has no value_weight -> non-zero weight must fail clearly.
+    # A beam stub without value_weight -> non-zero weight must fail clearly.
+    monkeypatch.setattr(
+        decode_v1, "beam",
+        lambda model, tgt, cfg, B=8, K=16, t=None, max_tokens=600, native="scalar": None,
+    )
     with pytest.raises(SystemExit, match="value_weight"):
         identity_9v.main([
             "--ckpt", str(ckpt), "--out", str(tmp_path / "vw_err"),
@@ -306,6 +310,24 @@ def test_smoke_with_not_usable_eval_rows_still_runs_and_prefixes_smoke(
     summary = json.loads((out / "summary.json").read_text())
     assert summary["verdict"] == "SMOKE_PASS"
     assert summary["usable"]["ok"] is False
+
+
+def test_smoke_with_real_value_weight_passes(tmp_path, monkeypatch, overfit_ckpt):
+    ckpt, _ = overfit_ckpt
+    _patch_overfit_make(monkeypatch)
+    out = tmp_path / "smoke_vw"
+
+    rc = identity_9v.main([
+        "--ckpt", str(ckpt), "--out", str(out), "--set", "seven", "--limit", "1",
+        "--b", "2", "--k", "2", "--value-weight", "1.0", "--threads", "2", "--smoke",
+    ])
+    assert rc == 0
+    summary = json.loads((out / "summary.json").read_text())
+    assert summary["verdict"] == "SMOKE_PASS"
+    assert summary["value_weight"] == 1.0
+    assert summary["counts"]["diff"] == 0
+    assert summary["counts"]["scalar_ops"] > 0
+    assert summary["counts"]["scalar_fallbacks"] == 0
 
 
 def test_eval_rows_ckpt_sha_mismatch_refused(tmp_path, monkeypatch, real_nano5_ckpt):
