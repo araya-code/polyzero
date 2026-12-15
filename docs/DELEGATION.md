@@ -31,6 +31,9 @@ Opus. Work starts at the top of this list:
   share gives its next tasks to the account below it. No new Sonnet worker while Claude's week is above 70 %.
 - Gemini tends to poll a running job every 9 s even when told not to (twice on 16 Dec). Give it other work for that time in the brief, put all long reports in
   one nohup script, or leave them to the senior's shell.
+- **A job over 25 minutes never runs in a Gemini worker** (16 Dec, cost two reports): its tool stops waiting after 30 minutes, the turn ends, and T3
+  closes the whole process group. The 200-seed reports of a writer are run by the senior; the writer ends with the 30-seed sheets and the tests.
+  T3 reports such a task as completed: read the last message, "waiting for it to finish" means it is not.
 - A worker cut off by a limit keeps its files: the next burst continues from them.
 
 **Effort (Arjun, 16 Dec): medium is the normal effort.** Every target names its effort. Low for commands, tables and text. High only where a
@@ -100,7 +103,8 @@ test run had not finished after 11 minutes; at load 20 it took 2. So a burst is 
 > worktree commands; the senior reviews and commits. Never open targets/h1 or targets/h2 in any checkout. Do not start
 > other agents. Every python or pytest run uses exactly this form:
 > `env CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= PYTHONHASHSEED=0 timeout 1200 /home/arjun/polyzero/.venv/bin/python ...`
-> Never end your turn while a job of yours is running: the job dies with the turn. Wait for it by PID, with one command that sleeps
+> Never end your turn while a job of yours is running: T3 kills every process of your session with the turn, also one started with
+> nohup or setsid. Wait for it by PID, with one command that sleeps
 > as long as your tool allows (never a check every few seconds: each check costs tokens). A run that needs more than 15 minutes
 > is not yours: test it small, finish, and give the exact command in your report; the senior runs it.
 > Never wait for a low machine load (other workers run): report speed with the load; the senior does the real timing.

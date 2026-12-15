@@ -17,18 +17,21 @@ effort by need. Gemini account 1 is at its 5-hour limit (back 05:50; wake-up at 
 **Running (T3 child threads of the senior thread; their completion wakes it):**
 - `fix_samples_labels`: MERGED 02:10. `fix_gate_data` runs, `fix_trainers` waits for it (docs/m2/step7_bughunt.md).
   **No real step-7 run and no dataset `final` before its three fix tasks are merged.**
-- `gen_report_merge`: reviewed, being merged. It refuses part runs without stored code hashes, so wave 2 (older report.py) gets its 200-seed report in
-  the repo after the merge; from wave 3 on the writers' parts can be merged.
+- `gen_report_merge`: MERGED. It refuses part runs without stored code hashes, so wave 2 (older report.py) gets its 200-seed report in the repo
+  after the merge; from wave 3 on the writers' parts can be merged.
 - Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752.
-- Writer scifi-A (Gemini account 2, high), /home/arjun/gen-writer-scifi-a, base c9f5752. At its end the senior merges its part reports
-  with gen_report_merge and audits three logs: the old Claude one, Gemini account 1, Gemini account 2 (`--format gemini`).
-- Shape fixes nature-A, rock_arch + palm_tree (Gemini account 2, high), /home/arjun/gen-writer-nature-a: audit its two Gemini logs.
+- **Workers of scifi-A, nature-A and medieval-A have ended (02:45).** Opus looked at all eight sheets: shapes ACCEPTED (shield, rock_arch, palm_tree, six
+  sci-fi kinds). Isolation audit PASS for the five Gemini logs and the old Claude log (flags: a division sign, a sed pattern, two logs cut by the limit).
+  Their 200-seed reports run from the senior's shell since 02:41: shield (gen-writer-medieval-a/out/gen_medieval_a/dev/part_1_shield_v2), palm_tree then
+  rock_arch (gen-writer-nature-a/out/gen_nature_a/parts), mech_walker, planetary_rover, hover_car, cargo_freighter, starfighter (gen-writer-scifi-a/out/gen_scifi_a/parts).
+  Then per set: merge the parts (medieval out/gen_medieval_a/tools/merge_report.py, nature out/gen_nature_a/dev/merge_report.py, scifi
+  out/gen_scifi_a/dev/summary_check.py), full pytest of the set with POLYZERO_REQUIRE_BLENDER=1, merge into the repo. scifi-A also needs a first
+  review by Codex (after 05:55). Known small thing: starfighter with two guns per wing offsets the second along world x, not along the wing.
 - Practice run of rehearse_step7: stopped 02:06 (old training code, PC overloaded). Run it again after the three fixes are merged: `--workers 8` at most.
 
 The watcher runs on Gemini account 2, low (moved 01:40; when that account is at its limit move it with t3_thread_configure).
 
-**Also running since 01:55:** shape fix in medieval-A, shield (Gemini account 2, medium; DEST /home/arjun/gen-writer-medieval-a) and `fix_gate_data`
-(Gemini account 2, high; first review by Codex after 05:55, then Opus reads the whole diff).
+**Also running since 01:55:** `fix_gate_data` (Gemini account 2, high; first review by Codex after 05:55, then Opus reads the whole diff).
 **Next burst (05:56):** `fix_trainers` (after fix_gate_data is merged), everything that was cut off, reviews of finished tasks, then wave 3.
 
 **Wave 1 isolation ruling (Opus, FINAL, 16 Dec):** all six writer logs of nature-A and medieval-A (two earlier sessions and
