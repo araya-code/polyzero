@@ -5,4 +5,4 @@ Claude setup (docs/MODEL_ROTATION.md): the main session runs on **Sonnet** (proj
 call the `advisor` agent (effort xhigh) for every design choice in model/kernel/decoder/legality/codec code, every
 plan approval, gate ruling or freeze, and after 2 failed attempts at one bug. At session start, rule on open entries
 in docs/m2/ADVISOR_QUEUE.md with the advisor. If Opus is out of usage, use `scripts/ops/ask.sh advisor` (falls back to
-GPT-6.3-Astra; its answer is PROVISIONAL).
+Gemini 4 Hydrogen, then GPT-6.3-Astra; its answer is PROVISIONAL).

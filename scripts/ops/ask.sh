@@ -3,15 +3,15 @@
 #   scripts/ops/ask.sh advisor QUESTION.md [SLUG]   read-only senior review; prompt = docs/m2/ADVISOR_PROMPT.md + QUESTION
 #   scripts/ops/ask.sh second  QUESTION.md [SLUG]   a second opinion from a different family than the caller
 # Answer: docs/m2/advice/<date>_<slug>.md, first line names the model and FINAL (Claude Opus) or PROVISIONAL (others).
-# Order: env ASK_ORDER overrides, entries "tool:model:effort" separated by spaces.
-# Gemini 4 Hydrogen has no headless CLI here: Arjun uses it by hand in T3 Code (Antigravity).
+# Order: env ASK_ORDER overrides, entries "tool:model:effort" (tools: claude, gemini, codex, opencode) separated by spaces.
+# Tools: claude (Claude Code), gemini (~/.gemini/bin/agy, Antigravity), codex, opencode.
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 ROLE=${1:?role: advisor|second}; Q=${2:?question file}; SLUG=${3:-$(basename "$Q" .md)}
 [ -f "$Q" ] || { echo "no question file $Q" >&2; exit 2; }
 case "$ROLE" in
-  advisor) DEF="claude:opus:xhigh codex:gpt-6.3-astra:xhigh opencode:opencode/deepseek-v4-pro:" ;;
-  second)  DEF="codex:gpt-6.3-astra:high claude:opus:high opencode:opencode/deepseek-v4-pro:" ;;
+  advisor) DEF="claude:opus:xhigh gemini:gemini-4-hydrogen-xhigh: codex:gpt-6.3-astra:xhigh opencode:opencode/deepseek-v4-pro:" ;;
+  second)  DEF="gemini:gemini-4-hydrogen-high: codex:gpt-6.3-astra:high claude:opus:high opencode:opencode/deepseek-v4-pro:" ;;
   *) echo "role: advisor|second" >&2; exit 2 ;;
 esac
 ORDER=${ASK_ORDER:-$DEF}
@@ -27,6 +27,8 @@ run() {  # tool model effort -> answer in $TMP, exit status
               --allowedTools "Read,Grep,Glob,Bash" < "$TMP.p" > "$TMP" 2>&1 ;;
     codex)  timeout 2700 codex exec -m "$model" ${effort:+-c model_reasoning_effort="$effort"} -s read-only \
               -C "$ROOT" --skip-git-repo-check -o "$TMP" - < "$TMP.p" > /dev/null 2>&1 ;;
+    gemini) timeout 2700 "$HOME/.gemini/bin/agy" --model "$model" --mode plan --add-dir "$ROOT" \
+              -p="$(cat "$TMP.p")" > "$TMP" 2>&1 ;;  # effort is in the model id (gemini-4-hydrogen-<effort>)
     opencode) timeout 2700 "$HOME/.opencode/bin/opencode" run -m "$model" "$(cat "$TMP.p")" > "$TMP" 2>&1 ;;
     *) return 9 ;;
   esac

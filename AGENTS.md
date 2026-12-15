@@ -42,7 +42,7 @@ A decision point is: a plan approval, a gate PASS/FAIL, a freeze, a new or chang
 misses a bar, a design choice in model/kernel/decoder/legality/codec code, or 2 failed attempts at one bug.
 1. Write the question (options, evidence: files, numbers, commands; your recommendation) to a file, then run
    `scripts/ops/ask.sh advisor QUESTION.md SLUG`. It asks Claude Opus first and falls back automatically to
-   GPT-6.3-Astra and then DeepSeek V4 Pro when one is out of usage. The answer lands in `docs/m2/advice/`; its first
+   Gemini 4 Hydrogen, GPT-6.3-Astra, then DeepSeek V4 Pro when one is out of usage. The answer lands in `docs/m2/advice/`; its first
    line says FINAL (Opus) or PROVISIONAL (any other model). Claude sessions may use their `advisor` agent instead.
 2. A PROVISIONAL answer unblocks reversible work only (code, tests, smoke runs). Irreversible steps wait for a FINAL
    answer: freezes, STOP C/D one-look runs, dataset `final` / manifest freeze, writer merges, held-out runs. Add those

@@ -12,17 +12,18 @@ Claude Pro (Claude Code), ChatGPT Business (Codex), Google (Antigravity), OpenCo
 | **Main builder (Claude)** | Claude Sonnet 5.5 (Claude Code default for this repo) | default | step-7 code from HANDOFF, tests, runs, generator writers; calls the Opus advisor at every decision point |
 | **Main builder (when Claude is out)** | GPT-6.2-Sol (Codex) | reasoning **high** | the same build work; decisions through `ask.sh advisor` |
 | **Hard problems** | GPT-6.3-Astra (Codex) | reasoning **xhigh** | stuck bugs, design reviews when Opus is out (automatic fallback in `ask.sh`). It uses up quota fast: use it only for these. |
-| **Second builder / reviewer** | Gemini 4 Hydrogen (Antigravity in T3) | thinking **Extra** | build work in parallel, review another model's diff, read long docs. Has the most free quota now. Manual only (no headless CLI). |
+| **Second builder / reviewer** | Gemini 4 Hydrogen (Antigravity in T3) | thinking **Extra** | build work in parallel, review another model's diff, read long docs. Has the most free quota now. Also called automatically by `ask.sh` (`~/.gemini/bin/agy`). |
 | **Last backup** | DeepSeek V4 Pro (OpenCode) | default | urgent work when everything else is out; last fallback in `ask.sh`. Runs commands already written in HANDOFF, docs, small test fixes. Leaves model/kernel/decoder/judge code and decisions to the others. |
 
 Generator writers (step 6) are Claude-only: `scripts/gen_writer_audit.py` reads a Claude Code transcript.
 
 ## How the models call each other
-- `scripts/ops/ask.sh advisor Q.md SLUG`: Claude Opus xhigh → GPT-6.3-Astra xhigh → DeepSeek V4 Pro, moving on
+- `scripts/ops/ask.sh advisor Q.md SLUG`: Claude Opus xhigh → Gemini 4 Hydrogen xhigh → GPT-6.3-Astra xhigh →
+  DeepSeek V4 Pro, moving on
   automatically when one fails or is out of usage. Read-only review. Answer in `docs/m2/advice/`, marked FINAL (Opus)
   or PROVISIONAL.
-- `scripts/ops/ask.sh second Q.md SLUG`: a second opinion, GPT-6.3-Astra high first.
-- `ASK_ORDER="tool:model:effort ..."` overrides the order (tools: claude, codex, opencode).
+- `scripts/ops/ask.sh second Q.md SLUG`: a second opinion, Gemini 4 Hydrogen high first, then Astra.
+- `ASK_ORDER="tool:model:effort ..."` overrides the order (tools: claude, gemini, codex, opencode).
 - Inside Claude Code, Sonnet calls the `advisor` subagent (Opus) directly.
 - From Codex or OpenCode, the session must allow running commands with network (T3 "full access" mode), or the
   nested CLI cannot reach its service.
