@@ -36,6 +36,7 @@ merges. Workers build.
 > worktree commands; the senior reviews and commits. Never open targets/h1 or targets/h2 in any checkout. Do not start
 > other agents. Every python or pytest run uses exactly this form:
 > `env CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= PYTHONHASHSEED=0 timeout 1200 /home/arjun/polyzero/.venv/bin/python ...`
+> Never wait for a low machine load (other workers run): report speed with the load; the senior does the real timing.
 > Earlier run data is read-only in /home/arjun/polyzero-m2/out/. The task's Check must pass before you finish. Your last
 > message is the report: files changed, what you ran with results, mutation checks, anything unsure or not working.
 

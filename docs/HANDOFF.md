@@ -20,6 +20,10 @@ pushed to origin after every merge (Arjun's standing permission).
 - `identity_9v` (Gemini 4 Hydrogen xhigh, first T3 run; full access allowed by Arjun): new script + test only, worktree in
   ~/.t3/worktrees/polyzero-m2/. Review extra carefully; if it fails, give it to sol.
 
+**Watcher:** scheduled task f8d69387-871d-4d50-90ee-16717cf73a13, every 30 min, own T3 thread, Gemini low; writes
+out/ops/progress.md and messages the senior only on trouble (docs/WATCHER.md). A new senior thread must put its own
+thread id in docs/WATCHER.md. Pause it when nothing runs.
+
 **Merged this evening:** shakedown, beam (+ two senior fixes), canary_corrupt, T3 environment (t3.json, sparse worker
 worktrees, preflight, guard test), exact prefix build in build_prefix (prefix inputs about 1.8x faster, byte-identical).
 
