@@ -161,7 +161,9 @@ class BrainV1(nn.Module):
         s, keys, _, _ = self(b)
         out = {}
         tm = masks.get("token", torch.ones(len(s), len(F.TYPES), dtype=torch.bool))
-        out["token"] = Fn.nll_loss(masked_log_softmax(self.token_head(s), tm), y["type"])
+        tok_nll = -masked_log_softmax(self.token_head(s), tm).gather(1, y["type"][:, None])[:, 0]
+        out["token"] = tok_nll.mean()
+        per = tok_nll.detach().clone()  # per-sample policy NLL summed over the token's fields (selection rule)
         ce, hub, n_ce, n_res = s.new_zeros(()), s.new_zeros(()), 0, 0
         for ti, typ in enumerate(F.TYPES):
             rows = y["type"] == ti
@@ -186,6 +188,7 @@ class BrainV1(nn.Module):
                         m = torch.cat([m[:, self.pmax:], m[:, :lp.shape[1] - 1]], 1)
                     lsm = masked_log_softmax(lp, torch.isfinite(lp) if m is None else (m & torch.isfinite(lp)))
                     ce = ce - lsm[use, target[use]].sum()
+                    per[use] -= lsm[use, target[use]].detach()
                     n_ce += int(use.sum())
                     continue
                 coarse = None
@@ -195,6 +198,7 @@ class BrainV1(nn.Module):
                 m = masks.get((typ, key), torch.ones_like(logits, dtype=torch.bool))
                 lsm = masked_log_softmax(logits[use], m[use])
                 ce = ce - lsm.gather(1, cls[use, None]).sum()
+                per[use] -= lsm.gather(1, cls[use, None])[:, 0].detach()
                 n_ce += int(use.sum())
                 if has_r and r is not None:
                     pred = r[use].gather(1, cls[use, None])[:, 0]
@@ -208,6 +212,7 @@ class BrainV1(nn.Module):
         else:
             out["blueprint"] = s.new_zeros(())
         out["total"] = out["token"] + out["fields"] + out["residual"] + 0.1 * out["blueprint"]
+        out["per_token_nll"] = per
         return out
 
     @torch.no_grad()
