@@ -84,3 +84,13 @@ def test_translate_classes_split_into_coarse_and_fine(encoded):
     rows = F.flatten(encoded[0][1], CFG)
     assert {f.rsplit(".", 1)[1] for _, f, _, _ in rows if "translate" in f} >= {"coarse", "fine"}
     assert all(k < fine for _, f, k, _ in rows if f.endswith(".fine"))
+
+
+def test_field_names_are_unique_within_a_token(encoded):
+    """The token-type row is "token": it once shared "type" with PRIM's prim type (masked by the round trip)."""
+    for name, tok in encoded:
+        seen = {}
+        for i, f, _, _ in F.flatten(tok, CFG):
+            assert f not in seen.setdefault(i, set()), (name, i, f)
+            seen[i].add(f)
+        assert all(next(iter([f for j, f, _, _ in F.flatten(tok, CFG) if j == i])) == "token" for i in seen)

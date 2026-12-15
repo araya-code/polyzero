@@ -1,7 +1,7 @@
 """actions_v1 head fields: tokens <-> [(token index, field, class, residual)] by the field table
 (docs/m2/actions_v1_fields.yaml, step-7 advisor review Q1, evidence (b)).
 
-A class is an integer the head predicts; a residual is in step units of its quantiser (bins fields only) and a head
+Row 0 of every token is ("token", type index); then its fields by table name. A class is an integer the head predicts; a residual is in step units of its quantiser (bins fields only) and a head
 predicts it in [-0.5, 0.5]. `unflatten(flatten(t)) == t` for every token list of the seen sets (tests/test_fields.py);
 with every residual zeroed, `unflatten` gives the codec's bins-only tokens (decode(..., residuals=False) equal).
 Translate classes split into coarse = k // fine and fine = k % fine (fine conditioned on coarse).
@@ -102,7 +102,7 @@ def flatten(tokens, cfg, path=TABLE):
             raise ValueError(f"token {i}: unknown type {typ}")
         if i and typ not in AFTER[tokens[i - 1]["t"]]:
             raise ValueError(f"token {i}: {typ} after {tokens[i - 1]['t']}")
-        out.append((i, "type", TYPES.index(typ), None))
+        out.append((i, "token", TYPES.index(typ), None))
         spec_t = t["tokens"][typ]
         var = _variant(tok)
         for name in spec_t["order"]:
@@ -158,7 +158,7 @@ def unflatten(rows, d, cfg, path=TABLE):
     tokens = []
     for i in sorted(by):
         fs = by[i]
-        assert fs[0][0] == "type"
+        assert fs[0][0] == "token"
         typ = TYPES[fs[0][1]]
         tok = {"t": typ}
         vals = {}
