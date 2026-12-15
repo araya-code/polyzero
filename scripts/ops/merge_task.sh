@@ -16,7 +16,7 @@ git -C "$W" add -A
 git -C "$W" diff --cached --quiet || git -C "$W" commit -qm "task $SLUG by $WHO" -m "$CO"
 git merge -q --no-ff "$B" -m "Merge task $SLUG (worker $WHO; $REVIEW)" -m "$CO" || { echo "CONFLICT: solve it, then run the tests"; exit 3; }
 git diff --stat HEAD^1 | tail -1
-if env CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= PYTHONHASHSEED=0 timeout 1200 \
+if env CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= PYTHONHASHSEED=0 OMP_NUM_THREADS=4 timeout 1200 \
     /home/arjun/polyzero/.venv/bin/python -m pytest -q -W ignore "$@" > out/ops/merge_test.log 2>&1; then
   tail -1 out/ops/merge_test.log
 else

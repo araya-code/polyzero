@@ -15,14 +15,15 @@ ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is 
 effort by need. Gemini account 1 is at its 5-hour limit (back 05:50; wake-up at 05:56). Account 2 is fresh.
 
 **Running (T3 child threads of the senior thread; their completion wakes it):**
-- `fix_samples_labels`: done (98 passed), whole diff read by Opus: good. Waits for the Gemini review, then scripts/ops/merge_task.sh on t3-751ef109-38d060d439186f92. Findings + rulings: docs/m2/step7_bughunt.md.
+- `fix_samples_labels`: MERGED 02:10. `fix_gate_data` runs, `fix_trainers` waits for it (docs/m2/step7_bughunt.md).
   **No real step-7 run and no dataset `final` before its three fix tasks are merged.**
-- `gen_report_merge` (sol): report.py merges part runs, for every later wave.
+- `gen_report_merge`: reviewed, being merged. It refuses part runs without stored code hashes, so wave 2 (older report.py) gets its 200-seed report in
+  the repo after the merge; from wave 3 on the writers' parts can be merged.
 - Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752.
 - Writer scifi-A (Gemini account 2, high), /home/arjun/gen-writer-scifi-a, base c9f5752. At its end the senior merges its part reports
   with gen_report_merge and audits three logs: the old Claude one, Gemini account 1, Gemini account 2 (`--format gemini`).
 - Shape fixes nature-A, rock_arch + palm_tree (Gemini account 2, high), /home/arjun/gen-writer-nature-a: audit its two Gemini logs.
-- In the senior's shell: practice run of rehearse_step7 (CPU), worktree t3-a81c10e1-d76a9eefcdba227b, out/rehearse_smoke_b.log.
+- Practice run of rehearse_step7: stopped 02:06 (old training code, PC overloaded). Run it again after the three fixes are merged: `--workers 8` at most.
 
 The watcher runs on Gemini account 2, low (moved 01:40; when that account is at its limit move it with t3_thread_configure).
 

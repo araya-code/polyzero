@@ -79,8 +79,9 @@ Judge, legality, codec, gates, audits and training maths the senior still reads 
 **Full PC until Arjun says he is using it (Arjun, 16 Dec 01:10; replaces every earlier end time):** up to 6 workers and 5
 CPU-4 jobs at once, plus one GPU job (32 threads, but only 30 GB RAM: keep 3 GB free). When he says he is using the PC, switch to
 light load at once: the limits above (3 workers, 2 CPU-4 jobs), no GPU job, new jobs under `nice -n 19`. Timing runs still
-run alone. Quotas still hold. **RAM is the real limit:** one generator / Judge process takes 1.0 to 1.6 GB, so
-all jobs together may hold about 18 such processes. Give each brief its number (4 is normal) and count them before a new task.
+run alone. Quotas still hold. **Speed limit, measured 16 Dec 02:05:** 16 real cores and 30 GB RAM. All jobs
+together hold at most 16 busy processes of 1 to 1.6 GB, each with OMP_NUM_THREADS set. Above that everything slows down: at load 43 a
+test run had not finished after 11 minutes; at load 20 it took 2. So a burst is full at 16 processes, not at a number of tasks.
 
 ### T3 setup (files in this repo; T3 reads them from the commit a worktree starts from)
 - `t3.json` + `.t3/sparse-checkout`: every T3 worktree is checked out WITHOUT `targets/h1` and `targets/h2`. If t3.json
