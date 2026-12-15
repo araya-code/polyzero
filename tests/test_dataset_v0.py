@@ -267,3 +267,7 @@ def test_topup_after_drops_gives_the_same_final_set_as_one_long_stream(monkeypat
     long_by = {(r["kind"], r["seed"]): r for r in long_rows}
     assert all(long_by[(r["kind"], r["seed"])] == r for r in short + new)
     assert len({(r["kind"], r["seed"]) for r in short + new}) == len(short + new)
+
+
+def test_every_stage_runs_its_own_function():
+    assert B.STAGES == {"candidates": B.candidates, "topup": B.topup, "final": B.final}

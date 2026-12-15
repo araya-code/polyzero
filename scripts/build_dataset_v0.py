@@ -449,9 +449,12 @@ def final(a):
     print("programs", len(out_rows), "shortfall cells", len(short), "manifest", sha(out / "manifest.json"))
 
 
+STAGES = {"candidates": candidates, "topup": topup, "final": final}
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["candidates", "topup", "final"])
+    ap.add_argument("stage", choices=sorted(STAGES))
     ap.add_argument("--out", default="out/dataset_v0")
     ap.add_argument("--train", type=int, default=80000)
     ap.add_argument("--held", type=int, default=1000)
@@ -467,7 +470,7 @@ def main():
         sys.exit("at most 8 workers")
     if os.environ.get("PYTHONHASHSEED") != "0":
         sys.exit("PYTHONHASHSEED=0 required")
-    (candidates if a.stage == "candidates" else final)(a)
+    STAGES[a.stage](a)
 
 
 if __name__ == "__main__":
