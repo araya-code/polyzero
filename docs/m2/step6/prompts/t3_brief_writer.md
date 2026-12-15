@@ -27,3 +27,9 @@ included, with POLYZERO_REQUIRE_BLENDER=1; 5. the final report.
 ## Wave 2 (started 15 Dec ~22:00): buildings-A and scifi-A
 DEST /home/arjun/gen-writer-buildings-a (slug buildings_a) and /home/arjun/gen-writer-scifi-a (slug scifi_a), both exported
 from **c9f5752** (use `--base c9f5752` in gen_writer_merge.py). Prompts in DEST/docs/WRITER_PROMPT.md. Fresh start.
+
+## Gemini writers (from 16 Dec, first one: scifi-A)
+Same brief with these changes: tools run_command, read_file, write_file, edit_file and manage_task (status, list, kill) only; change
+files with the file tools, not sed or heredocs (the audit takes `/name/` for a path); no `..`, `~` or $HOME; spaces around
+a division sign; part reports only, the senior merges them with `polyzero.gen.report --merge`. Log for the audit:
+~/.t3/userdata/providers/antigravity/*/antigravity-acp/brain/<session>/.system_generated/logs/transcript_full.jsonl.

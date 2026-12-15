@@ -8,7 +8,7 @@ merges. Workers build.
 Claude Opus is the LAST model that may run out of tokens. It designs, advises, assigns work and judges reports; it does not
 type code, run long checks or read long files that another model can read for it.
 1. **Codex (`sol`, hard problems `astra`) and Gemini (`hydrogen`)** do all normal work: code, tests, reviews, generator
-   writers (once docs/m2/tasks/writer_audit_multi.md is merged; until then writers stay Claude), sheets, reports.
+   writers (Gemini; docs/MODEL_ROTATION.md), sheets, reports.
 2. **Free OpenCode models** do small, clear jobs, to save the tokens of the three big ones.
 3. **Sonnet** only when Codex and Gemini cannot do the job or both are at their limit. It uses the same Claude limit as
    Opus, so every Sonnet worker shortens the senior's time. Never more than one at a time from 16 Dec on.
