@@ -17,7 +17,9 @@ ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is 
   merges its part reports with gen_report_merge and audits with `--format gemini` (and its older Claude log).
 - Bug hunt in the step-7 chain before any real run (astra, read-only): report in its last message.
 - `gen_report_merge` (sol): report.py merges part runs, for every later wave.
-- First review of nature-A and medieval-A (Gemini): numbers, regenerated rows, sheets, code.
+- Shape fixes in nature-A: rock_arch + palm_tree (Gemini xhigh), /home/arjun/gen-writer-nature-a.
+- NEXT when a slot frees: shape fix in medieval-A, shield: kite shields have no rim round the top and their side bars stop in
+  mid-air (Gemini xhigh, same brief as the nature fix; merge rows with out/gen_medieval_a/tools/merge_report.py).
 - Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752: continued after the limit.
 
 **Wave 1 isolation ruling (Opus, FINAL, 16 Dec):** all six writer logs of nature-A and medieval-A (two earlier sessions and
@@ -26,6 +28,11 @@ taken for paths, box heights named h1/h2, ToolSearch / Monitor / TaskStop calls 
 as .venv/../tools/blender/blender. **Isolation PASS for both.** After a good first review: in each DEST delete docs/WRITER_PROMPT.md (the
 senior put it there) and .pytest_cache, put tests/test_gen.py of 591cd80 back (missing in both), then
 gen_writer_merge.py nature A / medieval_fantasy A DEST --base 591cd80, gen_kind_hashes.py, pytest, push.
+
+**Wave 1 review (Gemini first, then Opus on the sheets, 16 Dec ~01:30):** numbers of both sets recomputed and equal, 720 of 720
+regenerated rows equal, codec 100 %, all bars met. Sent back for shape: rock_arch, palm_tree, shield. The other nine kinds
+are accepted. The bounded redraw (4 draws, same stream) in four nature kinds is accepted: first-draw failures are at most
+3.3 % (10 of 300, rock_arch), so no yield bar depends on it. After each wave is merged, run the 200-seed report once in the repo.
 
 **Watcher:** scheduled task f8d69387-871d-4d50-90ee-16717cf73a13, every 30 min, own T3 thread, Gemini low; writes
 out/ops/progress.md and must report every WASTING / STUCK / WRONG task (strict rule, docs/WATCHER.md, DELEGATION.md). A new senior thread must put its own
