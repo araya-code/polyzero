@@ -8,8 +8,8 @@ N_IN = 64 floats, every length / D (D = the program's built AABB diagonal), posi
    6-8   vertex centroid of the part and its twins
    9-14  world rotation of the part's own frame, 6D (first two columns)
   15-17  local AABB extents of the part (its own frame, exact), twins excluded
-  18-19  area / D^2, volume / D^3 (part and twins)
-  20     log1p(triangles) / 10
+  18-19  area / D^2, volume / D^3 (part and twins; Newell normals, no triangulation)
+  20     log1p(triangles = sum of (face size - 2)) / 10
   21-27  prim type one-hot (box, wedge, cyl, cone, uvsphere, icosphere, torus)
   28-35  colour one-hot (8)
   36-38  part mirror flag, has array, has mirror op
@@ -32,9 +32,22 @@ def _base(name):
     return name.split(".mirror_")[0]
 
 
-def _volume(mesh):
-    v = mesh.verts
-    return sum(float(np.dot(v[a], np.cross(v[b], v[c]))) for a, b, c in mesh.triangles()) / 6.0
+def _surface(mesh):
+    """(area, signed volume, triangles) of a mesh without triangulating: per face the Newell normal N (|N| = twice
+    the polygon's area); volume = sum p0 . N / 6 (the divergence theorem; equal to any fan from p0 on a planar face);
+    triangles = sum (n - 2). Vectorised by face size (the per-face fan triangulation cost ~0.1 s per part)."""
+    v, by = mesh.verts, {}
+    for face in mesh.faces:
+        by.setdefault(len(face), []).append(face)
+    area = vol = 0.0
+    tris = 0
+    for n, faces in by.items():
+        p = v[np.asarray(faces)]  # (m, n, 3)
+        normal = np.cross(p, np.roll(p, -1, axis=1)).sum(1)
+        area += float(np.linalg.norm(normal, axis=1).sum()) / 2
+        vol += float(np.einsum("ij,ij->", p[:, 0], normal)) / 6
+        tris += (n - 2) * len(faces)
+    return area, vol, tris
 
 
 def part_features(program, built, order=None, centre=None, d=None):
@@ -65,9 +78,10 @@ def part_features(program, built, order=None, centre=None, d=None):
         inv = np.linalg.inv(own.frame)
         local = own.mesh.verts @ inv[:3, :3].T + inv[:3, 3]
         f[15:18] = (local.max(0) - local.min(0)) / d
-        f[18] = sum(m.mesh.area(face) for m in ms for face in m.mesh.faces) / d ** 2
-        f[19] = sum(_volume(m.mesh) for m in ms) / d ** 3
-        f[20] = np.log1p(sum(len(m.mesh.triangles()) for m in ms)) / 10
+        surf = [_surface(m.mesh) for m in ms]
+        f[18] = sum(x[0] for x in surf) / d ** 2
+        f[19] = sum(x[1] for x in surf) / d ** 3
+        f[20] = np.log1p(sum(x[2] for x in surf)) / 10
         prim = part.ops[0].params["type"]
         f[21 + PRIM_TYPES.index(prim)] = 1.0
         if part.color < PALETTE:

@@ -61,3 +61,17 @@ def test_local_extents_ignore_the_pose_and_rotation_follows_it():
     # D may change when a part turns, so compare the extents' proportions
     assert np.allclose(f1[leaf, 15:18] / f1[leaf, 15:18].sum(), f0[leaf, 15:18] / f0[leaf, 15:18].sum(), atol=1e-6)
     assert not np.allclose(f0[leaf, 9:15], f1[leaf, 9:15])
+
+
+def test_surface_stats_equal_the_triangulated_reference():
+    """Newell area / volume / triangle count = the kernel's fan triangulation (the old path, kept here)."""
+    from polyzero.model.part_features import _surface
+    for path in sorted((Path(__file__).resolve().parents[1] / "examples").glob("[0-9a-z]*.yaml")):
+        for m in build(ir.load(path), CFG):
+            tri = m.mesh.triangles()
+            v = m.mesh.verts
+            vol = sum(float(np.dot(v[a], np.cross(v[b], v[c]))) for a, b, c in tri) / 6
+            area = sum(m.mesh.area(f) for f in m.mesh.faces)
+            got = _surface(m.mesh)
+            assert got[2] == len(tri)
+            assert abs(got[0] - area) <= 1e-9 * max(1.0, area) and abs(got[1] - vol) <= 1e-9 * max(1.0, abs(vol))
