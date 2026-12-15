@@ -4,7 +4,18 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (15 Dec ~09:00, native Linux; account switch) — START HERE
+## RESUME HERE (15 Dec ~09:25, new account session) — START HERE
+- Read docs/NEXT_SESSION_PROMPT.md (rules, environment). State since then:
+  - Wave 1 writers RELAUNCHED ~09:05 as fresh background subagents with docs/m2/step6/prompts/prompt_<slug>_cont.md
+    (the export lacked tests/test_gen.py: a copy was put in out/gen_<slug>/ref/; export fixed for wave 2, 7b91617).
+    If they are cut off again: same prompts, the directories keep their work.
+  - Step-7 advisor review re-launched (xhigh) -> docs/m2/step7_advisor_review.md.
+  - Dataset throughput problem (docs/m2/step6/dataset_throughput.md): ~59 h at 4 workers with the torch Judge raster;
+    a native raster is 2.8x and byte-identical but conflicts with D52 9(i) -> advisor ruling needed (3 questions there).
+    Done exactly: plain-probe reuse (08e7307), per-cell flush (the timed-out smoke lost its rows).
+  - Smoke run 3 running into out/step6/ds_smoke (timeout 3600).
+
+## RESUME HERE (15 Dec ~09:00, native Linux; account switch) (superseded)
 - **Full handover: docs/NEXT_SESSION_PROMPT.md** (every rule, the environment, the state, and the next actions).
   Memory copy: docs/handover/memory/.
 - **Stopped at ~04:10 by the usage limit; the PC rebooted ~08:53. Nothing of ours is running except the dataset smoke
