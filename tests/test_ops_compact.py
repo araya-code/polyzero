@@ -296,6 +296,219 @@ def test_profile_counts_nulls(tmp_path):
     assert "v: min=3 med=11 max=19 distinct=18 null=3" in _run_compact(str(src)).stdout
 
 
+def _write_transcript(tmp_path, rows, name="t.jsonl"):
+    """rows: dicts become JSON lines, strings are written as they are (to build broken lines)."""
+    src = tmp_path / name
+    src.write_text(
+        "".join(r if isinstance(r, str) else json.dumps(r) + "\n" for r in rows), encoding="utf-8"
+    )
+    return src
+
+
+def _transcript(*args):
+    res = _run_compact(*args, "--transcript")
+    assert res.returncode == 0, res.stderr
+    return res.stdout.splitlines()
+
+
+def test_transcript_entries_in_file_order_and_results_matched_by_id(tmp_path):
+    src = _write_transcript(tmp_path, [
+        {"type": "user", "timestamp": "2026-12-15T10:00:00.123Z", "message": {"content": "do it"}},
+        {"type": "assistant", "timestamp": "2026-12-15T10:00:01Z", "message": {"content": [
+            {"type": "text", "text": "running"},
+            {"type": "thinking", "thinking": "x" * 40},
+            {"type": "tool_use", "id": "a", "name": "Read", "input": {"path": "one.txt"}},
+            {"type": "tool_use", "id": "b", "name": "Bash", "input": {"command": "echo hi"}},
+        ]}},
+        {"type": "user", "timestamp": "2026-12-15T10:00:02Z", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "b", "content": "B-res-1\nB-res-2"},
+            {"type": "tool_result", "tool_use_id": "a", "content": [{"type": "text", "text": "A-res"}]},
+        ]}},
+    ])
+    lines = _transcript(str(src))
+    assert lines[0].startswith(f"# {src} kind=transcript ")
+    assert lines[1:] == [
+        "#1 10:00:00 user: do it",
+        "#2 10:00:01 assistant: running",
+        "#2 10:00:01 thinking: 40 chars",
+        '#2 10:00:01 tool_use Read: path="one.txt"',
+        "#3 10:00:02 tool_result ok 5 bytes",
+        "A-res",
+        '#2 10:00:01 tool_use Bash: command="echo hi"',
+        "#3 10:00:02 tool_result ok 15 bytes",
+        "B-res-1",
+        "B-res-2",
+        "tools: Read=1 Bash=1",
+        "errors: 0",
+        "left out: 40 chars",
+    ]
+
+
+def test_transcript_error_result_in_full_other_rows_and_broken_line(tmp_path):
+    err = "\n".join(f"error line {i}" for i in range(7))
+    summary = json.dumps({"type": "summary", "x": 1})
+    system = json.dumps({"type": "system", "message": {"content": "be nice"}})
+    broken = "not json at all"
+    src = _write_transcript(tmp_path, [
+        summary + "\n",
+        system + "\n",
+        broken + "\n",
+        {"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "id": "t", "name": "Bash", "input": {"command": "false"}}]}},
+        {"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "t", "is_error": True, "content": err}]}},
+        {"type": "assistant", "message": {"content": "after the error"}},
+    ])
+    lines = _transcript(str(src))
+    assert lines[1] == "other rows: summary=1 system=1"
+    assert lines[2] == "broken lines: 1"
+    assert "be nice" not in lines
+    assert lines[3] == f"#3 (not JSON, {len(broken)} chars skipped)"
+    assert '#4 tool_use Bash: command="false"' in lines
+    assert f"#5 tool_result ERROR {len(err.encode('utf-8'))} bytes" in lines
+    assert "#6 assistant: after the error" in lines
+    err_at = next(i for i, ln in enumerate(lines) if "tool_result ERROR" in ln)
+    assert lines[err_at + 1:err_at + 8] == [f"error line {i}" for i in range(7)]
+    assert lines[-2:] == ["errors: 1", f"left out: {len(summary) + len(system) + len(broken)} chars"]
+
+
+def test_transcript_cuts_long_strings_and_full_prints_them(tmp_path):
+    cmd, note = "c" * 250, "v" * 250
+    body = "\n".join(f"out {i}" for i in range(10))
+    elided = sum(len(f"out {i}") + 1 for i in range(3, 7))
+    src = _write_transcript(tmp_path, [
+        {"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "id": "t", "name": "Bash", "input": {"command": cmd, "note": note}}]}},
+        {"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "t", "content": body}]}},
+    ])
+
+    lines = _transcript(str(src))
+    call = next(ln for ln in lines if "tool_use Bash" in ln)
+    assert f'command="{cmd}"' in call
+    assert f'note="{"v" * 160}"...(+90 chars)' in call
+    assert "... 4 lines ..." in lines
+    assert "out 4" not in lines and "out 7" in lines
+    assert lines[-1] == f"left out: {90 + elided} chars"
+
+    call_only = _transcript(str(src), "--full", "1")
+    call = next(ln for ln in call_only if "tool_use Bash" in ln)
+    assert f'note="{note}"' in call and "chars)" not in call
+    assert "... 4 lines ..." in call_only
+    assert call_only[-1] == f"left out: {elided} chars"
+
+    result_only = _transcript(str(src), "--full", "2")
+    assert "... 4 lines ..." not in result_only
+    assert [f"out {i}" for i in range(10)] == [ln for ln in result_only if ln.startswith("out ")]
+    assert result_only[-1] == "left out: 90 chars"
+
+
+def test_transcript_error_over_forty_lines_counts_exactly(tmp_path):
+    for tail, extra in (("", 1), ("\n", 0)):
+        err = "\n".join(f"err line {i}" for i in range(45)) + tail
+        src = _write_transcript(tmp_path, [
+            {"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "id": "t", "name": "Bash", "input": {"command": "false"}}]}},
+            {"type": "user", "message": {"content": [
+                {"type": "tool_result", "tool_use_id": "t", "is_error": True, "content": err}]}},
+        ], name=f"e{len(tail)}.jsonl")
+        lines = _transcript(str(src))
+        body = [f"err line {i}" for i in range(40)]
+        at = next(i for i, ln in enumerate(lines) if "tool_result ERROR" in ln)
+        assert lines[at + 1:at + 41] == body
+        assert lines[at + 41] == "... 5 more lines"
+        dropped = sum(len(f"err line {i}") + 1 for i in range(40, 45)) - extra
+        assert lines[-1] == f"left out: {dropped} chars"
+
+
+def test_transcript_full_prints_a_thinking_block_whole(tmp_path):
+    src = _write_transcript(tmp_path, [
+        {"type": "assistant", "message": {"content": [{"type": "thinking", "thinking": "t" * 300}]}},
+    ])
+    assert _transcript(str(src))[1:] == [
+        "#1 thinking: 300 chars",
+        "errors: 0",
+        "left out: 300 chars",
+    ]
+    assert _transcript(str(src), "--full", "1")[1:] == [
+        f"#1 thinking: {'t' * 300}",
+        "errors: 0",
+        "left out: 0 chars",
+    ]
+
+
+def test_transcript_unmatched_result_and_duplicate_ids(tmp_path):
+    src = _write_transcript(tmp_path, [
+        {"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "id": "dup", "name": "A", "input": {}},
+            {"type": "tool_use", "id": "dup", "name": "B", "input": {}},
+            {"type": "tool_use", "id": "None", "name": "C", "input": {}},
+        ]}},
+        {"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "dup", "content": "first"},
+            {"type": "tool_result", "tool_use_id": "dup", "content": "second"},
+            {"type": "tool_result", "content": "no id"},
+        ]}},
+    ])
+    assert _transcript(str(src))[1:] == [
+        "#1 tool_use A",
+        "#2 tool_result ok 5 bytes",
+        "first",
+        "#1 tool_use B",
+        "#2 tool_result ok 6 bytes",
+        "second",
+        "#1 tool_use C",
+        "#2 tool_result (unmatched) ok 5 bytes",
+        "no id",
+        "tools: A=1 B=1 C=1",
+        "errors: 0",
+        "left out: 0 chars",
+    ]
+
+
+def test_transcript_non_text_parts_are_counted(tmp_path):
+    shot = {"type": "image", "source": {"media_type": "image/png", "data": "A" * 40}}
+    shot_len = len(json.dumps(shot, separators=(",", ":")))
+    ref = {"type": "tool_reference", "ref": "x"}
+    ref_len = len(json.dumps(ref, separators=(",", ":")))
+    src = _write_transcript(tmp_path, [
+        {"type": "assistant", "timestamp": "2026-12-15T09:00:00Z", "message": {"content": [
+            {"type": "tool_use", "id": "t", "name": "Read", "input": {"path": "p"}},
+            {"type": "image", "source": {"data": "z" * 10}},
+        ]}},
+        {"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "t", "content": [
+                {"type": "text", "text": "seen"}, shot, ref]}]}},
+    ])
+    block_len = len(json.dumps({"type": "image", "source": {"data": "z" * 10}}, separators=(",", ":")))
+    assert _transcript(str(src))[1:] == [
+        '#1 09:00:00 tool_use Read: path="p"',
+        "#2 tool_result ok 4 bytes",
+        f"[image, {shot_len} chars left out]",
+        f"[tool_reference, {ref_len} chars left out]",
+        "seen",
+        f"#1 09:00:00 image: [{block_len} chars left out]",
+        "tools: Read=1",
+        "errors: 0",
+        f"left out: {shot_len + ref_len + block_len} chars",
+    ]
+
+
+def test_transcript_max_lines_keeps_the_footer(tmp_path):
+    src = _write_transcript(tmp_path, [
+        {"type": "user", "message": {"content": "\n".join(f"line {i}" for i in range(30))}},
+    ])
+    lines = _transcript(str(src), "--max-lines", "5")
+    assert lines[1:] == [
+        "#1 user: line 0",
+        "line 1",
+        "line 2",
+        "# ... 27 more lines omitted (use --max-lines 0 to see all)",
+        "errors: 0",
+        "left out: 0 chars",
+    ]
+
+
 def test_restore_refuses_a_cut_or_incomplete_table(tmp_path):
     src, tsv = tmp_path / "c.jsonl", tmp_path / "c.tsv"
     src.write_text("".join(json.dumps({"v": i, "s": f"# ... {i}"}) + "\n" for i in range(30)), encoding="utf-8")
