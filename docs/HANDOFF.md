@@ -7,7 +7,7 @@
 ## RESUME HERE (16 Dec ~01:20, Claude Opus 5.5, senior thread in T3 Code) — START HERE
 Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token order** is strict (Arjun): Opus is the last
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
-ours until 16 Dec 16:00 IST: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
+ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
 **Running (T3 child threads of the senior thread; their completion wakes it):**
 - `rehearse_step7` (Gemini xhigh), worktree t3-a81c10e1-d76a9eefcdba227b: its smoke run died with its last turn; restarted.

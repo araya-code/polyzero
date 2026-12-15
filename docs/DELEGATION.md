@@ -39,10 +39,10 @@ Judge, legality, codec, gates, audits and training maths the senior still reads 
    remove the worktree and branch. **Small findings** (a few lines): the senior fixes them before the merge.
    **Reject:** a NEW `delegate_task` whose brief holds the spec, the findings and the worktree path, or escalate.
 
-**Until 16 Dec 16:00 IST (Arjun, 15 Dec 21:50: "this pc is your fully"):** the PC is free for our work. Up to 6 workers
-and 5 CPU-4 jobs at once (32 threads, but only 30 GB RAM: keep 3 GB free). From 16:00 to 22:00 on 16 Dec the limits above
-hold again; from 22:00 to 17 Dec 08:00 the PC is ours once more (Arjun, 16 Dec 01:00).
-Timing runs still run alone. Quotas still hold.
+**Full PC until Arjun says he is using it (Arjun, 16 Dec 01:10; replaces every earlier end time):** up to 6 workers and 5
+CPU-4 jobs at once, plus one GPU job (32 threads, but only 30 GB RAM: keep 3 GB free). When he says he is using the PC, switch to
+light load at once: the limits above (3 workers, 2 CPU-4 jobs), no GPU job, new jobs under `nice -n 19`. Timing runs still
+run alone. Quotas still hold.
 
 ### T3 setup (files in this repo; T3 reads them from the commit a worktree starts from)
 - `t3.json` + `.t3/sparse-checkout`: every T3 worktree is checked out WITHOUT `targets/h1` and `targets/h2`. If t3.json
