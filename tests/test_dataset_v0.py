@@ -97,3 +97,29 @@ def test_held_mode_prints_family_counts_only(tmp_path):
         assert n not in out.stdout
     assert "generator family" in out.stdout and "sha256" in out.stdout
     assert json.loads(sealed.read_text())["per_kind"]["treasure_chest"]["checked"] == 6
+
+
+class _Pool:
+    def __init__(self):
+        self.jobs = []
+
+    def map(self, f, jobs, chunksize=1):
+        self.jobs += jobs
+        return [f(j) for j in jobs]
+
+
+def test_stream_with_the_probe_cache_equals_the_stream_without(monkeypatch):
+    def fake(job):
+        k, b, p, s = job
+        ok = s % 7 != 3
+        return {"kind": k, "budget": b, "preset": p, "seed": s, "ok": ok,
+                **({"hash": f"h{s % 11}"} if ok else {"reason": "gate:x"})}
+    monkeypatch.setattr(B, "evaluate", fake)
+    cell = ("a", "tiny", "plain")
+    plain, cached = _Pool(), _Pool()
+    want = B.stream(plain, cell, 0, 9, 200, print)
+    probe = {s: fake(cell + (s,)) for s in range(20)}
+    got = B.stream(cached, cell, 0, 9, 200, print, cache=probe)
+    assert got == want
+    assert not {j[3] for j in cached.jobs} & set(probe)  # probe seeds were not evaluated again
+    assert all("reason" not in probe[s] or probe[s]["reason"] != "duplicate_in_cell" for s in probe)  # cache untouched

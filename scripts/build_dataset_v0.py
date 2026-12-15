@@ -115,13 +115,18 @@ def quotas(train_kinds, total, plain_cap):
     return q
 
 
-def stream(pool, cell, offset, want, cap, log):
-    """Seed stream of one cell from `offset`: evaluate in chunks until `want` distinct ok rows or `cap` seeds."""
+def stream(pool, cell, offset, want, cap, log, cache=None):
+    """Seed stream of one cell from `offset`: evaluate in chunks until `want` distinct ok rows or `cap` seeds.
+    `cache` (seed -> row of this cell, e.g. the plain probe's rows): those seeds are not evaluated again. evaluate() is
+    a pure function of (kind, budget, preset, seed), so the stream is the same with or without it (tested)."""
     k, b, p = cell
+    cache = cache or {}
     rows, seen, s = [], set(), offset
     while sum(r["ok"] for r in rows) < want and s - offset < cap:
         n = min(max(64, (want - sum(r["ok"] for r in rows)) * 2), offset + cap - s)
-        for r in pool.map(evaluate, [(k, b, p, x) for x in range(s, s + n)], chunksize=8):
+        todo = [x for x in range(s, s + n) if x not in cache]
+        got = dict(zip(todo, pool.map(evaluate, [(k, b, p, x) for x in todo], chunksize=8)))
+        for r in (dict(cache[x]) if x in cache else got[x] for x in range(s, s + n)):
             if r["ok"]:
                 if r["hash"] in seen:
                     r.update(ok=False, reason="duplicate_in_cell")
@@ -151,11 +156,12 @@ def candidates(a):
     meta = {"train": a.train, "total": total, "over": a.over, "kinds": sorted(train), "held_kinds": sorted(held),
             "missing_kinds": missing, "shortfall": {}, "plain_cap": {}}
     with ctx.Pool(a.workers, initializer=_init) as pool, open(out / "candidates.jsonl", "w") as fh:
-        plain_cap = {}
+        plain_cap, probe = {}, {}
         for k, (_, budgets) in sorted(train.items()):
             for b in budgets:
                 rows = pool.map(evaluate, [(k, b, "plain", s) for s in range(a.plain_probe)], chunksize=8)
                 plain_cap[(k, b)] = len({r["hash"] for r in rows if r["ok"]})
+                probe[(k, b, "plain")] = {r["seed"]: r for r in rows}  # reused by the plain stream (same rows)
         meta["plain_cap"] = {f"{k}/{b}": v for (k, b), v in plain_cap.items()}
         q = quotas(train, total, plain_cap)
         meta["quota"] = {"/".join(c): n for c, n in sorted(q.items())}
@@ -165,7 +171,8 @@ def candidates(a):
                   for k, (_, bs) in sorted(held.items()) for b in bs for p in PRESET_SHARE]
         for i, (cell, off, n, role) in enumerate(cells):
             want = n if role == "held_out" else int(n * a.over + 0.999)
-            rows, short = stream(pool, cell, off, want, 5 * max(n, 1), print)
+            rows, short = stream(pool, cell, off, want, 5 * max(n, 1), print,
+                                 cache=probe.get(cell) if role == "train" else None)
             if short:
                 meta["shortfall"]["/".join(cell)] = {"want": want, "got": sum(r["ok"] for r in rows)}
             for r in rows:
