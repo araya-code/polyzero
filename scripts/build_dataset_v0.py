@@ -182,8 +182,8 @@ def candidates(a):
                     fam = (train.get(r["kind"]) or held[r["kind"]])[0]
                     if len(bad[fam]) < 16:
                         bad[fam].append(r)
-            if (i + 1) % 20 == 0:
-                print(f"cells {i + 1}/{len(cells)} {time.time() - t0:.0f}s", flush=True)
+            fh.flush()  # a killed / timed-out run keeps every finished cell (the 15 Dec smoke lost 17 min of rows)
+            print(f"cells {i + 1}/{len(cells)} {time.time() - t0:.0f}s {'/'.join(cell)}", flush=True)
         good = []
         for fam in sorted({f for f, _ in train.values()}):
             ks = sorted(k for k, (f, _) in train.items() if f == fam)
