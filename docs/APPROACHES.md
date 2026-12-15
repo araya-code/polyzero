@@ -79,3 +79,10 @@ Verdicts: **kept** (in the builder), **dropped** (tried, made things worse or di
 - Now: the sibling is re-encoded with the expert's D and part order (encode d/order overrides) and only its token at
   t is used; the labelled program is the expert table prefix + sibling + expert suffix. 0 conversion misses on 30
   smoke programs (3 siblings fail their own build: counted, no child).
+
+### rock_arch, medium: more detail levels to reach 2,000 triangles (rejected, 16 Dec)
+- Problem: the detail ladder ends early, so only 11 % (plain) to 68 % (hard) of the medium arches have the tier's 2,000 triangles.
+  The floor is a generator aim (fit_budget), no Judge gate and no bar; all 1,200 programs pass.
+- Tried (in memory, 30-60 seeds per preset): extra levels with double bevels, with finer pillar cuts, with finer slab cuts. The best one gave 75 / 92 / 92 %
+  in tier, every one made slivers (up to 8 of 60) where there were none.
+- Now: unchanged. Open for the dataset step: what budget label a medium program below its tier floor gets (also throne 78-86 %).

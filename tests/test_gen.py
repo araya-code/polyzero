@@ -79,7 +79,7 @@ def _hashes(seed):
 
 def test_same_seed_same_hash_under_both_hash_seeds():
     h0, h1 = _hashes(0), _hashes(1)
-    assert len(h0) == 2 * len(CELLS)
+    assert len(h0) == 2 * 3 * sum(len(m.BUDGETS) for m in registry().values())  # every registered kind, not only the pilots
     assert h0 == h1
 
 

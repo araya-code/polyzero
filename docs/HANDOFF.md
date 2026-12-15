@@ -20,6 +20,8 @@ effort by need. Gemini account 1 is at its 5-hour limit (back 05:50; wake-up at 
 - `gen_report_merge`: MERGED. It refuses part runs without stored code hashes, so wave 2 (older report.py) gets its 200-seed report in the repo
   after the merge; from wave 3 on the writers' parts can be merged.
 - Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752.
+- **medieval-A MERGED 16 Dec ~05:20** (registry 10 kinds; its full tests 120 passed with Blender, old kinds' hashes unchanged). nature-A: both reports pass, its
+  full tests run from the senior's shell since 05:15; then merge with --base 591cd80 (delete docs/WRITER_PROMPT.md and .pytest_cache, put test_gen.py back).
 - **Workers of scifi-A, nature-A and medieval-A have ended (02:45).** Opus looked at all eight sheets: shapes ACCEPTED (shield, rock_arch, palm_tree, six
   sci-fi kinds). Isolation audit PASS for the five Gemini logs and the old Claude log (flags: a division sign, a sed pattern, two logs cut by the limit).
   Their 200-seed reports run from the senior's shell since 02:41: shield (gen-writer-medieval-a/out/gen_medieval_a/dev/part_1_shield_v2), palm_tree then
