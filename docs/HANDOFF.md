@@ -17,7 +17,7 @@ effort by need. Gemini account 1 is at its 5-hour limit (back 05:50; wake-up at 
 **Running (T3 child threads of the senior thread; their completion wakes it):**
 - `fix_samples_labels` (sol high), worktree: from the finished bug hunt. Findings + rulings: docs/m2/step7_bughunt.md.
   **No real step-7 run and no dataset `final` before its three fix tasks are merged.**
-- `gen_report_merge` (sol): report.py merges part runs, for every later wave. `free_model_bench` (terra medium; network only).
+- `gen_report_merge` (sol): report.py merges part runs, for every later wave.
 - Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752.
 - Writer scifi-A (Gemini account 2, high), /home/arjun/gen-writer-scifi-a, base c9f5752. At its end the senior merges its part reports
   with gen_report_merge and audits three logs: the old Claude one, Gemini account 1, Gemini account 2 (`--format gemini`).

@@ -81,6 +81,7 @@ run alone. Quotas still hold.
 | `astra` | `codex`, `gpt-6.3-astra`, `reasoningEffort: high`, `xhigh` only after that failed |
 | `sonnet` / `sonnet-high` | `claudeAgent`, `claude-sonnet-5-5`, `effort: medium` / `high` |
 | `deepseek` / `deepseek-flash` | `opencode`, `opencode/deepseek-v4-pro` / `opencode/deepseek-v4.1-flash`, `variant: high` (small, clear tasks) |
+| `muse-free` | `opencode`, `opencode/muse-ember-1.1-free` (`variant: high`): no cost |
 | `deepseek-free` / `hy4-free` | `opencode`, `opencode/deepseek-v4.1-flash-free` (`variant: high`) / `opencode/hy4-flash-free` (`variant: high`): no cost (Arjun, 15 Dec) |
 | `hydrogen` | `antigravity`, `gemini-4-hydrogen`, `thought_level` from the table below (full access in T3 allowed by Arjun, 15 Dec evening) |
 | `hydrogen-2` | `antigravity_2`, the same model and options (second account, 16 Dec) |
@@ -97,8 +98,8 @@ run alone. Quotas still hold.
 
 - **Claude Haiku 5.5** (`claudeAgent`, `claude-haiku-5-5`, `effort` low/medium; Arjun's idea, 16 Dec): good for light work, but it uses the
   Claude account that Opus needs last. So: row 1-2 jobs that a free model failed and Codex / Gemini cannot take now.
-- **Free OpenCode models:** 11 are available. docs/ops/free_models.md (task free_model_bench) says which one fits which small job;
-  until it exists use `deepseek-free`, then `hy4-free`. They never decide quality: no model, kernel, Judge, data or gate work.
+- **Free OpenCode models** (tested 16 Dec, docs/ops/free_models.md): `muse-ember-1.1-free` or `deepseek-v4.1-flash-free` first, then `big-pickle`,
+  `iceman-free`. The test jobs were short; judge the first longer result. They never decide quality: no model, kernel, Judge, data or gate work.
 - **Long runs belong to the senior's shell** (Bash in the background: no tokens while it runs, one wake-up at the end). On 16 Dec a Gemini xhigh
   worker checked a 35-minute job every 9 seconds; three Gemini workers then hit the 5-hour limit together.
 - At most two Gemini workers per account at once, and no new one on an account above 70 % of its 5-hour window.
