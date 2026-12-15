@@ -10,12 +10,20 @@ embeddings; checkpoint every 30 min (resume logged); hard stop at box + 10 %. --
 programs in store order (the 10k/20k/40k subsets: the same order for every trunk). Data: every (program, position)
 once per epoch, shuffled (seeded). Never test, val-B, held-out or H sets: only splits train and val_a are read.
 Value (LeafHead) training is a separate stage (Q3); this trains the policy + residuals + blueprint.
+
+Canaries (R5, review item 11): scripts/canary_check.py with --canaries / --canaries-sha (the dataset meta's sha):
+blocking at launch (and at resume) and at the end; at every 30-min checkpoint a check starts in a background process
+(GPU hidden, 4 workers), collected at the next checkpoint or the end, so the trainer never waits on it. A miss exits 4.
+The end check runs after the last checkpoint, so every saved checkpoint lies between two passing checks.
+--no-canaries is for smoke runs only (it requires --val-split train: such a run never counts).
 """
 import argparse
 import hashlib
 import json
 import math
+import os
 import random
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -88,6 +96,53 @@ def evaluate(model, val, dev, batch, bf16):
     return tot / max(n, 1)
 
 
+class Canaries:
+    """R5 checks through scripts/canary_check.py (a subprocess: the GPU hidden, its own CPU workers)."""
+    ENV = {"CUDA_VISIBLE_DEVICES": "", "HIP_VISIBLE_DEVICES": "", "ROCR_VISIBLE_DEVICES": "", "PYTHONHASHSEED": "0"}
+
+    def __init__(self, a, out, emit):
+        self.a, self.out, self.emit, self.proc, self.tag, self.n = a, out, emit, None, None, 0
+
+    def _cmd(self):
+        c = [sys.executable, "-W", "ignore", str(ROOT / "scripts" / "canary_check.py"), "--canaries", self.a.canaries,
+             "--sha", self.a.canaries_sha, "--workers", str(self.a.canary_workers)]
+        return c + (["--smoke-good-only"] if self.a.canaries_smoke_good_only else [])
+
+    def start(self, tag):
+        if self.a.no_canaries or self.proc is not None:
+            return
+        self.n += 1
+        self.tag, self.file = tag, self.out / f"canary_{self.n:03d}_{tag}.json"
+        self.proc = subprocess.Popen(self._cmd(), stdout=self.file.open("w"), stderr=subprocess.DEVNULL,
+                                     env={**os.environ, **self.ENV})
+
+    def collect(self, wait):
+        if self.proc is None or (not wait and self.proc.poll() is None):
+            return
+        rc = self.proc.wait()
+        self.proc = None
+        self._verdict(rc, self.file, self.tag)
+
+    def blocking(self, tag):
+        if self.a.no_canaries:
+            self.emit(event="canary", tag=tag, ok=None, note="no canaries: smoke run")
+            return
+        self.start(tag)
+        self.collect(wait=True)
+
+    def _verdict(self, rc, file, tag):
+        try:
+            r = json.loads(file.read_text())
+        except (OSError, ValueError):
+            r = {"ok": False, "misses": ["no result"]}
+        ok = rc == 0 and r.get("ok") is True
+        self.emit(event="canary", tag=tag, ok=ok, n=r.get("n"), misses=len(r.get("misses", [])),
+                  seconds=r.get("seconds"), smoke=r.get("smoke", False))
+        if not ok:
+            self.emit(event="canary_miss", tag=tag, misses=r.get("misses", [])[:5])
+            raise SystemExit(4)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--store", required=True)
@@ -106,7 +161,17 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--val-split", default="val_a", choices=["val_a", "train"], help="train: smoke tests only")
+    ap.add_argument("--canaries")
+    ap.add_argument("--canaries-sha")
+    ap.add_argument("--canaries-smoke-good-only", action="store_true", help="smoke datasets with no bad canaries")
+    ap.add_argument("--canary-workers", type=int, default=4)
+    ap.add_argument("--ck-every-s", type=float, default=1800.0, help="checkpoint interval (smoke tests shorten it)")
+    ap.add_argument("--no-canaries", action="store_true", help="smoke only: needs --val-split train")
     a = ap.parse_args()
+    if a.no_canaries and a.val_split != "train":
+        raise SystemExit("--no-canaries is for smoke runs only (--val-split train)")
+    if not a.no_canaries and not (a.canaries and a.canaries_sha):
+        raise SystemExit("R5: give --canaries and --canaries-sha")
     out = Path(a.out)
     log_path = out / "log.jsonl"
     if out.exists() and not a.resume:
@@ -120,6 +185,8 @@ def main():
         log.flush()
         print(json.dumps(row), flush=True)
 
+    canary = Canaries(a, out, emit)
+    canary.blocking("launch")
     torch.manual_seed(a.seed)
     dev = torch.device(a.device)
     cfg = load_config()
@@ -186,11 +253,13 @@ def main():
                     emit(event="early_stop", step=st, best_step=state["best_step"])
                     done = True
                     break
-            if time.time() - last_ck > 1800:
+            if time.time() - last_ck > a.ck_every_s:
                 state["wall"] = time.time() - t0
                 torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
                             "state": state}, ck)
                 last_ck = time.time()
+                canary.collect(wait=False)
+                canary.start(f"step{st}")
             if time.time() - t0 > box:
                 emit(event="box_overrun", step=st)
                 done = True
@@ -199,6 +268,8 @@ def main():
         rng = random.Random(a.seed * 1000 + state["epoch"])
     state["wall"] = time.time() - t0
     torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(), "state": state}, ck)
+    canary.collect(wait=True)
+    canary.blocking("end")
     emit(event="end", **state)
 
 
