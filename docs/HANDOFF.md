@@ -15,7 +15,7 @@ ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is 
 effort by need. Gemini account 1 is at its 5-hour limit (back 05:50; wake-up at 05:56). Account 2 is fresh.
 
 **Running (T3 child threads of the senior thread; their completion wakes it):**
-- `fix_samples_labels` (sol high), worktree: from the finished bug hunt. Findings + rulings: docs/m2/step7_bughunt.md.
+- `fix_samples_labels`: done (98 passed), whole diff read by Opus: good. Waits for the Gemini review, then scripts/ops/merge_task.sh on t3-751ef109-38d060d439186f92. Findings + rulings: docs/m2/step7_bughunt.md.
   **No real step-7 run and no dataset `final` before its three fix tasks are merged.**
 - `gen_report_merge` (sol): report.py merges part runs, for every later wave.
 - Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752.
