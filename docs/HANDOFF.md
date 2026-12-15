@@ -16,8 +16,8 @@ every merge (Arjun's standing permission). **The senior paused at 88 % of the Cl
 
 **Waits for senior review (nothing below is merged):**
 1. `d55_select`, worktree ~/.t3/worktrees/polyzero-m2/t3-62449876-6fbf0934482f25be. Code, tests and D55 read: rule is
-   right. A real `--smoke 2` run with 1 worker went through (verdict SMOKE_W=0). Left: compare its rows with 2 workers (real spawn
-   path); remove the summary's top-level per_family / per_budget / zero_reasons, which mix all four w and both parts
+   right. A real `--smoke 2` run with 1 worker went through (verdict SMOKE_W=0). 1 and 2 workers
+   gave 26 equal rows apart from seconds (real spawn path). Left: remove the summary's top-level per_family / per_budget / zero_reasons, which mix all four w and both parts
    (the per-arm ones stay); run its tests; one mutation; merge.
 2. Writer nature-A, finished, /home/arjun/gen-writer-nature-a: worker says yield, codec, hard, flush PASS, coverage FAIL
    (family-wide check, later), 113 tests passed. It says it ran one command with system python3, so the audit may flag it: read
