@@ -31,7 +31,10 @@ effort by need. Gemini account 1 is at its 5-hour limit (back 05:50; wake-up at 
 
 The watcher runs on Gemini account 2, low (moved 01:40; when that account is at its limit move it with t3_thread_configure).
 
-**Also running since 01:55:** `fix_gate_data` (Gemini account 2, high; first review by Codex after 05:55, then Opus reads the whole diff).
+**fix_gate_data** (worktree ~/.t3/worktrees/polyzero-m2/t3-77f599e8-79b23dac5f784f2e): code written, worker cut off by the limit at 04:03 before its
+mutation checks and the before/after yield. Opus has read the build_dataset_v0.py diff: good. Open: Codex (sol medium) reviews the whole diff and
+does the mutation checks, Opus reads stop_d.py, inputs.py, eval_step7, precompute, identity_9v, d55; then merge_task.sh. Measure the speed of
+one candidate job on the native raster afterwards (fence_section took 16 s a program on the full PC, torch raster).
 **Next burst (05:56):** `fix_trainers` (after fix_gate_data is merged), everything that was cut off, reviews of finished tasks, then wave 3.
 
 **Wave 1 isolation ruling (Opus, FINAL, 16 Dec):** all six writer logs of nature-A and medieval-A (two earlier sessions and
