@@ -23,3 +23,7 @@ against the report; rerun a kind only if its code changed later); 2. the merged 
 out/gen_nature_a (report.json, report.md, rows.jsonl, six sheets; hard shares and coverage pooled over the 6;
 dev/merge_report.py exists); 3. look at the six sheets and say honestly how each kind looks; 4. the full test file, slow
 included, with POLYZERO_REQUIRE_BLENDER=1; 5. the final report.
+
+## Wave 2 (started 15 Dec ~22:00): buildings-A and scifi-A
+DEST /home/arjun/gen-writer-buildings-a (slug buildings_a) and /home/arjun/gen-writer-scifi-a (slug scifi_a), both exported
+from **c9f5752** (use `--base c9f5752` in gen_writer_merge.py). Prompts in DEST/docs/WRITER_PROMPT.md. Fresh start.

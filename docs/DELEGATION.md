@@ -21,6 +21,10 @@ merges. Workers build.
    remove the worktree and branch. **Small findings** (a few lines): the senior fixes them before the merge.
    **Reject:** a NEW `delegate_task` whose brief holds the spec, the findings and the worktree path, or escalate.
 
+**Until 16 Dec 16:00 IST (Arjun, 15 Dec 21:50: "this pc is your fully"):** the PC is free for our work. Up to 6 workers
+and 5 CPU-4 jobs at once (32 threads, but only 30 GB RAM: keep 3 GB free). After that time the limits above hold again.
+Timing runs still run alone. Quotas still hold.
+
 ### T3 setup (files in this repo; T3 reads them from the commit a worktree starts from)
 - `t3.json` + `.t3/sparse-checkout`: every T3 worktree is checked out WITHOUT `targets/h1` and `targets/h2`. If t3.json
   does not parse, T3 checks out everything and only logs a warning; `tests/test_t3_env.py` guards both files.

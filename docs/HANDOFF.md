@@ -4,13 +4,15 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (15 Dec ~21:45, Claude Opus 5.5, senior thread in T3 Code) — START HERE
+## RESUME HERE (15 Dec ~22:05, Claude Opus 5.5, senior thread in T3 Code) — START HERE
 Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md (T3 `delegate_task`; max 3 workers). wip/m2 is
 pushed to origin after every merge (Arjun's standing permission).
 
 **Running (T3 child threads of the senior thread; their completion wakes it; find them in the T3 thread list):**
-- `beam_value` (Gemini 4 Hydrogen xhigh): LeafHead score in the beam. Spec docs/m2/tasks/beam_value.md. Subtle decoder
-  code: review extra carefully; rejected twice -> astra (Codex resets 00:47 IST).
+- **PC fully ours until 16 Dec 16:00 IST** (Arjun): up to 6 workers / 5 CPU-4 jobs, see docs/DELEGATION.md.
+- `rehearse_step7` (Gemini xhigh): scripts/ops/rehearse_step7.py, the whole step-7 chain in one command.
+- `d55_select` (Gemini high): scripts/d55_value_weight.py, applies D55.
+- Wave-2 writers buildings-A and scifi-A (Sonnet high) in /home/arjun/gen-writer-{buildings,scifi}-a, base c9f5752.
 - Generator writer medieval-A (Sonnet high) in /home/arjun/gen-writer-medieval-a: fixes shield/small/hard (89.5 %, bar
   90 %), merged report, tests. Then: audit its transcript (scripts/gen_writer_audit.py) -> review sheets + report ->
   gen_writer_merge.py medieval_fantasy ... --base 591cd80.
@@ -21,12 +23,14 @@ pushed to origin after every merge (Arjun's standing permission).
 out/ops/progress.md and messages the senior only on trouble (docs/WATCHER.md). A new senior thread must put its own
 thread id in docs/WATCHER.md. Pause it when nothing runs.
 
-**Merged this evening:** compact (scripts/ops/compact.py: read rows, JSON and logs through it, 808 KB of rows -> 1.6 KB), identity_9v (scripts/identity_9v.py; only the full m1v2 set gives a counting verdict), train_speed (GPU nano15 bf16 1060 samples/s at batch 256, was 391-505), shakedown, beam (+ two senior fixes), canary_corrupt, T3 environment (t3.json, sparse worker
+**Merged this evening:** beam_value (beam ranks by logp + w * V; w = 0 identical to before), compact (scripts/ops/compact.py: read rows, JSON and logs through it, 808 KB of rows -> 1.6 KB), identity_9v (scripts/identity_9v.py; only the full m1v2 set gives a counting verdict), train_speed (GPU nano15 bf16 1060 samples/s at batch 256, was 391-505), shakedown, beam (+ two senior fixes), canary_corrupt, T3 environment (t3.json, sparse worker
 worktrees, preflight, guard test), exact prefix build in build_prefix (prefix inputs about 1.8x faster, byte-identical).
 
 **Queue (start the next one when a slot frees):**
-1. Wave 2 writers (buildings-A, scifi-A) after both wave-1 writers are merged.
-2. (running: beam_value) 3. identity_9v rerun with value_weight after beam_value.
+1. After wave 1 is merged: the practice run on the GPU (rehearse_step7, all merged kinds, nano15) in a detached clean
+   worktree /home/arjun/pz-rehearsal, overnight; weights deleted at the end. Never a result, never stop_d.py.
+2. codec_field_stats on the full pool -> size_lo -> codec_bakeoff (D54), Opus only.
+3. Wave 3 (medieval-B, nature-B) from a base that holds wave 1. identity_9v with a real checkpoint: after step 7.
 4. Senior: value_weight rule is DONE (DECISIONS D55). Still open: S for the real
    step-7 runs, after a GPU shakedown on real wave data. 5. p48 regression again after beam_value (timing run, alone, load < 1).
 
