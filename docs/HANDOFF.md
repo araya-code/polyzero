@@ -4,7 +4,25 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (15 Dec ~19:45, Claude Opus 5.5) — START HERE
+## RESUME HERE (15 Dec ~20:30, Claude Opus 5.5, senior thread) — START HERE
+Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md (specs -> workers -> review -> merge; max 2 workers).
+
+**Running** (worktree /home/arjun/pz-task-SLUG, branch wip/task/SLUG, log out/tasks/SLUG.log, PID out/tasks/SLUG.pid,
+result out/tasks/SLUG.summary; the script commits [unreviewed]; nothing is merged without the senior's review):
+- `beam` (Astra xhigh): token-level beam decoder + two legality gaps (a width field with no legal bin crashed greedy,
+  also inside STOP D; the part-mirror tier mask was never asked for). Spec docs/m2/tasks/beam.md.
+- `shakedown` (Sol high): finishes Hydrogen's script after review notes (end of docs/m2/tasks/shakedown.md). Hydrogen
+  headless wrote good code, but an auto-denied command stopped it before the smoke and the report.
+At merge of shakedown: add shakedown_step7.py to SCRIPTS in tests/test_step7_isolation.py.
+
+**Queue (specs written; start the next one when a slot frees):**
+1. Wave-1 writers, the critical path to the dataset (Claude subagents only): medieval-A, then nature-A. State and steps:
+   "Wave-1 writers" in the block below.
+2. `canary_corrupt` (sol): ADVISOR_QUEUE Q1, ruled. Independent of the others; needed before `candidates` runs.
+3. `beam_value` (astra): after beam is merged. 4. `identity_9v` (sol): after beam_value is merged.
+Then: the pre-registration row for the real step-7 runs (S needs the shakedown on real wave data on the GPU).
+
+## RESUME HERE (15 Dec ~19:45, Claude Opus 5.5) (superseded; details still valid)
 Start prompt (any model, any tool in T3 Code, folder /home/arjun/polyzero-m2):
 > Read AGENTS.md completely and follow it. Then read the top "RESUME HERE" block of docs/HANDOFF.md and
 > docs/MODEL_ROTATION.md, find your role, and continue the next task from HANDOFF that your role is allowed to do.
