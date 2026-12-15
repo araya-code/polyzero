@@ -84,8 +84,11 @@ class BrainV1(nn.Module):
         return e
 
     def open_step(self, state, rows):
-        """One incremental GRU step (search: cached per node). PART resets the state first."""
-        if F.TYPES[rows[0][1]] == "PART":
+        """One incremental GRU step (search: cached per node). PART resets first; POSE/BEGIN/END reset to zeros."""
+        typ = F.TYPES[rows[0][1]]
+        if typ in ("POSE", "BEGIN", "END"):
+            return self.null.new_zeros(self.d)
+        if state is None or typ == "PART":
             state = self.null.new_zeros(self.d)
         return self.gru(self.token_embedding(rows)[None], state[None])[0]
 
@@ -172,17 +175,29 @@ class BrainV1(nn.Module):
         st, tg = rgb(state), rgb(target)
         return self.canvas(torch.cat([st, tg - st], 2).flatten(1, 2))
 
+    def _value_query(self, child):
+        """Query tokens [value_q, open_part, child_canvas] shared by value() and value_shared()."""
+        k = self.kind.weight
+        B = child["open_feat"].shape[0]
+        op = self.open_mix(torch.cat([self.parts(child["open_feat"]), child["open_state"]], -1))[:, None] + k[5]
+        cv = self.canvas_tokens(child["state"], child["target"].expand(B, -1, -1, -1),
+                                child["palette"].expand(B, -1, -1)) + k[2]
+        return torch.cat([self.value_q.expand(B, -1, -1) + k[6], op, cv], 1)
+
     def value(self, memory, pad, child):
         """Q3 leaf value of children: LeafHead(query, parent memory DETACHED). memory/pad: the parent's forward()
         h and pad, one row per child (expand a shared parent). child: open_feat (B,N_IN), open_state (B,d) (the open
         part's GRU state after the child token), state (B,V,R,R) the child's committed canvas, target, palette.
         Query = [value token, child open-part token, child canvas tokens] (STOP C leaf: summary + new part + canvas)."""
-        k = self.kind.weight
-        B = memory.shape[0]
-        op = self.open_mix(torch.cat([self.parts(child["open_feat"]), child["open_state"]], -1))[:, None] + k[5]
-        cv = self.canvas_tokens(child["state"], child["target"], child["palette"]) + k[2]
-        q = torch.cat([self.value_q.expand(B, -1, -1) + k[6], op, cv], 1)
-        return self.leaf(q, memory.detach(), pad)[:, 0]
+        return self.leaf(self._value_query(child), memory.detach(), pad)[:, 0]
+
+    def value_shared(self, h, pad, children):
+        """Q3 leaf value of K children sharing one parent's trunk memory h (1, L, d) and pad (1, L)."""
+        if h.shape[0] != 1:
+            raise ValueError(f"value_shared expects a single parent memory (1, L, d), got {tuple(h.shape)}")
+        if children["open_feat"].shape[0] == 0:
+            return h.new_empty(0)
+        return self.leaf.forward_shared(self._value_query(children), self.leaf.memory_kv(h.detach()), pad)[:, 0]
 
     def forward(self, b):
         """b: parts (B,P,N_IN), part_pad (B,P) True = padding, parents (B,P) long (-1 = root), open_feat (B,N_IN),
@@ -369,6 +384,7 @@ def load_weights(model, state_dict):
     bad = [k for k in missing if not (k.startswith("leaf.") or k == "value_q")]
     if unexpected or bad:
         raise RuntimeError(f"checkpoint does not match: missing {bad[:5]} unexpected {unexpected[:5]}")
+    model._missing_value_weights = [k for k in missing if k.startswith("leaf.") or k == "value_q"]
     return missing
 
 

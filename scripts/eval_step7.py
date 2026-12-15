@@ -2,7 +2,7 @@
 of a BrainV1 checkpoint, fp32 on CPU with the GPU hidden (Q5 (v)).
 
   python scripts/eval_step7.py --ckpt RUN/best.pt --set seven|val_a512 [--store out/step7/pre] --out FILE.jsonl
-    [--decoder beam --beam-b 8 --beam-k 16 --native scalar|rust|off]
+    [--decoder beam --beam-b 8 --beam-k 16 --native scalar|rust|off --value-weight 0]
 
 Fast IoU = judge v1 mean orbit IoU (`iou_orbit`, the judge's render settings) of the decoded program vs the target,
 numpy reference kernel, gates "fast"; any failure (decode, kernel, a fast gate) = 0, counted. Sets (R6 regression
@@ -15,6 +15,7 @@ accepted here (STOP D gets its own pre-registered script).
 import argparse
 import hashlib
 import json
+import math
 import sys
 import time
 from collections import defaultdict
@@ -63,7 +64,8 @@ def _verify(finished, prog, cfg):
     except Exception as e:  # noqa: BLE001 - a common target failure
         return [(0.0, None, [], f"build:{type(e).__name__}") for _ in finished]
     scores = []
-    for _, _, got in finished:
+    for item in finished:
+        got = item[-1]
         try:
             s = score(build(got, cfg), got, target, cfg, gates="fast")
             raw, gate = float(s["iou_orbit"]), [x.code for x in s["failures"]]
@@ -78,11 +80,11 @@ def _row(name, prog, cfg, t0, finished, toks, why, **extra):
     iou, raw, gate = 0.0, None, []
     if finished:
         scores = _verify(finished, prog, cfg)
-        # Compare before rounding. Completions are in descending logp order, so the first tie wins.
+        # Compare before rounding. Completions are in descending score order, so the first tie wins.
         rank = max(range(len(scores)), key=lambda i: scores[i][0])
         iou0 = round(scores[0][0], 5)
         iou, raw, gate, why = scores[rank]
-        _, toks, got = finished[rank]
+        toks, got = finished[rank][-2:]
     if extra:
         extra.update(n_finished=len(finished), best_rank=rank, iou_rank0=iou0)
     return {"name": name, "iou": round(iou, 5), "raw_iou": raw, "gate": gate, "error": why, "tokens": len(toks),
@@ -98,12 +100,14 @@ def decode_score(model, name, prog, cfg):
     return _row(name, prog, cfg, t0, finished, toks, why)
 
 
-def beam_score(model, name, prog, cfg, B=8, K=16, native="scalar"):
+def beam_score(model, name, prog, cfg, B=8, K=16, native="scalar", value_weight=0.0):
     """Verify all beam completions and report the winner by Fast IoU."""
     t0 = time.time()
-    result = beam(model, TargetInfo.of(prog, cfg), cfg, B=B, K=K, native=None if native == "off" else native)
+    result = beam(model, TargetInfo.of(prog, cfg), cfg, B=B, K=K, native=None if native == "off" else native,
+                  value_weight=value_weight)
     return _row(name, prog, cfg, t0, result.finished, result.tokens, result.reason,
-                decoder="beam", b=B, k=K, native=native, dead=result.dead, stats=result.stats)
+                decoder="beam", b=B, k=K, native=native, value_weight=value_weight,
+                dead=result.dead, stats=result.stats)
 
 
 def main():
@@ -116,15 +120,22 @@ def main():
     ap.add_argument("--beam-b", type=int, default=8)
     ap.add_argument("--beam-k", type=int, default=16)
     ap.add_argument("--native", choices=["scalar", "rust", "off"], default="scalar")
+    ap.add_argument("--value-weight", type=float, default=0.0)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     if torch.cuda.is_available():
         raise SystemExit("refusing: hide the GPU (evaluation runs fp32 on CPU)")
+    if not math.isfinite(a.value_weight) or a.value_weight < 0:
+        raise SystemExit("refusing: --value-weight must be finite and >= 0")
+    if a.decoder == "greedy" and a.value_weight != 0.0:
+        raise SystemExit("refusing: --value-weight != 0 requires --decoder beam")
     torch.set_num_threads(a.threads)
     cfg = load_config()
     z = torch.load(a.ckpt, map_location="cpu", weights_only=False)
     model = make(z["preset"], cfg)
-    load_weights(model, z["model"])
+    missing = load_weights(model, z["model"])
+    if a.decoder == "beam" and a.value_weight > 0 and any(k.startswith("leaf.") or k == "value_q" for k in missing):
+        raise SystemExit(f"refusing: --value-weight > 0 but checkpoint lacks value weights ({missing[:3]})")
     model.eval()
     progs = ([(p.stem, ir.load(p)) for p in sorted((ROOT / "examples").glob("[0-9a-z]*.yaml"))]
              if a.set == "seven" else val_a512(a.store, cfg))
@@ -137,7 +148,7 @@ def main():
     with out.open("w") as f:
         for name, prog in progs:
             row = (decode_score(model, name, prog, cfg) if a.decoder == "greedy" else
-                   beam_score(model, name, prog, cfg, a.beam_b, a.beam_k, a.native))
+                   beam_score(model, name, prog, cfg, a.beam_b, a.beam_k, a.native, a.value_weight))
             row.update(ckpt=a.ckpt, ckpt_step=z.get("step"), set=a.set, git=prov["git"], clean=prov["clean"],
                        ckpt_sha256=prov["ckpt_sha256"])
             iou, why, gate = row["iou"], row["error"], row["gate"]

@@ -13,6 +13,7 @@ xform is dropped, so no POSE op is added; the open part's ops never depend on it
 """
 import math
 from dataclasses import dataclass
+from time import perf_counter
 
 import numpy as np
 import torch
@@ -156,7 +157,7 @@ FALLBACK_K = 16  # field beam when a narrower one ends with no legal token
 
 @dataclass
 class BeamResult:
-    finished: list  # (logp, tokens, program), best first
+    finished: list  # (logp, tokens, program) or (score, logp, V, tokens, program), best first
     dead: dict
     tokens: list  # first dead candidate if none finished
     reason: str | None
@@ -164,14 +165,30 @@ class BeamResult:
 
 
 @torch.no_grad()
-def beam(model, tgt, cfg, B=8, K=16, t=None, max_tokens=600, native="scalar") -> BeamResult:
-    """Keep B live prefixes and the best B completions. K is the field beam inside each next token."""
+def beam(model, tgt, cfg, B=8, K=16, t=None, max_tokens=600, native="scalar", value_weight=0.0,
+         timing=False) -> BeamResult:
+    """Keep B live prefixes and the best B completions. K is the field beam inside each next token.
+    With value_weight > 0, children rank by score = logp + value_weight * V (V clipped to [0, 1]) and finished
+    stores (score, logp, V, tokens, program); value_weight = 0 keeps the policy-only path and layout."""
     if B < 1 or K < 1:
         raise ValueError("B and K must be positive")
+    if not math.isfinite(value_weight) or value_weight < 0:
+        raise ValueError("value_weight must be finite and non-negative")
+    value_weight = float(value_weight)
+    use_value = value_weight > 0.0
+    if use_value and getattr(model, "_missing_value_weights", None):
+        raise ValueError(
+            f"value_weight > 0 requires value weights in checkpoint (missing {model._missing_value_weights[:3]})"
+        )
     t = t or F.table()
     c = F.codec_options(t)
     bc = None if native is None else BuildCache(cfg, prefix=True, native=native)
     stats = dict(steps=0, expansions=0, children_tried=0, deduped=0, max_live=0)
+    if use_value:
+        stats.update(leaves_valued=0, value_calls=0)
+    if timing:
+        sec = dict(trunk=0.0, build=0.0, value=0.0, mask=0.0)
+        stats["seconds"] = sec
     result = BeamResult([], {}, [], None, stats)
 
     def dead(tokens, reason):
@@ -179,32 +196,119 @@ def beam(model, tgt, cfg, B=8, K=16, t=None, max_tokens=600, native="scalar") ->
         if result.reason is None:
             result.tokens, result.reason = tokens, reason
 
-    def admit(live, logp, tokens, cache):
+    def build_state(tokens, cache):
         if len(tokens) >= max_tokens:
             dead(tokens, "max_tokens")
-            return
+            return None
+        t0 = perf_counter() if timing else 0.0
         try:
-            s = prefix_inputs(tokens, tgt, cfg, t, cache, bc)
+            return prefix_inputs(tokens, tgt, cfg, t, cache, bc)
         except IRError as e:
             dead(tokens, "ir:" + _reason(str(e)))
         except KernelError as e:
             dead(tokens, "kernel:" + _reason(str(e)))
-        else:
-            live.append((logp, tokens, cache, s))
-            stats["max_live"] = max(stats["max_live"], len(live))
+        finally:
+            if timing:
+                sec["build"] += perf_counter() - t0
+        return None
+
+    def decode_end(tokens):
+        try:
+            return A.decode(tokens, cfg, c=c)
+        except Exception as e:  # noqa: BLE001 - count every failed final decode
+            dead(tokens, f"decode:{type(e).__name__}")
+            return None
+
+    def make_mask_fn(tokens, s):
+        t0 = perf_counter() if timing else 0.0
+        fn = mask_fn_for(tokens, s, cfg, t, model.pmax, bc)
+        if not timing:
+            return fn
+        sec["mask"] += perf_counter() - t0
+
+        def timed_fn(typ, key, rows):
+            t1 = perf_counter()
+            try:
+                return fn(typ, key, rows)
+            finally:
+                sec["mask"] += perf_counter() - t1
+
+        return timed_fn
+
+    def expand_child(seen, tokens, cache, rows):
+        stats["children_tried"] += 1
+        tok = F.unflatten([(0, f, k, r) for f, k, r in rows], tokens[0]["D"], cfg)[0]
+        if tok in seen:
+            stats["deduped"] += 1
+            return None
+        seen.append(tok)
+        child_tokens = tokens + [tok]
+        if tok["t"] == "END":  # END at exactly max_tokens still finishes
+            program = decode_end(child_tokens)
+            return None if program is None else (child_tokens, program, None, None)
+        child_cache = cache.copy()
+        child_s = build_state(child_tokens, child_cache)
+        return None if child_s is None else (child_tokens, None, child_cache, child_s)
+
+    def score_children(rank, tokens, logp, cache, s, open_state, batch, choices, trunk):
+        seen, surviving = [], []
+        for child_rank, (rows, lp) in enumerate(choices):
+            built = expand_child(seen, tokens, cache, rows)
+            if built is None:
+                continue
+            child_tokens, program, child_cache, child_s = built
+            open_feat = np.zeros(N_IN) if child_s is None else child_s["open"]
+            canvas = s["state"] if child_s is None else child_s["state"]
+            step_rows = child_s["open_rows"][-1] if (child_s is not None and child_s["open_rows"]) else rows
+            surviving.append((child_rank, logp + float(lp), child_tokens, program, child_cache, child_s,
+                              open_feat, canvas, step_rows))
+        if not surviving:
+            return []
+        t0 = perf_counter() if timing else 0.0
+        _, _, h, pad = trunk
+        dev = h.device
+        n = len(surviving)
+        open_states = torch.stack([model.open_step(open_state, x[8]) for x in surviving]).to(dev)
+        child_inputs = {
+            "open_feat": torch.as_tensor(np.stack([x[6] for x in surviving]), dtype=torch.float32, device=dev),
+            "open_state": open_states,
+            "state": torch.as_tensor(np.stack([x[7] for x in surviving]), device=dev),
+            "target": batch["target"].to(dev).expand(n, -1, -1, -1),
+            "palette": batch["palette"].to(dev).expand(n, -1, -1),
+        }
+        vals = model.value_shared(h, pad, child_inputs)
+        if not torch.isfinite(vals).all():
+            raise FloatingPointError("the value head returned a non-finite value")  # clipping would hide it as 0
+        stats["value_calls"] += 1
+        stats["leaves_valued"] += n
+        if timing:
+            sec["value"] += perf_counter() - t0
+        out = []
+        for idx, (child_rank, child_logp, child_tokens, program, child_cache, child_s, _, _, _) in enumerate(surviving):
+            v = min(1.0, max(0.0, float(vals[idx])))
+            out.append((child_logp + value_weight * v, rank, child_rank, child_logp, v, child_tokens,
+                        program, child_cache, child_s, open_states[idx]))
+        return out
 
     live = []
-    admit(live, 0.0, [dict(tgt.begin)], {})
+    root_cache = {}
+    root_s = build_state([dict(tgt.begin)], root_cache)
+    if root_s is not None:
+        live.append((0.0, [dict(tgt.begin)], root_cache, root_s, None))  # no open part yet: open_step starts at zeros
+        stats["max_live"] = 1
+
     while live:
         stats["steps"] += 1
         children = []
-        for rank, (logp, tokens, _, s) in enumerate(live):
-            fn = mask_fn_for(tokens, s, cfg, t, model.pmax, bc)
+        for rank, (logp, tokens, cache, s, open_state) in enumerate(live):
+            fn = make_mask_fn(tokens, s)
             s.update(y=[("token", 0, None)], masks={"token": fn(None, "token", [])},
                      first=len(tokens) == 1, n_parts=1)
             stats["expansions"] += 1
+            batch = collate([s], t)[0]
+            mask_before = sec["mask"] if timing else 0.0
+            t0 = perf_counter() if timing else 0.0
             try:
-                batch = collate([s], t)[0]
                 choices, trunk = model.topk_tokens(batch, fn, K)
                 if not choices and K < FALLBACK_K:
                     # Every one of the K field paths hit an illegal width: take the best legal token, don't die.
@@ -213,40 +317,53 @@ def beam(model, tgt, cfg, B=8, K=16, t=None, max_tokens=600, native="scalar") ->
                 # An unbuildable open part is flagged in s, but measuring a width rebuilds it.
                 dead(tokens, "kernel:" + _reason(str(e)))
                 continue
+            finally:
+                if timing:
+                    sec["trunk"] += (perf_counter() - t0) - (sec["mask"] - mask_before)
             if not choices:
                 dead(tokens, "mask:no_legal_token")
-            for child_rank, (rows, lp) in enumerate(choices):
-                children.append((logp + float(lp), rank, child_rank, rows))
+                continue
+            if use_value:
+                children.extend(score_children(rank, tokens, logp, cache, s, open_state, batch, choices, trunk))
+            else:
+                for child_rank, (rows, lp) in enumerate(choices):
+                    children.append((logp + float(lp), rank, child_rank, rows))
 
         next_live = []
-        # Parent prefixes are distinct and equally long. Only siblings can yield identical token lists.
-        seen = [[] for _ in live]
-        for lp, rank, _, rows in sorted(children, key=lambda x: (-x[0], x[1], x[2])):
-            stats["children_tried"] += 1
-            _, parent, cache, _ = live[rank]
-            tok = F.unflatten([(0, f, k, r) for f, k, r in rows], parent[0]["D"], cfg)[0]
-            if tok in seen[rank]:
-                stats["deduped"] += 1
-                continue
-            seen[rank].append(tok)
-            tokens = parent + [tok]
-            if tok["t"] == "END":  # END at exactly max_tokens still finishes
-                try:
-                    program = A.decode(tokens, cfg, c=c)
-                except Exception as e:  # noqa: BLE001 - count every failed final decode
-                    dead(tokens, f"decode:{type(e).__name__}")
+        if use_value:
+            for score, _, _, child_logp, v, child_tokens, program, child_cache, child_s, child_open_state in \
+                    sorted(children, key=lambda x: (-x[0], x[1], x[2])):
+                if program is not None:
+                    result.finished.append((score, child_logp, v, child_tokens, program))
                 else:
-                    result.finished.append((lp, tokens, program))
-            else:
-                admit(next_live, lp, tokens, cache.copy())
-                if len(next_live) == B:
-                    break
+                    next_live.append((child_logp, child_tokens, child_cache, child_s, child_open_state))
+                    stats["max_live"] = max(stats["max_live"], len(next_live))
+                    if len(next_live) == B:
+                        break
+        else:
+            # Parent prefixes are distinct and equally long. Only siblings can yield identical token lists.
+            seen = [[] for _ in live]
+            for lp, rank, _, rows in sorted(children, key=lambda x: (-x[0], x[1], x[2])):
+                _, parent, p_cache, _, _ = live[rank]
+                built = expand_child(seen[rank], parent, p_cache, rows)
+                if built is None:
+                    continue
+                child_tokens, program, child_cache, child_s = built
+                if program is not None:
+                    result.finished.append((lp, child_tokens, program))
+                else:
+                    next_live.append((lp, child_tokens, child_cache, child_s, None))
+                    stats["max_live"] = max(stats["max_live"], len(next_live))
+                    if len(next_live) == B:
+                        break
         live = next_live
         result.finished.sort(key=lambda x: -x[0])
         del result.finished[B:]
-        # Log-probabilities can only fall. A tie stays with the earlier completion.
-        if live and len(result.finished) == B and live[0][0] <= result.finished[-1][0]:
-            break
+        # Log-probabilities can only fall and clipped V <= 1, so any descendant scores at most logp + value_weight.
+        if live and len(result.finished) == B:
+            best_bound = (max(x[0] for x in live) + value_weight) if use_value else live[0][0]
+            if best_bound <= result.finished[-1][0]:
+                break
     if result.finished:
         result.tokens, result.reason = [], None
     return result
