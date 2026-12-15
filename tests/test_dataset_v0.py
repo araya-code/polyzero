@@ -200,6 +200,28 @@ def test_final_excludes_a_candidate_with_a_bad_canary_raw_hash(tmp_path):
     assert [r["seed"] for r in got] == [0]
 
 
+def test_select_excludes_a_synthetic_canary_by_raw_hash_across_seed_streams():
+    train = {"a": ("f", ["tiny"])}
+    k, b, p, s = B.good_canary_jobs(["a"], train)[0]
+    bad = dict(_row(k, s, ok=False, p=p), canary="bad", corrupt="float_part", raw_hash="rawbad")
+    rows = [_row(k, 0, p=p), _row(k, 1, h=bad["raw_hash"], p=p)]
+    assert s == B.CANARY_OFFSET
+    assert {(r["kind"], r["budget"], r["preset"], r["seed"]) for r in rows}.isdisjoint({(k, b, p, s)})
+    got, _, excluded = B.select(rows, {(k, b, p): 2}, set(), [bad])
+    assert [r["seed"] for r in got] == [0]
+    assert excluded[k] == {"canary_hash": 1}
+
+
+def test_uncorrupted_evaluation_matches_frozen_rows():
+    B._init("torch")
+    path = ROOT / "tests/fixtures/canary_evaluate_before.jsonl"
+    frozen = path.read_bytes()
+    jobs = [B.canary_job(row) for row in map(json.loads, frozen.splitlines())]
+    actual = "".join(json.dumps(B._evaluate(job), sort_keys=True) + "\n" for job in jobs)
+    assert actual.encode() == frozen
+    assert B.evaluate(jobs[0] + (True,)) == json.loads(frozen.splitlines()[0])
+
+
 def test_xcheck_selection_is_by_job_and_near_limit_uses_the_hidden_limits():
     jobs = [("a", "tiny", "varied", s) for s in range(4000)]
     picked = [j for j in jobs if B.xcheck_by_job(j)]
@@ -220,6 +242,7 @@ def test_native_rows_equal_torch_rows(monkeypatch):
         pytest.skip(f"native library refused: {native.why_not()}")
     jobs = [("rocket", "medium", "hard", 1), ("pine_tree", "small", "varied", 2), ("treasure_chest", "small", "hard", 3),
             ("fence_section", "tiny", "plain", 4), ("rocket", "tiny", "varied", B.CANARY_OFFSET)]
+    jobs.append(jobs[-1] + (True, "duplicate_part"))
     B._init("torch")
     ref = [B.evaluate(j) for j in jobs]
     monkeypatch.setattr(raster, "_caller_ok", lambda: True)
@@ -233,6 +256,7 @@ def test_native_rows_equal_torch_rows(monkeypatch):
         hidden.measure = keep
     assert [{k: v for k, v in r.items() if k != "xcheck"} for r in got] == ref
     assert got[-1]["xcheck"] == "canary"
+    assert got[-1]["reason"].startswith("gate:duplicate_surface")
 
 
 @pytest.mark.parametrize("over", [1.0, 1.1])

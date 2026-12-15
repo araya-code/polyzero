@@ -1,0 +1,6 @@
+{"budget": "tiny", "hash": "a60e174b2ed0c67e97d7abffd015371a3c9817ada58bba0bf2bd0afecb591dcc", "kind": "rocket", "nf_repairs": 0, "ok": true, "preset": "plain", "seed": 0}
+{"budget": "tiny", "hash": "2605e13f24e50bf8b7575d2ae6c82cafb24b9d07ef40f0da5d724924e7bd53f4", "kind": "pine_tree", "nf_repairs": 0, "ok": true, "preset": "hard", "seed": 1}
+{"budget": "small", "hash": "c0a2c0f232bebe85467ab87e6684c46862d70260545f3e1a53eb530882e88fae", "kind": "fence_section", "nf_repairs": 0, "ok": true, "preset": "varied", "seed": 2}
+{"budget": "tiny", "hash": "38cddd27f49cf149bc7b4f5c1c8fdc2f71a7208599b9b877f47e1ecad8c25bfe", "kind": "treasure_chest", "nf_repairs": 0, "ok": true, "preset": "hard", "seed": 3}
+{"budget": "tiny", "hash": "f20080958a6c9d35fe777748ca682ceec4fdf3be97f2b5c1ef32a4c931256513", "kind": "rocket", "nf_repairs": 0, "ok": true, "preset": "varied", "seed": 2000000}
+{"budget": "small", "hash": "54dfa5f37abe9dd6dfb87d7ab778f5bbb6da4a5bec643d2b4381411f713e4d3f", "kind": "pine_tree", "nf_repairs": 0, "ok": true, "preset": "hard", "seed": 19}

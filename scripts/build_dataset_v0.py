@@ -5,8 +5,9 @@ build, full Judge gates (a failure is a yield miss), width NF (D52 O1; repairs c
 normal after NF is excluded and counted, R13), NF canonical hash (dedupe within the cell stream, duplicates counted).
 Kept until the cell has its quota x --over (headroom for contamination drops) or 5 x quota seeds were tried (advisor:
 cap, shortfall recorded). Held-out kinds: 1k each, seed stream offset 1,000,000 (never trained). Canaries (R5): per
-family 16 known-good (seed stream offset 2,000,000, passing) + up to 16 known-bad (the first gate failures met in the
-candidate streams), frozen with a sha, never trained on.
+family up to 16 known-good (seed stream offset 2,000,000, passing) + 16 known-bad over at least four gate reasons,
+with at most half natural gate failures and the rest deterministic corruptions of passing canary jobs. Canaries are
+frozen with a sha and excluded from training.
   -> OUT/candidates.jsonl, OUT/canaries.jsonl, OUT/candidates_meta.json
 
 Contamination (between the stages): scripts/gen_contamination.py on candidates.jsonl, --refs seen (Claude) and
@@ -93,20 +94,20 @@ def near_limit(measures, cfg):
 
 
 def evaluate(job):
-    """(kind, budget, preset, seed[, force_both]) -> row. On the torch backend: _evaluate. On the native backend the
+    """(kind, budget, preset, seed[, force_both[, corrupt]]) -> row. On the native backend the
     cross-check rule of ruling Q1 re-runs the job with backend "both" (raw buffers compared, torch's used) when
     xcheck_by_job, force_both, or the native row passed within 10 % of a hidden limit; a different row or buffer raises
     RasterMismatch, which voids the run."""
     from polyzero.render import raster
     if raster.backend() == "torch":
-        return _evaluate(job[:4])
+        return _evaluate(job)
     force = len(job) > 4 and job[4]
     if force or xcheck_by_job(job):
-        return dict(_both(job[:4]), xcheck="canary" if force or job[3] >= CANARY_OFFSET else "hash")
+        return dict(_both(job), xcheck="canary" if force or job[3] >= CANARY_OFFSET else "hash")
     _MEASURES.clear()
-    row = _evaluate(job[:4])
+    row = _evaluate(job)
     if row["ok"] and near_limit(_MEASURES, _CFG):
-        ref = _both(job[:4])
+        ref = _both(job)
         if ref != row:
             raise raster.RasterMismatch(f"row differs on torch: {job[:4]}")
         row = dict(row, xcheck="near_limit")
@@ -123,18 +124,27 @@ def _both(job):
 
 
 def _evaluate(job):
-    """(kind, budget, preset, seed) -> row: ok / reason, NF hash, NF repairs. ok = generated, all Judge gates pass,
+    """(kind, budget, preset, seed[, force_both[, corrupt]]) -> row. ok = generated, all Judge gates pass,
     width NF is normal and still passes the gates, and the NF program's actions_v1 codec round trip passes the gates."""
     from polyzero import ir
+    from polyzero.data.corrupt import CORRUPTIONS, NotApplicable
     from polyzero.gen import generate
     from polyzero.judge.checks import check
     from polyzero.kernel import build, width_nf
     from polyzero.model.actions import decode, encode
-    k, b, p, s = job
+    k, b, p, s = job[:4]
+    corruption = job[5] if len(job) == 6 else None
     row = {"kind": k, "budget": b, "preset": p, "seed": s}
+    if corruption is not None:
+        row["corrupt"] = corruption
     try:
         prog = generate(k, b, p, s, _CFG)
+        if corruption is not None:
+            prog = CORRUPTIONS[corruption](prog, _CFG)
         fails = [f.code for f in check(build(prog, _CFG), prog, _CFG)]
+    except NotApplicable:
+        row.update(ok=False, reason="not_applicable")
+        return row
     except Exception as e:  # noqa: BLE001 - a generator or kernel error is a yield miss, counted by type
         row.update(ok=False, reason=f"error:{type(e).__name__}")
         return row
@@ -236,6 +246,59 @@ def pick_canaries(good_rows, bad_rows, per_family=16):
     return good, bad
 
 
+def canary_job(row, force=False):
+    """Replay a canary, including its corruption if present in the frozen row."""
+    job = (row["kind"], row["budget"], row["preset"], row["seed"])
+    if "corrupt" in row:
+        return job + (force, row["corrupt"])
+    return job + (True,) if force else job
+
+
+def bad_canaries(natural, synthetic, per_family=16, min_reasons=4, *, family=None):
+    """Pick distinct gate failures from one family, using at most half natural rows."""
+    from polyzero.data.corrupt import CORRUPTIONS
+    _, bad = pick_canaries([], natural, per_family=per_family // 2)
+    seen = {r["raw_hash"] for r in bad}
+    by = {name: [] for name in CORRUPTIONS}
+    for row in synthetic:
+        if not row["ok"] and row["reason"].startswith("gate:"):
+            by[row["corrupt"]].append(row)
+    queues = [iter(rows) for rows in by.values()]
+    while queues and len(bad) < per_family:
+        for queue in queues[:]:
+            row = next((r for r in queue if r["raw_hash"] not in seen), None)
+            if row is None:
+                queues.remove(queue)
+                continue
+            bad.append(row)
+            seen.add(row["raw_hash"])
+            if len(bad) == per_family:
+                break
+    reasons = {r["reason"] for r in bad}
+    if len(bad) < per_family or len(reasons) < min_reasons:
+        if family is None:
+            sample = next(iter(natural or synthetic), {})
+            train, held = kinds_v1()
+            family = (train.get(sample.get("kind")) or held.get(sample.get("kind")) or ("unknown family",))[0]
+        raise RuntimeError(f"{family}: {len(bad)}/{per_family} bad canaries, "
+                           f"{len(reasons)}/{min_reasons} distinct gate reasons")
+    return bad
+
+
+def family_canaries(pool, kinds, train, natural):
+    """Build good and bad canaries from one family's offset stream."""
+    from polyzero.data.corrupt import CORRUPTIONS
+    good_rows = pool.map(evaluate, good_canary_jobs(kinds, train))
+    good, _ = pick_canaries(good_rows, [])
+    jobs = [canary_job(dict(r, corrupt=name)) for r in good_rows if r["ok"] for name in CORRUPTIONS]
+    synthetic = pool.map(evaluate, jobs)
+    good_hashes = {r["hash"] for r in good}
+    bad = bad_canaries([r for r in natural if r["raw_hash"] not in good_hashes],
+                       [r for r in synthetic if r.get("raw_hash") not in good_hashes],
+                       family=train[kinds[0]][0])
+    return good, bad
+
+
 def candidates(a):
     from polyzero.gen import registry
     train, held = kinds_v1()
@@ -286,15 +349,19 @@ def candidates(a):
             fh.flush()  # a killed / timed-out run keeps every finished cell (the 15 Dec smoke lost 17 min of rows)
             print(f"cells {i + 1}/{len(cells)} {time.time() - t0:.0f}s {'/'.join(cell)}", flush=True)
         canaries = []
+        meta["canaries"] = {}
         for fam in sorted({f for f, _ in train.values()}):
             ks = sorted(k for k, (f, _) in train.items() if f == fam)
-            g, b = pick_canaries(pool.map(evaluate, good_canary_jobs(ks, train)), bad.get(fam, []))
+            g, b = family_canaries(pool, ks, train, bad.get(fam, []))
             if a.judge_raster != "torch":  # ruling Q4: bad canary verdicts on both paths too
-                again = pool.map(evaluate, [(r["kind"], r["budget"], r["preset"], r["seed"], True) for r in b])
+                again = pool.map(evaluate, [canary_job(r, force=True) for r in b])
                 for r, x in zip(b, again):
                     if {k: v for k, v in x.items() if k != "xcheck"} != {k: v for k, v in r.items() if k not in ("role", "xcheck")}:
                         raise RuntimeError(f"bad canary verdict differs on torch: {r}")
             canaries += [dict(r, canary="good") for r in g] + [dict(r, canary="bad") for r in b]
+            synth_count = sum("corrupt" in r for r in b)
+            meta["canaries"][fam] = {"good": len(g), "bad_natural": len(b) - synth_count,
+                                    "bad_synthetic": synth_count, "reasons": dict(Counter(r["reason"] for r in b))}
     (out / "canaries.jsonl").write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in canaries))
     meta["canaries_sha256"] = hashlib.sha256((out / "canaries.jsonl").read_bytes()).hexdigest()
     if a.judge_raster != "torch":
@@ -332,8 +399,8 @@ def select(rows, q, drops, canaries):
     rows in seed order; rows past the quota never claim a hash, so extra stream rows change nothing (top-up = one
     long stream, tested)."""
     canary = {(r["kind"], r["budget"], r["preset"], r["seed"]) for r in canaries}
-    # R5 (step-7 review item 11): canaries come from their own seed offset, so the key alone never matches a candidate;
-    # a candidate with a known-good canary's NF hash is the same program and is excluded too (train and held out)
+    # Good and synthetic bad canaries use the offset stream. Also exclude candidate hashes matching a canary's
+    # good NF hash or bad raw hash (train and held out), regardless of seed.
     canary_hash = {r["hash"] for r in canaries if r.get("hash")} | {r["raw_hash"] for r in canaries if r.get("raw_hash")}
     rows = sorted(rows, key=lambda r: (r["kind"], r["budget"], r["preset"], r["seed"]))
     taken, hashes, out_rows = Counter(), set(), []
@@ -438,7 +505,8 @@ def final(a):
         "drop_files_sha256": {Path(f).name: sha(f) for f in a.drop or []},
         "code_sha256": {str(p.relative_to(ROOT)): sha(p) for p in gen_files + [
             ROOT / "docs/m2/kinds_v1.yaml", ROOT / "polyzero/model/actions.py", ROOT / "polyzero/configs/default.yaml",
-            ROOT / "polyzero/kernel/width_nf.py", ROOT / "scripts/build_dataset_v0.py", ROOT / "polyzero/render/raster.py",
+            ROOT / "polyzero/kernel/width_nf.py", ROOT / "polyzero/data/corrupt.py", ROOT / "scripts/build_dataset_v0.py",
+            ROOT / "polyzero/render/raster.py",
             ROOT / "scripts/gen_contamination.py"]},
         "per_kind": {k: dict(c) for k, c in sorted(counts.items())},
         "excluded_per_kind": {k: dict(c) for k, c in sorted(reasons.items())},
