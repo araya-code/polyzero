@@ -280,6 +280,15 @@ class BrainV1(nn.Module):
         return rows
 
 
+def load_weights(model, state_dict):
+    """Strict load, except that a policy-only checkpoint (before the value stage) may lack leaf.* and value_q."""
+    missing, unexpected = model.load_state_dict(state_dict, strict=False)
+    bad = [k for k in missing if not (k.startswith("leaf.") or k == "value_q")]
+    if unexpected or bad:
+        raise RuntimeError(f"checkpoint does not match: missing {bad[:5]} unexpected {unexpected[:5]}")
+    return missing
+
+
 def make(preset, cfg, table=None):
     d, layers, heads = PRESETS[preset]
     return BrainV1(cfg, d, layers, heads, table)

@@ -28,7 +28,7 @@ from polyzero import ir  # noqa: E402
 from polyzero.config import load_config  # noqa: E402
 from polyzero.judge.soft import Target, score  # noqa: E402
 from polyzero.kernel import build  # noqa: E402
-from polyzero.model.brain_v1 import make  # noqa: E402
+from polyzero.model.brain_v1 import load_weights, make  # noqa: E402
 from polyzero.model.decode_v1 import TargetInfo, greedy  # noqa: E402
 
 
@@ -54,6 +54,24 @@ def val_a512(store_root, cfg, n=512):
     return out
 
 
+def decode_score(model, name, prog, cfg):
+    """One greedy decode + Fast IoU row: iou (failure = 0), raw_iou, gate codes, error, tokens, parts, seconds."""
+    t0 = time.time()
+    with torch.no_grad():
+        got, toks, why = greedy(model, TargetInfo.of(prog, cfg), cfg)
+    iou, raw, gate = 0.0, None, []
+    if got is not None:
+        try:
+            target = Target(build(prog, cfg), prog, cfg)
+            s = score(build(got, cfg), got, target, cfg, gates="fast")
+            raw, gate = float(s["iou_orbit"]), [x.code for x in s["failures"]]
+            iou = 0.0 if gate else raw
+        except Exception as e:  # noqa: BLE001 - counted
+            why = f"build:{type(e).__name__}"
+    return {"name": name, "iou": round(iou, 5), "raw_iou": raw, "gate": gate, "error": why, "tokens": len(toks),
+            "parts": None if got is None else len(got.parts), "seconds": round(time.time() - t0, 2)}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
@@ -68,7 +86,7 @@ def main():
     cfg = load_config()
     z = torch.load(a.ckpt, map_location="cpu", weights_only=False)
     model = make(z["preset"], cfg)
-    model.load_state_dict(z["model"])
+    load_weights(model, z["model"])
     model.eval()
     progs = ([(p.stem, ir.load(p)) for p in sorted((ROOT / "examples").glob("[0-9a-z]*.yaml"))]
              if a.set == "seven" else val_a512(a.store, cfg))
@@ -79,26 +97,12 @@ def main():
     ious, fails, reasons = [], 0, defaultdict(int)
     with out.open("w") as f:
         for name, prog in progs:
-            t0 = time.time()
-            tgt_info = TargetInfo.of(prog, cfg)
-            row = {"name": name, "ckpt": a.ckpt, "ckpt_step": z.get("step"), "set": a.set}
-            with torch.no_grad():
-                got, toks, why = greedy(model, tgt_info, cfg)
-            iou, raw, gate = 0.0, None, []
-            if got is not None:
-                try:
-                    target = Target(build(prog, cfg), prog, cfg)
-                    s = score(build(got, cfg), got, target, cfg, gates="fast")
-                    raw, gate = s["iou_orbit"], [x.code for x in s["failures"]]
-                    iou = 0.0 if gate else raw
-                except Exception as e:  # noqa: BLE001 - counted
-                    why = f"build:{type(e).__name__}"
-            fails += iou == 0.0
-            if iou == 0.0:
-                reasons[why or ",".join(gate) or "zero_iou"] += 1
+            row = dict(decode_score(model, name, prog, cfg), ckpt=a.ckpt, ckpt_step=z.get("step"), set=a.set)
+            iou, why, gate = row["iou"], row["error"], row["gate"]
             ious.append(iou)
-            row.update(iou=round(iou, 5), raw_iou=raw, gate=gate, error=why, tokens=len(toks),
-                       parts=None if got is None else len(got.parts), seconds=round(time.time() - t0, 2))
+            if iou == 0.0:
+                fails += 1
+                reasons[why or ",".join(gate) or "zero_iou"] += 1
             f.write(json.dumps(row) + "\n")
             f.flush()
     print(json.dumps({"set": a.set, "n": len(ious), "mean_fast_iou": round(sum(ious) / max(len(ious), 1), 5),

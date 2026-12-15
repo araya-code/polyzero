@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from polyzero.config import load_config  # noqa: E402
 from polyzero.data.store import Store  # noqa: E402
 from polyzero.model import value_data as VD  # noqa: E402
-from polyzero.model.brain_v1 import make  # noqa: E402
+from polyzero.model.brain_v1 import load_weights, make  # noqa: E402
 from polyzero.model.precompute import unpack  # noqa: E402
 from polyzero.model.samples import collate  # noqa: E402
 from train_step7 import Canaries, to  # noqa: E402
@@ -166,9 +166,7 @@ def main():
     cfg = load_config()
     z = torch.load(a.policy, map_location="cpu", weights_only=False)
     model = make(z["preset"], cfg)
-    missing, unexpected = model.load_state_dict(z["model"], strict=False)
-    if unexpected or any(not (k.startswith("leaf.") or k == "value_q") for k in missing):
-        raise SystemExit(f"policy checkpoint does not match: missing {missing[:5]} unexpected {unexpected[:5]}")
+    load_weights(model, z["model"])
     model.to(dev).eval()  # eval(): no dropout anywhere; the trunk is frozen
     train_names = [n for n, _ in model.named_parameters() if n.startswith("leaf.") or n == "value_q"]
     frozen = {n: p.detach().clone() for n, p in model.named_parameters() if n not in train_names}
