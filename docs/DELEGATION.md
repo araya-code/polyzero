@@ -37,6 +37,20 @@ hidden fault would reach the model and tests might not show it, and the brief sa
 of new generator kinds (the model learns them); 4. a task that failed its review at medium. `xhigh` only after high has failed, or for a bug hunt before a
 one-look run. `max` and `ultra` never. Part of a task that does not need high is cut off and given to a lower effort.
 
+**Week budget (16 Dec; measured that night, recompute after each weekly reset).** A full 5-hour window costs about this share of a week: Claude
+12 %, Codex 16 %, Gemini 25 %. With what is left until the resets this gives per day: Claude 5 % of the week (under half of one window),
+Codex 16 % (one window), each Gemini account 13 % (half a window). So tokens, not the PC, are the limit. Therefore:
+1. **The critical path first.** Tokens go only to what brings the real training nearer: generator waves, the three step-7 fixes, dataset,
+   registration. Everything else waits. Then the GPU trains for a long time without tokens, and the limits come back.
+2. **The PC works in the token pauses:** 200-seed reports, practice runs, full checks, dataset, training: started from the senior's shell.
+   Always keep one such run ready in HANDOFF.
+3. **At most 2 to 3 token workers at once** (6 is the PC's limit, not the target). One task, one short brief, one report of at most 30 lines.
+   A worker that reads the whole repo or checks a job again and again is stopped.
+4. **The senior's own turns:** merges through `scripts/ops/merge_task.sh`, logs through compact.py, critical diffs once and in full, other
+   tasks by their review report. No status messages without a decision in them.
+5. **Order when a limit is near:** finish what runs, start nothing new there, go to the next account in the table; plan the heavy tasks right
+   after a reset.
+
 **First review by another model.** A finished task first goes to a reviewer from a different provider than its author (new
 `delegate_task`, isolation "shared", the author's worktree path in the brief). The reviewer runs the Check, compares the
 diff with the spec line by line, makes one mutation of its own and restores it, and reports in at most 25 lines: verdict,
@@ -56,9 +70,8 @@ Judge, legality, codec, gates, audits and training maths the senior still reads 
 4. **Review** when it ends (after the first review, see Token order): the report, then `git -C WORKTREE diff` and `git -C WORKTREE status`. Review against the spec
    and AGENTS.md: tests guard the behaviour (mutation-check one), reuse instead of copies, no bar changed, no held-out
    access, exactness where R2 applies. Run the Check yourself.
-5. **Accept:** commit in the worktree on its branch (message `task <slug> by <worker>`, worker trailer), then
-   `git merge --no-ff` that branch into wip/m2 with a senior commit message, run the Check on the merge, push wip/m2,
-   remove the worktree and branch. **Small findings** (a few lines): the senior fixes them before the merge.
+5. **Accept:** `scripts/ops/merge_task.sh WORKTREE SLUG "worker" "review words" TEST_FILES` (commits, merges --no-ff, runs the
+   tests on the merge, pushes, removes the worktree). **Small findings** (a few lines): the senior fixes them before the merge.
    **Reject:** a NEW `delegate_task` whose brief holds the spec, the findings and the worktree path, or escalate.
 
 **Full PC until Arjun says he is using it (Arjun, 16 Dec 01:10; replaces every earlier end time):** up to 6 workers and 5
