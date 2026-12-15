@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ["train_step7.py", "train_value_step7.py", "eval_step7.py", "stop_d.py", "precompute_step7.py",
-           "value_precompute_step7.py", "value_labels.py", "canary_check.py"]
+           "value_precompute_step7.py", "value_labels.py", "canary_check.py", "r6_gate.py"]
 
 
 def test_step7_scripts_never_open_held_out_targets():
