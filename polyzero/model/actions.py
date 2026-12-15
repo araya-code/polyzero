@@ -24,7 +24,20 @@ DEFAULTS = {
     "rotate_step_deg": 7.5,                              # 48 classes per axis
     "length_bins": 32, "length_range": [0.0005, 0.5],   # log bins x D: inset/bevel width, extrude distance, inset
     "unit_bins": 32,                                     # (0, 1]: loopcut position, taper factor / taper max
-}
+    "pose_frame": "world",                               # POSE in the world frame, or "parent": the part's own xform
+}                                                        # in its parent's frame (step-7 bake-off, advisor Q1)
+# residual groups (decode(..., residuals=...) may drop any subset; step-7 bake-off per-field attribution)
+GROUPS = ("size", "pre_t", "pre_r", "pose_t", "pose_r", "offset", "length", "width", "unit")
+
+
+def _keep(residuals):
+    """residuals: True (keep all), False (drop all) or a collection of GROUPS to drop -> group -> bool."""
+    if residuals is True or residuals is False:
+        return lambda g: residuals
+    bad = set(residuals) - set(GROUPS)
+    if bad:
+        raise ValueError(f"unknown residual groups {sorted(bad)}")
+    return lambda g: g not in residuals
 
 
 def _rigid(t, r):
@@ -180,8 +193,9 @@ def encode(program, cfg, c=None):
         outer = frames[part.parent] if part.parent else np.eye(4)
         world = outer @ pose
         frames[name] = world @ pre
-        tokens.append({"t": "POSE", "translate": q.vlin(world[:3, 3]),
-                       "rotate": [q.rot(a) for a in euler(world[:3, :3])]})
+        rel = pose if q.c["pose_frame"] == "parent" else world
+        tokens.append({"t": "POSE", "translate": q.vlin(rel[:3, 3]),
+                       "rotate": [q.rot(a) for a in euler(rel[:3, :3])]})
     tokens.append({"t": "END"})
     return tokens
 
@@ -193,8 +207,10 @@ def _xop(t, r):
 
 
 def decode(tokens, cfg, residuals=True, c=None):
+    """Program of tokens. residuals: True, False, or the GROUPS whose residuals are dropped."""
     head = tokens[0]
     q = Q(head["D"], c)
+    keep = _keep(residuals)
     taper_max = cfg["limits"]["taper_factor_max"]
     parts, frames, names = [], [], []
     i = 1
@@ -203,12 +219,12 @@ def decode(tokens, cfg, residuals=True, c=None):
         prim = tokens[i + 1]
         i += 2
         p = {k: v for k, v in prim.items() if k not in ("t", "size")}
-        p["size"] = [round(v, 4) for v in q.vunlog(prim["size"], "size", residuals)]
+        p["size"] = [round(v, 4) for v in q.vunlog(prim["size"], "size", keep("size"))]
         ops = [Op("prim", p)]
         pre = np.eye(4)
         if tokens[i]["t"] == "PRE":
-            t = q.vunlin(tokens[i]["translate"], residuals)
-            r = [q.unrot(k, res if residuals else 0.0) for k, res in tokens[i]["rotate"]]
+            t = q.vunlin(tokens[i]["translate"], keep("pre_t"))
+            r = [q.unrot(k, res if keep("pre_r") else 0.0) for k, res in tokens[i]["rotate"]]
             if (x := _xop(t, r)) is not None:
                 ops.append(x)
                 pre = _rigid(x.params["translate"], x.params["rotate"])
@@ -221,30 +237,36 @@ def decode(tokens, cfg, residuals=True, c=None):
                 if t["mode"] == "radial":
                     ops.append(Op("array", {k: t[k] for k in ("mode", "count", "axis", "angle")}))
                 else:
-                    off = [round(v, 4) for v in q.vunlin(t["offset"], residuals)]
+                    off = [round(v, 4) for v in q.vunlin(t["offset"], keep("offset"))]
                     ops.append(Op("array", {"mode": "linear", "count": t["count"], "offset": off}))
             elif t["kind"] == "taper":
-                ops.append(Op("taper", {"axis": t["axis"], "factor": round(q.ununit(t["factor"], residuals, taper_max), 4)}))
+                ops.append(Op("taper", {"axis": t["axis"], "factor": round(q.ununit(t["factor"], keep("unit"), taper_max), 4)}))
             elif t["kind"] == "loopcut":
-                ops.append(Op("loopcut", {"axis": t["axis"], "position": round(q.ununit(t["position"], residuals), 4)}))
+                ops.append(Op("loopcut", {"axis": t["axis"], "position": round(q.ununit(t["position"], keep("unit")), 4)}))
             elif t["kind"] == "inset":
-                ops.append(Op("inset", {"faces": t["faces"], "width": round(q.width_len(t["width"], residuals), 4)}))
+                ops.append(Op("inset", {"faces": t["faces"], "width": round(q.width_len(t["width"], keep("width")), 4)}))
             elif t["kind"] == "extrude":
                 ops.append(Op("extrude", {"faces": t["faces"], "mode": t["mode"],
-                                          "distance": round(q.unsigned_len(t["distance"], residuals), 4),
-                                          "inset": round(q.width_len(t["inset"], residuals), 4) if t["inset"] else 0.0}))
+                                          "distance": round(q.unsigned_len(t["distance"], keep("length")), 4),
+                                          "inset": round(q.width_len(t["inset"], keep("width")), 4) if t["inset"] else 0.0}))
             elif t["kind"] == "bevel":
                 ops.append(Op("bevel", {"edges": t["edges"], "segments": t["segments"],
-                                        "width": round(q.width_len(t["width"], residuals), 4)}))
+                                        "width": round(q.width_len(t["width"], keep("width")), 4)}))
             i += 1
         pose_t = tokens[i]
         assert pose_t["t"] == "POSE"
         i += 1
-        world = _rigid(q.vunlin(pose_t["translate"], residuals),
-                       [q.unrot(k, res if residuals else 0.0) for k, res in pose_t["rotate"]])
+        pt_t = q.vunlin(pose_t["translate"], keep("pose_t"))
+        pt_r = [q.unrot(k, res if keep("pose_r") else 0.0) for k, res in pose_t["rotate"]]
         outer = frames[pt["parent"]] if pt["parent"] is not None else np.eye(4)
-        local = np.linalg.inv(outer) @ world
-        if (x := _xop(local[:3, 3], euler(local[:3, :3]))) is not None:
+        if q.c["pose_frame"] == "parent":
+            x = _xop(pt_t, pt_r)
+            local = np.eye(4)
+        else:
+            world = _rigid(pt_t, pt_r)
+            local = np.linalg.inv(outer) @ world
+            x = _xop(local[:3, 3], euler(local[:3, :3]))
+        if x is not None:
             ops.append(x)
             local = _rigid(x.params["translate"], x.params["rotate"])
         frames.append(outer @ local @ pre)

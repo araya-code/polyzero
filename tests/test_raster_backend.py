@@ -44,6 +44,18 @@ def test_the_default_is_torch_and_other_callers_are_refused():
         raster.set_backend("rust")
 
 
+def test_only_the_two_named_scripts_may_leave_torch(monkeypatch):
+    import sys
+    main = sys.modules["__main__"]
+    for path, ok in (("/r/scripts/build_dataset_v0.py", True), ("/r/scripts/raster_judge_equiv.py", True),
+                     ("/r/scripts/judge_m2.py", False), ("/r/other/build_dataset_v0.py", False),
+                     ("/r/scripts/build_dataset_v1.py", False)):
+        monkeypatch.setattr(main, "__file__", path, raising=False)
+        assert raster._caller_ok() is ok, path
+    monkeypatch.delattr(main, "__file__", raising=False)
+    assert raster._caller_ok() is False
+
+
 def test_a_missing_library_is_refused_not_a_silent_fallback(allowed, monkeypatch):
     monkeypatch.setattr(native, "lib", lambda: None)
     with pytest.raises(RuntimeError):

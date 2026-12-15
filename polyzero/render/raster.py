@@ -33,7 +33,8 @@ class RasterMismatch(RuntimeError):
 def _caller_ok():
     main = getattr(sys.modules.get("__main__"), "__file__", None)
     p = Path(main).resolve() if main else None
-    return p is not None and p.name == "build_dataset_v0.py" and p.parent.name == "scripts"
+    # the dataset builder and its pre-run byte-equivalence evidence script (ruling Q1)
+    return p is not None and p.name in ("build_dataset_v0.py", "raster_judge_equiv.py") and p.parent.name == "scripts"
 
 
 def backend():
