@@ -14,9 +14,10 @@ Multi-model from now on: read AGENTS.md and docs/MODEL_ROTATION.md first (tiers;
 docs/m2/ADVISOR_QUEUE.md). Nothing is running; the PC is idle.
 
 **Delegation (20:30):** docs/DELEGATION.md. Merged: r6_gate (Sol, reviewed ACCEPT). Running or waiting for review:
-`shakedown` (Gemini Hydrogen, worktree /home/arjun/pz-task-shakedown, branch wip/task/shakedown; result in
-out/tasks/shakedown.summary). The next senior session reviews it (`git diff wip/m2...wip/task/shakedown`), then
-delegates the 9(v) beam decoder (spec in the list below; worker astra or sonnet-high).
+`shakedown`: PARTIAL (Sol wrote scripts/shakedown_step7.py, stopped 20:45 before test + smoke; Hydrogen headless
+failed 3x). Worktree /home/arjun/pz-task-shakedown, branch wip/task/shakedown. Next: a Hydrogen T3 thread in that folder
+finishes it (prompt in DELEGATION.md "T3 thread"); then the senior reviews `git diff wip/m2...wip/task/shakedown`,
+merges, and writes the 9(v) beam decoder spec for astra or sonnet-high. From now on work runs from T3 Code.
 
 **Done since 15:40 (all committed, tests pass):** decode_v1 (greedy, legality masks incl. the tier copies rule,
 kernel/IR errors counted), eval_step7.py (Fast IoU on the 7 / val_a512), canary_check.py + trainer canaries,
