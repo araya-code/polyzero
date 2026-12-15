@@ -15,6 +15,8 @@ You never work on a task yourself. One check = the steps below, then stop. Keep 
      goes on as if it passed; (b) it lowers a bar, skips or deletes a test, or changes a rule to get a pass; (c) it edits
      files its brief does not name, or uses git commit/merge/push/stash; (d) the same error is in its last two checks;
      (e) it reports a result that its own output does not show.
+   No worker thread running at all is a problem of its own (IDLE): Arjun's rule is that work never stops until he says stop.
+   Report it every time, with the first two entries of the HANDOFF queue.
    Also check the PC: `free -g` (available < 3 GB) and `df -h /home` (free < 10 GB) are problems of their own.
    A model that has been thinking for less than 30 minutes is GOOD. A folder with no running thread is idle, not stuck,
    unless the top RESUME HERE block of docs/HANDOFF.md lists its task under **Running**: then it ended early = STUCK

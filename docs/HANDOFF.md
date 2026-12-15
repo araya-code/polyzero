@@ -9,9 +9,12 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
+**Work never stops until Arjun says stop (16 Dec 01:15).** A slot that frees gets the next queue entry.
+
 **Running (T3 child threads of the senior thread; their completion wakes it):**
 - `rehearse_step7` (Gemini xhigh), worktree t3-a81c10e1-d76a9eefcdba227b: its smoke run died with its last turn; restarted.
 - `writer_audit_multi` (sol): audit of Codex / Gemini writer logs; opens generator writing to them.
+- Bug hunt in the step-7 chain before any real run (astra, read-only): report in its last message.
 - `gen_report_merge` (sol): report.py merges part runs, for every later wave.
 - First review of nature-A and medieval-A (Gemini): numbers, regenerated rows, sheets, code.
 - Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752: continued after the limit.
