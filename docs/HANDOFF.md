@@ -28,8 +28,8 @@ worktrees, preflight, guard test), exact prefix build in build_prefix (prefix in
 1. Writer nature-A, when medieval-A ends (both are CPU-4 and Claude): brief + state in docs/m2/step6/prompts/t3_brief_writer.md (short: merge report, sheets, tests).
    Then wave 2.
 2. (running: beam_value) 3. identity_9v rerun with value_weight after beam_value.
-4. Senior: the pre-registration row for the real step-7 runs (S from a GPU shakedown on real wave data; value_weight
-   grid {0, 1, 3, 10} on val-A). 5. p48 regression again after beam_value (timing run, alone, load < 1).
+4. Senior: value_weight rule is DONE (DECISIONS D55). Still open: S for the real
+   step-7 runs, after a GPU shakedown on real wave data. 5. p48 regression again after beam_value (timing run, alone, load < 1).
 
 ## RESUME HERE (15 Dec ~19:45, Claude Opus 5.5) (superseded; details still valid)
 Start prompt (any model, any tool in T3 Code, folder /home/arjun/polyzero-m2):
