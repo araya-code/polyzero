@@ -15,7 +15,8 @@ Claude tokens are the scarcest (docs/DELEGATION.md "Token order"), so other mode
    make the script refuse that format. Do not guess.
 
 Tests (small logs built in the test, no real ones copied): for each format a clean log passes; a read outside DEST, a git
-command, a web call, a write outside the write paths, an unknown tool and a cut log each fail. The old tests still pass.
+command, a web call, a write outside the write paths, an unknown tool and a cut log each fail. There is no test for the Claude reader yet: it
+gets the same set.
 Mutation check: ignore unknown tools -> a test fails.
-Files: scripts/gen_writer_audit.py and its test file only.
-Check: /home/arjun/polyzero/.venv/bin/python -m pytest -q -W ignore tests -k gen_writer_audit
+Files: scripts/gen_writer_audit.py and tests/test_gen_writer_audit.py (new) only.
+Check: /home/arjun/polyzero/.venv/bin/python -m pytest -q -W ignore tests/test_gen_writer_audit.py
