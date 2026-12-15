@@ -29,3 +29,16 @@ Check: /home/arjun/polyzero/.venv/bin/python -m pytest -q -W ignore tests/test_s
 
 Note (15 Dec): scripts/shakedown_step7.py exists from a partial attempt by Sol (stopped before test + smoke). Review it,
 keep what is good, fix what is wrong, then finish the test, the smoke and the report.
+
+## Review notes (Claude Opus, 15 Dec 20:25): finish this, same worktree
+The script and test by Hydrogen are good (Check passes), but the smoke and the report are missing, and the numbers cannot
+yet fix S (samples per run) because the trainer does more than the timed part. Change:
+1. Time the trainer's real step: also `collate` + `to(device)` and `clip_grad_norm_(..., 1.0)`. Report per preset and dtype
+   `samples_s` (the whole step, data included), `samples_s_compute` (forward .. optimizer step), ms_step_mean,
+   ms_step_p95 (whole step).
+2. Measure throughput in fp32 and under bf16 autocast (loss inside autocast, backward outside, as train_step7 does), from
+   the same initial weights and batch order: {"fp32": {...}, "bf16": {...}}. Add `--dtypes fp32,bf16`.
+3. On cuda report peak_memory_mb per preset and dtype (reset before each); on cpu null.
+4. Guard against drift: say in the docstring that the timed step mirrors train_step7.main's loop.
+5. Update the test to the new keys, run the smoke of the spec, and write .task_report.md with its numbers.
+The 2k-step bf16 parity run (review Q5 (ii)) is train_step7 itself, run twice; it is not part of this script.
