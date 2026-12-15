@@ -141,3 +141,32 @@ def test_final_excludes_a_candidate_with_a_canary_nf_hash(tmp_path):
     assert [(r["kind"], r["seed"]) for r in got] == [("a", 0), ("a", 2)]
     man = json.loads((tmp_path / "manifest.json").read_text())
     assert man["excluded_per_kind"]["a"]["canary_hash"] == 1 and man["excluded_per_kind"]["h"]["canary_hash"] == 1
+
+
+@pytest.mark.parametrize("want", [1, 9, 40])
+def test_stream_rows_do_not_depend_on_the_chunk_rule(monkeypatch, want):
+    def fake(job):
+        k, b, p, s = job
+        ok = s % 5 != 2
+        return {"kind": k, "budget": b, "preset": p, "seed": s, "ok": ok,
+                **({"hash": f"h{s % 37}"} if ok else {"reason": "gate:x"})}
+    monkeypatch.setattr(B, "evaluate", fake)
+    cell = ("a", "tiny", "varied")
+    old = B.stream(_Pool(), cell, 0, want, 300, print, chunk=lambda d, ok, n, w: max(64, d * 2))
+    new_pool = _Pool()
+    new = B.stream(new_pool, cell, 0, want, 300, print)
+    one = B.stream(_Pool(), cell, 0, want, 300, print, chunk=lambda d, ok, n, w: 1)
+    assert json.dumps(old, sort_keys=True) == json.dumps(new, sort_keys=True) == json.dumps(one, sort_keys=True)
+    assert len(new_pool.jobs) <= max(32, 1.5 * len(new[0]))  # no 2x over-evaluation
+
+
+@pytest.mark.slow
+def test_rows_do_not_depend_on_the_worker_count():
+    import multiprocessing as mp
+    jobs = [("rocket", "tiny", "plain", 0), ("pine_tree", "tiny", "hard", 1), ("fence_section", "small", "varied", 2),
+            ("treasure_chest", "tiny", "hard", 3)]
+    got = []
+    for w in (1, 2):
+        with mp.get_context("spawn").Pool(w, initializer=B._init) as pool:
+            got.append(pool.map(B.evaluate, jobs, chunksize=1))
+    assert json.dumps(got[0], sort_keys=True) == json.dumps(got[1], sort_keys=True)

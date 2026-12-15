@@ -24,6 +24,7 @@ presets plain 20 / varied 50 / hard 30 %, plain capped at the number of distinct
 import argparse
 import hashlib
 import json
+import math
 import multiprocessing as mp
 import os
 import sys
@@ -58,6 +59,8 @@ _CFG = None
 
 def _init():
     global _CFG
+    import torch
+    torch.set_num_threads(1)  # advisor ruling Q2: one thread per worker (rows must not depend on the worker count)
     from polyzero.gen.grammar import config
     _CFG = config()  # the generators' own config (as polyzero.gen.report)
 
@@ -115,15 +118,23 @@ def quotas(train_kinds, total, plain_cap):
     return q
 
 
-def stream(pool, cell, offset, want, cap, log, cache=None):
+def next_chunk(deficit, ok, seen, workers):
+    """Seeds to evaluate next (advisor ruling 0, 15 Dec): the deficit over the yield so far plus one per worker, at
+    least 8 per worker. The old rule max(64, 2 x deficit) evaluated ~2x the rows a cell keeps."""
+    return max(8 * workers, math.ceil(deficit * (seen + 1) / (ok + 1)) + workers)
+
+
+def stream(pool, cell, offset, want, cap, log, cache=None, workers=4, chunk=next_chunk):
     """Seed stream of one cell from `offset`: evaluate in chunks until `want` distinct ok rows or `cap` seeds.
     `cache` (seed -> row of this cell, e.g. the plain probe's rows): those seeds are not evaluated again. evaluate() is
-    a pure function of (kind, budget, preset, seed), so the stream is the same with or without it (tested)."""
+    a pure function of (kind, budget, preset, seed), so the stream is the same with or without it, and for any
+    `chunk` rule: rows past the last needed seed are trimmed (tested)."""
     k, b, p = cell
     cache = cache or {}
     rows, seen, s = [], set(), offset
     while sum(r["ok"] for r in rows) < want and s - offset < cap:
-        n = min(max(64, (want - sum(r["ok"] for r in rows)) * 2), offset + cap - s)
+        ok = sum(r["ok"] for r in rows)
+        n = min(chunk(want - ok, ok, len(rows), workers), offset + cap - s)
         todo = [x for x in range(s, s + n) if x not in cache]
         got = dict(zip(todo, pool.map(evaluate, [(k, b, p, x) for x in todo], chunksize=8)))
         for r in (dict(cache[x]) if x in cache else got[x] for x in range(s, s + n)):
@@ -172,7 +183,7 @@ def candidates(a):
         for i, (cell, off, n, role) in enumerate(cells):
             want = n if role == "held_out" else int(n * a.over + 0.999)
             rows, short = stream(pool, cell, off, want, 5 * max(n, 1), print,
-                                 cache=probe.get(cell) if role == "train" else None)
+                                 cache=probe.get(cell) if role == "train" else None, workers=a.workers)
             if short:
                 meta["shortfall"]["/".join(cell)] = {"want": want, "got": sum(r["ok"] for r in rows)}
             for r in rows:
@@ -282,8 +293,8 @@ def main():
     ap.add_argument("--plain-probe", type=int, default=200)
     ap.add_argument("--allow-missing", action="store_true", help="test runs only: kinds not yet written are skipped")
     a = ap.parse_args()
-    if a.workers > 4:
-        sys.exit("at most 4 workers")
+    if a.workers > 8:  # advisor ruling Q2 (15 Dec): 8 only with no writer and no timing run; 4 with one writer
+        sys.exit("at most 8 workers")
     if os.environ.get("PYTHONHASHSEED") != "0":
         sys.exit("PYTHONHASHSEED=0 required")
     (candidates if a.stage == "candidates" else final)(a)
