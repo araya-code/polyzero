@@ -41,3 +41,30 @@ def test_overfit_then_greedy_gives_back_the_tokens():
             return v
         got = m.greedy_token(collate([s])[0], mask_fn)
         assert [(f, k) for f, k, _ in got] == [(f, k) for f, k, _ in s["y"]], s["i"]
+
+
+def test_open_part_gru_incremental_equals_full_recompute():
+    torch.manual_seed(1)
+    m = BrainV1(CFG, d=32, layers=1, heads=4).eval()
+    samples = program_samples(ir.load(ROOT / "examples" / "street_lamp.yaml"), CFG)[0]
+    with torch.no_grad():
+        state, prev = torch.zeros(m.d), []
+        for s in samples:
+            rows = s["open_rows"]
+            if not rows:
+                state, prev = torch.zeros(m.d), []
+            else:
+                if len(rows) == len(prev) + 1 and rows[:-1] == prev:
+                    state = m.open_step(state, rows[-1])
+                else:  # a new part: the first row is its PART token
+                    assert len(rows) == 1
+                    state = m.open_step(torch.zeros(m.d), rows[0])
+                prev = rows
+            assert torch.allclose(state, m.open_state_of(rows), atol=0, rtol=0), s["i"]
+
+
+def test_no_held_out_path_in_the_model_code():
+    """R7: nothing the brain trains or precomputes from names a held-out set."""
+    for p in sorted((ROOT / "polyzero" / "model").glob("*.py")):
+        text = p.read_text()
+        assert "targets/h1" not in text and "targets/h2" not in text and "bench.heldout" not in text, p.name
