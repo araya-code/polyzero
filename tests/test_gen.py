@@ -40,7 +40,7 @@ def _require_blender():
 
 def test_registry_matches_the_pilot_table():
     kinds = registry()
-    assert {k: m.BUDGETS for k, m in kinds.items()} == EXPECTED
+    assert {k: kinds[k].BUDGETS for k in EXPECTED} == EXPECTED  # step 6 merges add kinds; the pilots stay as they were
     assert "array" in kinds["treasure_chest"].TAGS and "open_frame" in kinds["fence_section"].TAGS
     assert {"tilted", "thin", "axisym"} <= set(kinds["rocket"].TAGS)
 

@@ -8,7 +8,7 @@ REV="${2:-HEAD}"
 [ -e "$DEST" ] && { echo "refuse: $DEST exists"; exit 2; }
 mkdir -p "$DEST"
 cd "$R"
-git archive "$REV" polyzero examples docs/m2/kinds_v1.yaml tests/helpers.py tests/test_blender.py pyproject.toml \
+git archive "$REV" polyzero examples docs/m2/kinds_v1.yaml tests/helpers.py tests/test_blender.py tests/test_gen.py pyproject.toml \
   | tar -x -C "$DEST"
 # bench: keep only the four modules the writer needs
 find "$DEST/polyzero/bench" -name '*.py' ! -name '__init__.py' ! -name target_features.py \
