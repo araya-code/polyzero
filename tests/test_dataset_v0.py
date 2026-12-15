@@ -233,3 +233,37 @@ def test_native_rows_equal_torch_rows(monkeypatch):
         hidden.measure = keep
     assert [{k: v for k, v in r.items() if k != "xcheck"} for r in got] == ref
     assert got[-1]["xcheck"] == "canary"
+
+
+@pytest.mark.parametrize("over", [1.0, 1.1])
+def test_topup_after_drops_gives_the_same_final_set_as_one_long_stream(monkeypatch, over):
+    """Ruling Q3: a short candidates run + contamination drops + top-up = one long stream + the same drops."""
+    def fake(job):
+        k, b, p, s = job
+        ok = s % 5 != 2
+        h = f"a{s % 13}" if k == "b" and s % 4 == 0 else f"{k}{s % 9}"  # in-cell and cross-cell (b -> a) duplicates
+        return {"kind": k, "budget": b, "preset": p, "seed": s, "ok": ok, **({"hash": h} if ok else {"reason": "gate:x"})}
+    monkeypatch.setattr(B, "evaluate", fake)
+    q = {("a", "tiny", "varied"): 6, ("b", "tiny", "varied"): 5, ("c", "tiny", "varied"): 4}
+    drops = {("a", "tiny", "varied", s) for s in (0, 1, 3)} | {("b", "tiny", "varied", 1), ("c", "tiny", "varied", 0)}
+    canaries = [dict(fake(("c", "tiny", "varied", 1)), seed=2_000_001)]  # c's seed 1 hash is a canary's
+
+    def run(want_of):
+        rows = []
+        for cell, n in sorted(q.items()):
+            got, _ = B.stream(_Pool(), cell, 0, want_of(n), 5 * n, print)
+            rows += [dict(r, role="train") for r in got]
+        return rows
+
+    short = run(lambda n: int(n * over + 0.999))
+    new = B.topup_rows(_Pool(), short, q, drops, canaries)
+    assert new, "the fixture must need a top-up"
+    got, taken, _ = B.select(short + new, q, drops, canaries)
+    long_rows = run(lambda n: 5 * n)  # the cap: as long as a stream can go
+    want, taken_long, _ = B.select(long_rows, q, drops, canaries)
+    assert got == want and taken == taken_long
+    assert all(taken[c] == n for c, n in q.items())
+    # top-up rows continue each cell's stream: no seed evaluated twice, same rows as the long stream
+    long_by = {(r["kind"], r["seed"]): r for r in long_rows}
+    assert all(long_by[(r["kind"], r["seed"])] == r for r in short + new)
+    assert len({(r["kind"], r["seed"]) for r in short + new}) == len(short + new)

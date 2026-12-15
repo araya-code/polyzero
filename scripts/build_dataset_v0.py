@@ -181,14 +181,15 @@ def next_chunk(deficit, ok, seen, workers):
     return max(8 * workers, math.ceil(deficit * (seen + 1) / (ok + 1)) + workers)
 
 
-def stream(pool, cell, offset, want, cap, log, cache=None, workers=4, chunk=next_chunk):
+def stream(pool, cell, offset, want, cap, log, cache=None, workers=4, chunk=next_chunk, seen=None):
     """Seed stream of one cell from `offset`: evaluate in chunks until `want` distinct ok rows or `cap` seeds.
     `cache` (seed -> row of this cell, e.g. the plain probe's rows): those seeds are not evaluated again. evaluate() is
     a pure function of (kind, budget, preset, seed), so the stream is the same with or without it, and for any
-    `chunk` rule: rows past the last needed seed are trimmed (tested)."""
+    `chunk` rule: rows past the last needed seed are trimmed (tested). `seen` (hashes the cell already holds) lets the
+    top-up continue a stream: segment + segment = one stream (tested)."""
     k, b, p = cell
     cache = cache or {}
-    rows, seen, s = [], set(), offset
+    rows, seen, s = [], set(seen or ()), offset
     while sum(r["ok"] for r in rows) < want and s - offset < cap:
         ok = sum(r["ok"] for r in rows)
         n = min(chunk(want - ok, ok, len(rows), workers), offset + cap - s)
@@ -308,23 +309,33 @@ def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 
-def final(a):
-    out = Path(a.out)
-    meta = json.loads((out / "candidates_meta.json").read_text())
+def load_drops(files):
     drops = set()
-    for f in a.drop or []:
+    for f in files or []:
         for line in Path(f).read_text().splitlines():
             if line.strip():
                 d = json.loads(line)
                 drops.add((d["kind"], d["budget"], d["preset"], int(d["seed"])))
-    q = {tuple(k.split("/")): n for k, n in meta["quota"].items()}
+    return drops
+
+
+def load_candidates(out):
+    """candidates.jsonl, then the top-up rows (ruling Q3) if any."""
     rows = [json.loads(x) for x in (out / "candidates.jsonl").read_text().splitlines()]
-    canaries = [json.loads(x) for x in (out / "canaries.jsonl").read_text().splitlines()]
+    if (out / "topup.jsonl").exists():
+        rows += [json.loads(x) for x in (out / "topup.jsonl").read_text().splitlines()]
+    return rows
+
+
+def select(rows, q, drops, canaries):
+    """The final set: (rows, taken per cell, excluded reasons per kind). Train cells take their first `q` surviving
+    rows in seed order; rows past the quota never claim a hash, so extra stream rows change nothing (top-up = one
+    long stream, tested)."""
     canary = {(r["kind"], r["budget"], r["preset"], r["seed"]) for r in canaries}
     # R5 (step-7 review item 11): canaries come from their own seed offset, so the key alone never matches a candidate;
     # a candidate with a known-good canary's NF hash is the same program and is excluded too (train and held out)
     canary_hash = {r["hash"] for r in canaries if r.get("hash")} | {r["raw_hash"] for r in canaries if r.get("raw_hash")}
-    rows.sort(key=lambda r: (r["kind"], r["budget"], r["preset"], r["seed"]))
+    rows = sorted(rows, key=lambda r: (r["kind"], r["budget"], r["preset"], r["seed"]))
     taken, hashes, out_rows = Counter(), set(), []
     reasons = defaultdict(Counter)
     for r in rows:
@@ -352,6 +363,64 @@ def final(a):
         split = split_of(r["seed"]) if r["role"] == "train" else "held_out"
         out_rows.append({"kind": r["kind"], "budget": r["budget"], "preset": r["preset"], "seed": r["seed"],
                          "split": split, "hash": r["hash"], "nf_repairs": r.get("nf_repairs", 0)})
+    return out_rows, taken, reasons
+
+
+def topup_rows(pool, rows, q, drops, canaries, workers=4):
+    """The new top-up rows for candidate rows `rows` (see topup)."""
+    new = []
+    for _ in range(100):  # rounds: an earlier cell's new rows can take a later cell's hash
+        _, taken, _ = select(rows + new, q, drops, canaries)
+        moved = False
+        for cell, n in sorted(q.items()):
+            if taken[cell] >= n:
+                continue
+            mine = [r for r in rows + new if r["role"] == "train" and (r["kind"], r["budget"], r["preset"]) == cell]
+            nxt = max((r["seed"] for r in mine), default=-1) + 1
+            cap = 5 * max(n, 1) - nxt
+            if cap <= 0:
+                continue
+            got, _ = stream(pool, cell, nxt, n - taken[cell], cap, print, workers=workers,
+                            seen={r["hash"] for r in mine if r["ok"]})
+            for r in got:
+                r["role"] = "train"
+            new += got
+            moved = moved or bool(got)
+            print(f"topup {'/'.join(cell)} need {n - taken[cell]} rows {len(got)}", flush=True)
+        if not moved:
+            return new
+    raise RuntimeError("top-up did not settle in 100 rounds")
+
+
+def topup(a):
+    """Ruling Q3 (pre-registered fallback): only train cells short after contamination + canary exclusion continue
+    the same seed stream (from the cell's next seed, within the same 5 x quota cap, carrying the cell's hashes).
+    Rows go to topup.jsonl, the ok ones also to topup_programs.jsonl: contamination runs on those only, then `final`
+    with every drop file. Repeatable: a second call continues after the first's rows."""
+    out = Path(a.out)
+    meta = json.loads((out / "candidates_meta.json").read_text())
+    q = {tuple(k.split("/")): n for k, n in meta["quota"].items()}
+    canaries = [json.loads(x) for x in (out / "canaries.jsonl").read_text().splitlines()]
+    drops = load_drops(a.drop)
+    rows = load_candidates(out)
+    old = (out / "topup.jsonl").read_text().splitlines() if (out / "topup.jsonl").exists() else []
+    with mp.get_context("spawn").Pool(a.workers, initializer=_init, initargs=(a.judge_raster,)) as pool:
+        new = topup_rows(pool, rows, q, drops, canaries, a.workers)
+    (out / "topup.jsonl").write_text("".join(x + "\n" for x in old) + "".join(json.dumps(r, sort_keys=True) + "\n" for r in new))
+    (out / "topup_programs.jsonl").write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in new if r["ok"]))
+    _, taken, _ = select(rows + new, q, drops, canaries)
+    left = {"/".join(c): {"quota": n, "got": taken[c]} for c, n in sorted(q.items()) if taken[c] < n}
+    print("topup rows", len(new), "ok", sum(r["ok"] for r in new), "cells still short", len(left))
+
+
+def final(a):
+    out = Path(a.out)
+    meta = json.loads((out / "candidates_meta.json").read_text())
+    drops = load_drops(a.drop)
+    q = {tuple(k.split("/")): n for k, n in meta["quota"].items()}
+    rows = load_candidates(out)
+    canaries = [json.loads(x) for x in (out / "canaries.jsonl").read_text().splitlines()]
+    out_rows, taken, reasons = select(rows, q, drops, canaries)
     short = {"/".join(c): {"quota": n, "got": taken[c]} for c, n in sorted(q.items()) if taken[c] < n}
     (out / "programs.jsonl").write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in out_rows))
     counts = defaultdict(Counter)
@@ -363,6 +432,7 @@ def final(a):
         "splits": {n: [rr.start, rr.stop] for n, rr in SPLITS}, "programs": len(out_rows),
         "programs_sha256": sha(out / "programs.jsonl"), "canaries_sha256": sha(out / "canaries.jsonl"),
         "candidates_sha256": sha(out / "candidates.jsonl"),
+        "topup_sha256": sha(out / "topup.jsonl") if (out / "topup.jsonl").exists() else None,
         "judge_raster": meta.get("judge_raster", "torch"), "native": meta.get("native"),
         "xcheck_counts": meta.get("xcheck_counts"),
         "drop_files_sha256": {Path(f).name: sha(f) for f in a.drop or []},
@@ -381,7 +451,7 @@ def final(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["candidates", "final"])
+    ap.add_argument("stage", choices=["candidates", "topup", "final"])
     ap.add_argument("--out", default="out/dataset_v0")
     ap.add_argument("--train", type=int, default=80000)
     ap.add_argument("--held", type=int, default=1000)
