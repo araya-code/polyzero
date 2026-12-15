@@ -4,7 +4,7 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (15 Dec ~21:25, Claude Opus 5.5, senior thread in T3 Code) — START HERE
+## RESUME HERE (15 Dec ~21:45, Claude Opus 5.5, senior thread in T3 Code) — START HERE
 Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md (T3 `delegate_task`; max 3 workers). wip/m2 is
 pushed to origin after every merge (Arjun's standing permission).
 
@@ -14,6 +14,8 @@ pushed to origin after every merge (Arjun's standing permission).
 - Generator writer medieval-A (Sonnet high) in /home/arjun/gen-writer-medieval-a: fixes shield/small/hard (89.5 %, bar
   90 %), merged report, tests. Then: audit its transcript (scripts/gen_writer_audit.py) -> review sheets + report ->
   gen_writer_merge.py medieval_fantasy ... --base 591cd80.
+- Generator writer nature-A (Sonnet high, 2 threads) in /home/arjun/gen-writer-nature-a: merged report, sheets, tests.
+  Then the same audit -> review -> gen_writer_merge.py steps as medieval-A.
 
 **Watcher:** scheduled task f8d69387-871d-4d50-90ee-16717cf73a13, every 30 min, own T3 thread, Gemini low; writes
 out/ops/progress.md and messages the senior only on trouble (docs/WATCHER.md). A new senior thread must put its own
@@ -23,8 +25,7 @@ thread id in docs/WATCHER.md. Pause it when nothing runs.
 worktrees, preflight, guard test), exact prefix build in build_prefix (prefix inputs about 1.8x faster, byte-identical).
 
 **Queue (start the next one when a slot frees):**
-1. Writer nature-A, when medieval-A ends (both are CPU-4 and Claude): brief + state in docs/m2/step6/prompts/t3_brief_writer.md (short: merge report, sheets, tests).
-   Then wave 2.
+1. Wave 2 writers (buildings-A, scifi-A) after both wave-1 writers are merged.
 2. (running: beam_value) 3. identity_9v rerun with value_weight after beam_value.
 4. Senior: value_weight rule is DONE (DECISIONS D55). Still open: S for the real
    step-7 runs, after a GPU shakedown on real wave data. 5. p48 regression again after beam_value (timing run, alone, load < 1).
