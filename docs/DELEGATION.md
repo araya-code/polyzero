@@ -40,7 +40,8 @@ Judge, legality, codec, gates, audits and training maths the senior still reads 
    **Reject:** a NEW `delegate_task` whose brief holds the spec, the findings and the worktree path, or escalate.
 
 **Until 16 Dec 16:00 IST (Arjun, 15 Dec 21:50: "this pc is your fully"):** the PC is free for our work. Up to 6 workers
-and 5 CPU-4 jobs at once (32 threads, but only 30 GB RAM: keep 3 GB free). After that time the limits above hold again.
+and 5 CPU-4 jobs at once (32 threads, but only 30 GB RAM: keep 3 GB free). From 16:00 to 22:00 on 16 Dec the limits above
+hold again; from 22:00 to 17 Dec 08:00 the PC is ours once more (Arjun, 16 Dec 01:00).
 Timing runs still run alone. Quotas still hold.
 
 ### T3 setup (files in this repo; T3 reads them from the commit a worktree starts from)

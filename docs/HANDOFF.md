@@ -12,7 +12,8 @@ ours until 16 Dec 16:00 IST: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to
 **Running (T3 child threads of the senior thread; their completion wakes it):**
 - `rehearse_step7` (Gemini xhigh), worktree t3-a81c10e1-d76a9eefcdba227b: its smoke run died with its last turn; restarted.
 - `writer_audit_multi` (sol): audit of Codex / Gemini writer logs; opens generator writing to them.
-- First review of `compact_transcript` (Gemini), worktree t3-8730b3a2-bbbb9f8dabe769c5.
+- `compact_transcript` (DeepSeek free), worktree t3-8730b3a2-bbbb9f8dabe769c5: first review said ACCEPT WITH FIXES; fixing.
+- `gen_report_merge` (sol): report.py merges part runs, for every later wave.
 - First review of nature-A and medieval-A (Gemini): numbers, regenerated rows, sheets, code.
 - Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752: continued after the limit.
 
@@ -36,7 +37,8 @@ worktrees, preflight, guard test), exact prefix build in build_prefix (prefix in
 **Queue (start the next one when a slot frees):**
 1. After wave 1 is merged: the practice run on the GPU (rehearse_step7, all merged kinds, nano15) in a detached clean
    worktree /home/arjun/pz-rehearsal, overnight; weights deleted at the end. Never a result, never stop_d.py.
-2. codec_field_stats on the full pool -> size_lo -> codec_bakeoff (D54), Opus only.
+2. scripts/raster_judge_equiv.py full run (every registered kind, so after the last wave is merged; before the dataset).
+   codec_field_stats on the full pool -> size_lo -> codec_bakeoff (D54), Opus only.
 3. Wave 3 (medieval-B, nature-B) from a base that holds wave 1. identity_9v with a real checkpoint: after step 7.
 4. Senior: value_weight rule is DONE (DECISIONS D55). Still open: S for the real
    step-7 runs, after a GPU shakedown on real wave data. 5. p48 regression again after beam_value (timing run, alone, load < 1).
