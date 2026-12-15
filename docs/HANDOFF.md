@@ -11,19 +11,23 @@ ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is 
 
 **Work never stops until Arjun says stop (16 Dec 01:15).** A slot that frees gets the next queue entry.
 
+**State 16 Dec ~01:40 IST.** Gemini reached its 5-hour limit at 01:29 (back 05:50; a scheduled wake-up at 05:56 resumes it).
+
 **Running (T3 child threads of the senior thread; their completion wakes it):**
-- `rehearse_step7` (Gemini xhigh), worktree t3-a81c10e1-d76a9eefcdba227b: its smoke run died with its last turn; restarted.
-- Writer scifi-A (Gemini xhigh, took over from Sonnet), /home/arjun/gen-writer-scifi-a, base c9f5752. At its end the senior
-  merges its part reports with gen_report_merge and audits with `--format gemini` (and its older Claude log).
 - `fix_samples_labels` (sol high), worktree: from the finished bug hunt. Findings + rulings: docs/m2/step7_bughunt.md.
   **No real step-7 run and no dataset `final` before its three fix tasks are merged.**
-- NEXT when slots free, in this order: `fix_gate_data` (sol high), then `fix_trainers` (after fix_gate_data is merged), and
-  `free_model_bench` (terra medium; network only).
 - `gen_report_merge` (sol): report.py merges part runs, for every later wave.
-- Shape fixes in nature-A: rock_arch + palm_tree (Gemini xhigh), /home/arjun/gen-writer-nature-a.
-- NEXT when a slot frees: shape fix in medieval-A, shield: kite shields have no rim round the top and their side bars stop in
-  mid-air (Gemini xhigh, same brief as the nature fix; merge rows with out/gen_medieval_a/tools/merge_report.py).
-- Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752: continued after the limit.
+- `free_model_bench` (terra medium; network only).
+- Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752.
+- In the senior's shell: practice run of rehearse_step7 (CPU), worktree t3-a81c10e1-d76a9eefcdba227b, out/rehearse_smoke_b.log.
+
+**When Gemini is back (at most two xhigh workers at once, in this order):**
+1. Writer scifi-A, /home/arjun/gen-writer-scifi-a, base c9f5752 (stopped in hover_bike). At its end the senior merges its
+   part reports with gen_report_merge and audits with `--format gemini` (and its older Claude log).
+2. Shape fixes in nature-A: rock_arch + palm_tree are edited (01:27), reports, sheets and tests are missing; /home/arjun/gen-writer-nature-a.
+3. Shape fix in medieval-A, shield: kite shields have no rim round the top and their side bars stop in mid-air (same brief
+   as the nature fix; merge rows with out/gen_medieval_a/tools/merge_report.py).
+**Codex queue, in this order:** `fix_gate_data` (sol high), then `fix_trainers` (after fix_gate_data is merged).
 
 **Wave 1 isolation ruling (Opus, FINAL, 16 Dec):** all six writer logs of nature-A and medieval-A (two earlier sessions and
 the last one each, 560 calls) were audited. Every flag was read; none is a read outside DEST: division signs and sed patterns

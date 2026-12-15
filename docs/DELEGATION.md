@@ -59,7 +59,9 @@ run alone. Quotas still hold.
 > worktree commands; the senior reviews and commits. Never open targets/h1 or targets/h2 in any checkout. Do not start
 > other agents. Every python or pytest run uses exactly this form:
 > `env CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= PYTHONHASHSEED=0 timeout 1200 /home/arjun/polyzero/.venv/bin/python ...`
-> Never end your turn while a job of yours is running: the job dies with the turn. Wait for it by PID.
+> Never end your turn while a job of yours is running: the job dies with the turn. Wait for it by PID, with one command that sleeps
+> as long as your tool allows (never a check every few seconds: each check costs tokens). A run that needs more than 15 minutes
+> is not yours: test it small, finish, and give the exact command in your report; the senior runs it.
 > Never wait for a low machine load (other workers run): report speed with the load; the senior does the real timing.
 > Earlier run data is read-only in /home/arjun/polyzero-m2/out/. The task's Check must pass before you finish. Your last
 > message is the report: files changed, what you ran with results, mutation checks, anything unsure or not working.
@@ -89,6 +91,9 @@ run alone. Quotas still hold.
   Claude account that Opus needs last. So: row 1-2 jobs that a free model failed and Codex / Gemini cannot take now.
 - **Free OpenCode models:** 11 are available. docs/ops/free_models.md (task free_model_bench) says which one fits which small job;
   until it exists use `deepseek-free`, then `hy4-free`. They never decide quality: no model, kernel, Judge, data or gate work.
+- **Long runs belong to the senior's shell** (Bash in the background: no tokens while it runs, one wake-up at the end). On 16 Dec a Gemini xhigh
+  worker checked a 35-minute job every 9 seconds; three Gemini workers then hit the 5-hour limit together.
+- At most two `xhigh` Gemini workers at once, and no new one below 30 % of its 5-hour window.
 - A task that only waits for the network does not count towards the 6 workers.
 - Start at the lowest row that fits. A task that fails its review goes up one row, with the findings in the brief.
 - Never below the fourth row for kernel, decoder, Judge, legality, codec, gates, audits, data or training code: a hidden fault
