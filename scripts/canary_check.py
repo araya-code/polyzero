@@ -26,7 +26,7 @@ KEYS = ("ok", "reason", "hash", "raw_hash")
 
 
 def _job(r):
-    return (r["kind"], r["budget"], r["preset"], r["seed"])
+    return B.canary_job(r)
 
 
 def check(path, sha, workers=4, require_both=True):
