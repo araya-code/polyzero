@@ -10,7 +10,7 @@ set -u
 ROOT=/home/arjun/polyzero-m2
 W=${1:?worker}; TASK=$(realpath "${2:?task file}"); SLUG=${3:?slug}
 WT=/home/arjun/pz-task-$SLUG; BR=wip/task/$SLUG; LOG=$ROOT/out/tasks/$SLUG.log; SUM=$ROOT/out/tasks/$SLUG.summary
-mkdir -p "$ROOT/out/tasks"
+mkdir -p "$ROOT/out/tasks"; echo $$ > "$ROOT/out/tasks/$SLUG.pid"
 case "$W" in
   sol) T=codex M=gpt-6.2-sol E=high ;;          sol-xhigh) T=codex M=gpt-6.2-sol E=xhigh ;;
   astra) T=codex M=gpt-6.3-astra E=xhigh ;;
@@ -31,8 +31,10 @@ cat > "$P" <<EOF
 You are a worker engineer on PolyZero. Your directory is $WT (a git worktree on branch $BR). Work only inside it.
 First read AGENTS.md (rules; they all apply). Then do the task below completely.
 - Edit files only. Do not run git commit, merge, push, worktree or branch commands: the senior reviews and commits.
-- Python /home/arjun/polyzero/.venv/bin/python. Every python/pytest run: GPU hidden, PYTHONHASHSEED=0, timeout:
-  CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= PYTHONHASHSEED=0 timeout 1200 ...
+- Python /home/arjun/polyzero/.venv/bin/python. Every python/pytest run: GPU hidden, PYTHONHASHSEED=0, timeout, in
+  exactly this form (start the command with env):
+  env CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= PYTHONHASHSEED=0 timeout 1200 /home/arjun/polyzero/.venv/bin/python ...
+- One command per shell call: no cd, no pipes into other tools, no && chains (you are already in $WT).
 - Run data from earlier runs is read-only at $ROOT/out/ (absolute paths).
 - Run the task's Check command before you finish; it must pass.
 - Finish by writing .task_report.md: what you changed (files), what you ran and its results, anything unsure.
@@ -42,7 +44,7 @@ TASK:
 $(cat "$TASK")
 EOF
 # Gemini headless: terminal sandbox + this command allow-list (matched by command name), never skip-permissions.
-GEM_ALLOW=$(python3 -c 'import json; c="env timeout ls cat head tail grep rg find wc sed diff mkdir git python3 /home/arjun/polyzero/.venv/bin/python".split(); print(json.dumps({"permissions": {"allow": [f"command({x})" for x in c]}}))')
+GEM_ALLOW=$(python3 -c 'import json; c="env timeout ls cat head tail grep rg find wc sed diff mkdir git python3 pwd echo cd /home/arjun/polyzero/.venv/bin/python".split(); print(json.dumps({"permissions": {"allow": [f"command({x})" for x in c]}}))')
 echo "delegate: $SLUG -> $T $M ${E:-} in $WT (log $LOG)"
 cd "$WT"
 case "$T" in
