@@ -1,5 +1,8 @@
 # PolyZero: full handover for the next Claude session (written 15 Dec 2026 ~09:00 IST)
 
+> **15 Dec ~19:45:** section 6 is out of date. The current state is the top RESUME HERE block of docs/HANDOFF.md;
+> the multi-model rules are in AGENTS.md and docs/MODEL_ROTATION.md. The rules (R1–R14, environment) below still hold.
+
 Arjun is logging out of this Claude account and continuing with another one, on the **same Linux PC** and the same model
 (Opus 5.5). This file is the single source to continue **exactly where the last session stopped**, with the same rules,
 the same environment and the same results.

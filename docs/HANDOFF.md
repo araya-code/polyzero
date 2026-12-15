@@ -4,7 +4,44 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (15 Dec ~15:40) — START HERE
+## RESUME HERE (15 Dec ~19:45, Claude Opus 5.5) — START HERE
+Multi-model from now on: read AGENTS.md and docs/MODEL_ROTATION.md first (tiers; queue decisions in
+docs/m2/ADVISOR_QUEUE.md). Nothing is running; the PC is idle.
+
+**Done since 15:40 (all committed, tests pass):** decode_v1 (greedy, legality masks incl. the tier copies rule,
+kernel/IR errors counted), eval_step7.py (Fast IoU on the 7 / val_a512), canary_check.py + trainer canaries,
+value labels in the table codec + value_data/value precompute/train_value_step7 (LeafHead on the frozen trunk),
+provenance.py (R11: every checkpoint/eval row; real runs refuse a dirty tree), scripts/stop_d.py (STOP D, one look,
+pre-registered; smoke runs end to end), BrainV1.topk_tokens (greedy = K 1) and BuildCache plumbing in prefix_inputs.
+
+**Wave-1 writers (Claude-only track) were cut by the usage limit again (~17:40).** Backups + transcripts:
+docs/m2/step6/writer_wip/*-2.tar.gz, transcript_*_2.jsonl.gz. State:
+- medieval-A `/home/arjun/gen-writer-medieval-a`: 6 kinds + tests/test_gen_medieval_a.py; the full gen.report ran in 3
+  parts (out/gen_medieval_a/dev/part_1..3, report_part_1/2.txt exist); part 3 + the merged report not finished.
+- nature-A `/home/arjun/gen-writer-nature-a`: all 6 kinds + tests/test_gen_nature_a.py; per-kind report parts in
+  out/gen_nature_a/parts: rock_arch and dead_tree passed; palm_tree, broadleaf_tree (and bush, rock_cluster: check)
+  not finished.
+- Next (Claude): one fresh writer subagent per dir with docs/m2/step6/prompts/prompt_<slug>_cont.md + "finish the
+  report parts that are missing, then the full report"; then audit (gen_writer_audit.py with the NEW transcript) →
+  review → gen_writer_merge.py FAMILY A DEST --base 591cd80 → wave 2.
+
+**Step-7 tasks a tier-B model can do now (in order):**
+1. 9(v) beam decoder: `decode_v1.beam(model, tgt, cfg, B=8, K=16)` = arm A: each beam keeps (tokens, cache, logp);
+   expand with BrainV1.topk_tokens(K) on prefix_inputs(..., bc=BuildCache(cfg, native="scalar")); score children by
+   logp (value head optional, flag); keep the best B; finished beams scored by the exact verifier (judge, as in
+   eval_step7.decode_score). Tests: B=1,K=1 equals greedy token-for-token on the 7; native="scalar" vs None give
+   byte-identical tokens and meshes on the 7 (D44(11) identity, docs/m2/stop_c/advisor_stopc2_review.md item 3).
+2. R6 regression gate script: compare a candidate checkpoint vs the incumbent on the 7, val_a512 Fast IoU, val-A NLL;
+   fail on > 1 % NLL or > .005 IoU worse.
+3. Shakedown script: samples/s CPU-4 per preset, bf16 vs fp32 loss parity on 64 samples.
+Then queue a pre-registration row for the real step-7 runs (ADVISOR_QUEUE; Opus rules on it).
+
+**Waits for a free CPU, one at a time (tier B/C may run exactly as written):** scripts/ops/p48_regression.sh
+(nano15 < 328 → queue), raster_judge_equiv full run. **Opus only:** codec_field_stats → size_lo → codec_bakeoff → D54
+→ freeze; dataset waves 2–4 → contamination → Arjun's held contamination → final + manifest freeze → real step-7 runs
+→ STOP D.
+
+## RESUME HERE (15 Dec ~15:40) (superseded)
 - Read docs/NEXT_SESSION_PROMPT.md (rules). Wave-1 writers (agents a38fd57f51457181e medieval, aab4203602bb4f8db
   nature) are on their final gen.report runs in their dirs; they resume themselves when the jobs end. On each report:
   audit -> review -> merge (see the 14:40 entry), then wave 2.
