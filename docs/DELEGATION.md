@@ -29,6 +29,8 @@ Opus. Work starts at the top of this list:
 
 - **Weekly limits count more than 5-hour ones.** `scripts/ops/quota.sh` prints what is left per day. An account that uses more than its
   share gives its next tasks to the account below it. No new Sonnet worker while Claude's week is above 70 %.
+- Gemini tends to poll a running job every 9 s even when told not to (twice on 16 Dec). Give it other work for that time in the brief, put all long reports in
+  one nohup script, or leave them to the senior's shell.
 - A worker cut off by a limit keeps its files: the next burst continues from them.
 
 **Effort (Arjun, 16 Dec): medium is the normal effort.** Every target names its effort. Low for commands, tables and text. High only where a
