@@ -14,6 +14,8 @@ Heads (fields.head_specs, the field table): conditional field decoding on the su
   blueprint = part-count class at the first PART position. No trunk value head (the value is the STOP C LeafHead on
   the detached trunk memory). Every logit goes through legality.masked_log_softmax.
 """
+from itertools import zip_longest
+
 import torch
 import torch.nn.functional as Fn
 from torch import nn
@@ -94,6 +96,59 @@ class BrainV1(nn.Module):
             state = self.open_step(state, rows)
         return state
 
+    def open_states_batch(self, open_rows):
+        """Like stacking open_state_of, with one GRUCell call per step over just the active samples."""
+        state = self.null.new_zeros(len(open_rows), self.d)
+        # Each token is a weighted sum of type, classes and residual vectors, in token_embedding order.
+        # Only concatenate heads used in this batch: unused parameters must keep grad=None for AdamW.
+        tables = [self.type_emb.weight]
+        base = self.type_emb.num_embeddings
+        classes, residuals = {}, {}
+        indices, weights, offsets = [], [], []
+        samples, sizes = [], []
+        for step, tokens in enumerate(zip_longest(*open_rows)):
+            start = len(samples)
+            for i, rows in enumerate(tokens):
+                if rows is None:
+                    continue
+                ti = rows[0][1]
+                typ = F.TYPES[ti]
+                assert (typ == "PART") == (step == 0), "PART must occur only at the start of each open part"
+                samples.append(i)
+                offsets.append(len(indices))
+                indices.append(ti)
+                weights.append(1.)
+                for field, cls, r in rows[1:]:
+                    key = hkey(typ, field)
+                    if key not in classes:
+                        classes[key] = base
+                        tables.append(self.cls_emb[key].weight)
+                        base += self.cls_emb[key].num_embeddings
+                    indices.append(classes[key] + cls)
+                    weights.append(1.)
+                    if r is not None:
+                        if key not in residuals:
+                            residuals[key] = base
+                            tables.append(self.res_vec[key][None])
+                            base += 1
+                        indices.append(residuals[key])
+                        weights.append(r)
+            sizes.append(len(samples) - start)
+        if not samples:
+            return state
+
+        # Transfer the flat indices together. Each step selects and writes back the same batch rows,
+        # so shorter sequences keep their last state and empty ones keep the initial zeros.
+        packed = torch.tensor(indices + offsets + samples, dtype=torch.long, device=state.device)
+        ids, starts, active = packed.split([len(indices), len(offsets), len(samples)])
+        inputs = Fn.embedding_bag(ids, torch.cat(tables), starts, mode="sum",
+                                  per_sample_weights=state.new_tensor(weights))
+        for x, batch in zip(inputs.split(sizes), active.split(sizes)):
+            update = self.gru(x, state.index_select(0, batch))
+            # GRUCell can return bf16 under CUDA autocast. index_copy requires matching dtypes.
+            state = state.index_copy(0, batch, update.to(state.dtype))
+        return state
+
     def open_states(self, token_rows):
         """Full recompute: GRU state BEFORE each token of a program (zeros when no part is open, i.e. at the first
         token and after POSE). token_rows: per token, its flatten() rows."""
@@ -131,12 +186,13 @@ class BrainV1(nn.Module):
 
     def forward(self, b):
         """b: parts (B,P,N_IN), part_pad (B,P) True = padding, parents (B,P) long (-1 = root), open_feat (B,N_IN),
-        open_state (B,d), state (B,V,R,R) uint8, target (B,V,R,R) uint8, palette (B,8,3) in [0,1], pal_pad (B,8),
-        budget (B,) long, logd (B,1). Returns (s (B,d), pointer keys (B,1+P,d), memory (B,L,d), memory pad)."""
+        open_state (B,d) or open_rows, state (B,V,R,R) uint8, target (B,V,R,R) uint8, palette (B,8,3) in [0,1],
+        pal_pad (B,8), budget (B,) long, logd (B,1).
+        Returns (s (B,d), pointer keys (B,1+P,d), memory (B,L,d), memory pad)."""
         B, P = b["parts"].shape[:2]
         k = self.kind.weight
         if "open_state" not in b:
-            b = dict(b, open_state=torch.stack([self.open_state_of(r) for r in b["open_rows"]]))
+            b = dict(b, open_state=self.open_states_batch(b["open_rows"]))
         par = b["parents"].clamp(min=-1)
         par = torch.where(par < 0, torch.full_like(par, self.pmax), par)
         pt = self.parts(b["parts"]) + self.order(torch.arange(P, device=par.device).expand(B, P)) + self.parent(par) + k[1]
@@ -177,11 +233,15 @@ class BrainV1(nn.Module):
         """Teacher-forced loss of one target token per sample. y: type (B,) long; fields {key: (class (B,) long, -1 =
         absent, residual (B,) float)} keyed by (typ, field) as flatten() names them; first (B,) bool = first PART
         position, parts (B,) long = the program's part count. masks: {"token": (B,9)} | {(typ, key): (B,n)} bool."""
+        def log_probs(logits, mask):
+            # Keep both the reduction and the per-token selection accumulator in fp32 under autocast.
+            return masked_log_softmax(logits.float(), mask)
+
         masks = masks or {}
         s, keys, _, _ = self(b)
         out = {}
         tm = masks.get("token", torch.ones(len(s), len(F.TYPES), dtype=torch.bool, device=s.device))
-        tok_nll = -masked_log_softmax(self.token_head(s), tm).gather(1, y["type"][:, None])[:, 0]
+        tok_nll = -log_probs(self.token_head(s), tm).gather(1, y["type"][:, None])[:, 0]
         out["token"] = tok_nll.mean()
         per = tok_nll.detach().clone()  # per-sample policy NLL summed over the token's fields (selection rule)
         ce, hub, n_ce, n_res = s.new_zeros(()), s.new_zeros(()), 0, 0
@@ -206,7 +266,7 @@ class BrainV1(nn.Module):
                     m = masks.get((typ, key))
                     if m is not None:  # legality layout: part k at k, root at parts_max -> root first
                         m = torch.cat([m[:, self.pmax:], m[:, :lp.shape[1] - 1]], 1)
-                    lsm = masked_log_softmax(lp, torch.isfinite(lp) if m is None else (m & torch.isfinite(lp)))
+                    lsm = log_probs(lp, torch.isfinite(lp) if m is None else (m & torch.isfinite(lp)))
                     ce = ce - lsm[use, target[use]].sum()
                     per[use] -= lsm[use, target[use]].detach()
                     n_ce += int(use.sum())
@@ -216,19 +276,20 @@ class BrainV1(nn.Module):
                     coarse = y["fields"][(typ, key.replace(".fine", ".coarse"))][0].clamp(min=0)
                 logits, r = self.field_logits(h0 if key == sel_key else h, typ, key, coarse)
                 m = masks.get((typ, key), torch.ones_like(logits, dtype=torch.bool))
-                lsm = masked_log_softmax(logits[use], m[use])
+                lsm = log_probs(logits[use], m[use])
                 ce = ce - lsm.gather(1, cls[use, None]).sum()
                 per[use] -= lsm.gather(1, cls[use, None])[:, 0].detach()
                 n_ce += int(use.sum())
                 if has_r and r is not None:
                     pred = r[use].gather(1, cls[use, None])[:, 0]
-                    hub = hub + Fn.huber_loss(pred, res[use].clamp(-0.5, 0.5), reduction="sum", delta=0.1)
+                    hub = hub + Fn.huber_loss(pred.float(), res[use].clamp(-0.5, 0.5), reduction="sum", delta=0.1)
                     n_res += int(use.sum())
         out["fields"] = ce / max(n_ce, 1)
         out["residual"] = hub / max(n_res, 1)
         first = y.get("first")
         if first is not None and first.any():
-            out["blueprint"] = Fn.cross_entropy(self.blueprint(s[first]), (y["parts"][first] - 1).clamp(0, self.pmax - 1))
+            out["blueprint"] = Fn.cross_entropy(self.blueprint(s[first]).float(),
+                                                 (y["parts"][first] - 1).clamp(0, self.pmax - 1))
         else:
             out["blueprint"] = s.new_zeros(())
         out["total"] = out["token"] + out["fields"] + out["residual"] + 0.1 * out["blueprint"]
