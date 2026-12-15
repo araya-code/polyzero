@@ -16,3 +16,4 @@
 - [Advisor at xhigh](advisor-effort-xhigh.md) — every advisor call: effort "xhigh" (Arjun's "extra"), never max
 - [Seed AI adoptions](seed-ai-adoptions.md) — what PolyZero takes from Arjun's Seed AI spec (canaries, correction log, concept cards, style add-on) and rejects
 - [Hide GPU + 30-min progress check](rocm-hide-gpu-for-tests.md) — STRICT: watchdog.sh on every job (log must grow), GPU hidden + timeout
+- [Current work location](current-work-location.md) — M2 is in /home/arjun/polyzero-m2; read its docs/NEXT_SESSION_PROMPT.md first
