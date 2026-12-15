@@ -1,0 +1,260 @@
+"""PolyBrain v1: the step-7 architecture (advisor review 15 Dec, changes 1 and 4-6). brain.py stays the frozen STOP C
+reference (nano_spike*.py).
+
+Sequence (trunk input), one per decoding position:
+  summary, null (pointer "root"), committed part tokens (PartEncoder(part_features) + order + parent embeddings),
+  ONE open-part token (PartEncoder(open_part_features) mixed with a GRUCell state over the open part's emitted tokens;
+  the GRU resets at PART), canvas tokens (state.state_canvas of the committed parts and the target, model.canvas:
+  4 views, res 64, grid 4 = 16 tokens), cond tokens (budget tier, view mask (constant: masks off), log D),
+  palette tokens.
+Heads (fields.head_specs, the field table): conditional field decoding on the summary s:
+  token type (END probability = stop) -> h = s + type + the variant selector (prim type / op kind / array mode)
+  -> every field of the token from h; translate fine from h + its coarse class; per-bin residuals (loss on the true
+  bin, decode reads the chosen bin, in step units, |r| <= .5 by tanh); the parent pointer attends over null + parts;
+  blueprint = part-count class at the first PART position. No trunk value head (the value is the STOP C LeafHead on
+  the detached trunk memory). Every logit goes through legality.masked_log_softmax.
+"""
+import torch
+import torch.nn.functional as Fn
+from torch import nn
+
+from . import fields as F
+from .brain import PRESETS, Canvas, PartEncoder
+from .legality import masked_log_softmax
+from .part_features import N_IN
+
+KINDS = {"summary": 0, "part": 1, "canvas": 2, "cond": 3, "palette": 4, "open": 5}  # brain.TOKEN_KINDS = 8 slots
+BUDGETS = ("tiny", "small", "medium", "large")
+
+
+def hkey(typ, key):
+    return f"{typ}|{key}".replace(".", "_").replace("[", "_").replace("]", "")
+
+
+class BrainV1(nn.Module):
+    def __init__(self, cfg, d=256, layers=6, heads=8, table=None):
+        super().__init__()
+        t = self.t = table or F.table()
+        c = cfg["model"]["canvas"]
+        self.d, self.views, self.res = d, len(c["views"]), c["res"]
+        self.pmax = t["parts_max"]
+        self.specs = [s for s in F.head_specs(t) if s[1] != "parent"]
+        self.canvas = Canvas(d, self.views, self.res, c["grid"])
+        self.parts = PartEncoder(d, N_IN)
+        self.order = nn.Embedding(self.pmax, d)
+        self.parent = nn.Embedding(self.pmax + 1, d)  # index pmax = root
+        self.open_mix = nn.Linear(2 * d, d)
+        self.gru = nn.GRUCell(d, d)
+        self.palette = nn.Linear(3, d)
+        self.budget = nn.Embedding(len(BUDGETS), d)
+        self.viewmask = nn.Parameter(torch.zeros(1, 1, d))
+        self.scale = nn.Linear(1, d)
+        self.summary = nn.Parameter(torch.zeros(1, 1, d))
+        self.null = nn.Parameter(torch.zeros(1, 1, d))
+        self.kind = nn.Embedding(8, d)
+        layer = nn.TransformerEncoderLayer(d, heads, 4 * d, dropout=0.0, activation="gelu", batch_first=True,
+                                           norm_first=True)
+        self.trunk = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False)
+        self.norm = nn.LayerNorm(d)
+        self.type_emb = nn.Embedding(len(F.TYPES), d)
+        self.token_head = nn.Linear(d, len(F.TYPES))
+        self.heads = nn.ModuleDict({hkey(ty, k): nn.Linear(d, n) for ty, k, n, _, _ in self.specs})
+        self.res_heads = nn.ModuleDict({hkey(ty, k): nn.Linear(d, n) for ty, k, n, r, _ in self.specs if r})
+        self.cls_emb = nn.ModuleDict({hkey(ty, k): nn.Embedding(n, d) for ty, k, n, _, _ in self.specs})
+        self.cls_emb[hkey("PART", "parent")] = nn.Embedding(self.pmax + 1, d)
+        self.res_vec = nn.ParameterDict({hkey(ty, k): nn.Parameter(torch.zeros(d)) for ty, k, _, r, _ in self.specs if r})
+        self.pointer = nn.Linear(d, d)
+        self.blueprint = nn.Linear(d, self.pmax)  # part count 1 .. parts_max
+
+    # ------------------------------------------------------------ open part (GRU over its emitted tokens)
+    def token_embedding(self, rows):
+        """GRU input of one emitted token from its flatten() rows [(field, class, residual)] (row 0 = token)."""
+        typ = F.TYPES[rows[0][1]]
+        e = self.type_emb.weight[rows[0][1]]
+        for f, k, r in rows[1:]:
+            key = hkey(typ, f)
+            e = e + self.cls_emb[key].weight[k]
+            if r is not None:
+                e = e + r * self.res_vec[key]
+        return e
+
+    def open_step(self, state, rows):
+        """One incremental GRU step (search: cached per node). PART resets the state first."""
+        if F.TYPES[rows[0][1]] == "PART":
+            state = torch.zeros(self.d)
+        return self.gru(self.token_embedding(rows)[None], state[None])[0]
+
+    def open_state_of(self, rows_list):
+        """GRU state after the open part's tokens so far (PART first), full recompute; zeros when none."""
+        state = torch.zeros(self.d)
+        for rows in rows_list:
+            state = self.open_step(state, rows)
+        return state
+
+    def open_states(self, token_rows):
+        """Full recompute: GRU state BEFORE each token of a program (zeros when no part is open, i.e. at the first
+        token and after POSE). token_rows: per token, its flatten() rows."""
+        out, state = [], torch.zeros(self.d)
+        for rows in token_rows:
+            out.append(state)
+            typ = F.TYPES[rows[0][1]]
+            state = torch.zeros(self.d) if typ in ("POSE", "BEGIN", "END") else self.open_step(state, rows)
+        return torch.stack(out)
+
+    # ------------------------------------------------------------ trunk
+    def forward(self, b):
+        """b: parts (B,P,N_IN), part_pad (B,P) True = padding, parents (B,P) long (-1 = root), open_feat (B,N_IN),
+        open_state (B,d), state (B,V,R,R) uint8, target (B,V,R,R) uint8, palette (B,8,3) in [0,1], pal_pad (B,8),
+        budget (B,) long, logd (B,1). Returns (s (B,d), pointer keys (B,1+P,d), memory (B,L,d), memory pad)."""
+        B, P = b["parts"].shape[:2]
+        k = self.kind.weight
+        if "open_state" not in b:
+            b = dict(b, open_state=torch.stack([self.open_state_of(r) for r in b["open_rows"]]))
+        par = b["parents"].clamp(min=-1)
+        par = torch.where(par < 0, torch.full_like(par, self.pmax), par)
+        pt = self.parts(b["parts"]) + self.order(torch.arange(P).expand(B, P)) + self.parent(par) + k[1]
+        op = self.open_mix(torch.cat([self.parts(b["open_feat"]), b["open_state"]], -1))[:, None] + k[5]
+        lut = torch.cat([torch.zeros(B, 1, 3), b["palette"]], 1)  # 0 = background
+        def rgb(x):  # (B,V,R,R) -> (B,V*3,R,R)
+            idx = x.long().clamp(max=lut.shape[1] - 1).flatten(1)
+            img = torch.gather(lut, 1, idx[..., None].expand(-1, -1, 3)).view(B, self.views, self.res, self.res, 3)
+            return img.permute(0, 1, 4, 2, 3).reshape(B, self.views * 3, self.res, self.res)
+        st, tg = rgb(b["state"]), rgb(b["target"])
+        cv = self.canvas(torch.cat([st.view(B, self.views, 3, self.res, self.res),
+                                    (tg - st).view(B, self.views, 3, self.res, self.res)], 2).flatten(1, 2)) + k[2]
+        cond = torch.cat([self.budget(b["budget"])[:, None], self.viewmask.expand(B, -1, -1),
+                          self.scale(b["logd"])[:, None]], 1) + k[3]
+        x = torch.cat([self.summary.expand(B, -1, -1) + k[0], self.null.expand(B, -1, -1) + k[0], pt, op, cv, cond,
+                       self.palette(b["palette"]) + k[4]], 1)
+        no = lambda n: torch.zeros(B, n, dtype=torch.bool)  # noqa: E731
+        pad = torch.cat([no(2), b["part_pad"], no(1 + cv.shape[1] + cond.shape[1]), b["pal_pad"]], 1)
+        h = self.norm(self.trunk(x, src_key_padding_mask=pad))
+        return h[:, 0], h[:, 1:2 + P], h, pad
+
+    # ------------------------------------------------------------ heads
+    def selector(self, typ):
+        return F.SELECTOR.get(typ)
+
+    def field_state(self, s, typ, sel=None):
+        """h for the fields of a `typ` token (B,d); sel = (B,) class of its variant selector, teacher-forced."""
+        h = s + self.type_emb.weight[F.TYPES.index(typ)]
+        if sel is not None:
+            h = h + self.cls_emb[hkey(typ, self.selector(typ))](sel)
+        return h
+
+    def field_logits(self, h, typ, key, coarse=None):
+        x = h if coarse is None else h + self.cls_emb[hkey(typ, key.replace(".fine", ".coarse"))](coarse)
+        logits = self.heads[hkey(typ, key)](x)
+        res = torch.tanh(self.res_heads[hkey(typ, key)](x)) / 2 if hkey(typ, key) in self.res_heads else None
+        return logits, res
+
+    def pointer_logits(self, h, keys, part_pad):
+        """(B, 1+P): null (root) first, then the parts; padding masked."""
+        logits = torch.einsum("bd,bpd->bp", self.pointer(h), keys)
+        return logits.masked_fill(torch.cat([torch.zeros_like(part_pad[:, :1]), part_pad], 1), float("-inf"))
+
+    def loss(self, b, y, masks=None):
+        """Teacher-forced loss of one target token per sample. y: type (B,) long; fields {key: (class (B,) long, -1 =
+        absent, residual (B,) float)} keyed by (typ, field) as flatten() names them; first (B,) bool = first PART
+        position, parts (B,) long = the program's part count. masks: {"token": (B,9)} | {(typ, key): (B,n)} bool."""
+        masks = masks or {}
+        s, keys, _, _ = self(b)
+        out = {}
+        tm = masks.get("token", torch.ones(len(s), len(F.TYPES), dtype=torch.bool))
+        out["token"] = Fn.nll_loss(masked_log_softmax(self.token_head(s), tm), y["type"])
+        ce, hub, n_ce, n_res = s.new_zeros(()), s.new_zeros(()), 0, 0
+        for ti, typ in enumerate(F.TYPES):
+            rows = y["type"] == ti
+            if not rows.any():
+                continue
+            sel_key = self.selector(typ)
+            sel = y["fields"].get((typ, sel_key), (None,))[0] if sel_key else None
+            h0 = self.field_state(s, typ)  # the selector itself is predicted without its own answer
+            h = h0 if sel is None else self.field_state(s, typ, sel.clamp(min=0))
+            for ty, key, n, has_r, _ in F.head_specs(self.t):
+                if ty != typ or (typ, key) not in y["fields"]:
+                    continue
+                cls, res = y["fields"][(typ, key)]
+                use = rows & (cls >= 0)
+                if not use.any():
+                    continue
+                if key == "parent":
+                    lp = self.pointer_logits(h, keys, b["part_pad"])
+                    target = torch.where(cls == self.pmax, torch.zeros_like(cls), cls + 1)
+                    m = masks.get((typ, key))
+                    if m is not None:  # legality layout: part k at k, root at parts_max -> root first
+                        m = torch.cat([m[:, self.pmax:], m[:, :lp.shape[1] - 1]], 1)
+                    lsm = masked_log_softmax(lp, torch.isfinite(lp) if m is None else (m & torch.isfinite(lp)))
+                    ce = ce - lsm[use, target[use]].sum()
+                    n_ce += int(use.sum())
+                    continue
+                coarse = None
+                if key.endswith(".fine"):
+                    coarse = y["fields"][(typ, key.replace(".fine", ".coarse"))][0].clamp(min=0)
+                logits, r = self.field_logits(h0 if key == sel_key else h, typ, key, coarse)
+                m = masks.get((typ, key), torch.ones_like(logits, dtype=torch.bool))
+                lsm = masked_log_softmax(logits[use], m[use])
+                ce = ce - lsm.gather(1, cls[use, None]).sum()
+                n_ce += int(use.sum())
+                if has_r and r is not None:
+                    pred = r[use].gather(1, cls[use, None])[:, 0]
+                    hub = hub + Fn.huber_loss(pred, res[use].clamp(-0.5, 0.5), reduction="sum", delta=0.1)
+                    n_res += int(use.sum())
+        out["fields"] = ce / max(n_ce, 1)
+        out["residual"] = hub / max(n_res, 1)
+        first = y.get("first")
+        if first is not None and first.any():
+            out["blueprint"] = Fn.cross_entropy(self.blueprint(s[first]), (y["parts"][first] - 1).clamp(0, self.pmax - 1))
+        else:
+            out["blueprint"] = s.new_zeros(())
+        out["total"] = out["token"] + out["fields"] + out["residual"] + 0.1 * out["blueprint"]
+        return out
+
+    @torch.no_grad()
+    def greedy_token(self, b, mask_fn=None):
+        """Greedy decode of ONE token for a batch of 1: flatten()-style rows [(field, class, residual)] (row 0 =
+        ("token", type)). mask_fn(typ, key, rows_so_far) -> bool mask or None (legality; None = all legal)."""
+        mask_fn = mask_fn or (lambda *a: None)
+        s, keys, _, _ = self(b)
+        m = mask_fn(None, "token", [])
+        lt = self.token_head(s)[0]
+        ti = int(torch.argmax(lt if m is None else lt.masked_fill(~torch.as_tensor(m), float("-inf"))))
+        typ = F.TYPES[ti]
+        rows = [("token", ti, None)]
+        sel_key, var = self.selector(typ), None
+        h = self.field_state(s, typ)
+        chosen = {}
+        for ty, key, n, has_r, when in F.head_specs(self.t):
+            if ty != typ or (when and var not in when and key != sel_key):
+                continue
+            if key.endswith(".fine") and key.replace(".fine", ".coarse") not in chosen:
+                continue
+            if key == "parent":
+                lp = self.pointer_logits(h, keys, b["part_pad"])[0]
+                mk = mask_fn(typ, key, rows)
+                if mk is not None:
+                    lp = lp.masked_fill(~torch.as_tensor(mk), float("-inf"))
+                j = int(torch.argmax(lp))
+                k = self.pmax if j == 0 else j - 1
+                rows.append((key, k, None))
+                chosen[key] = k
+                continue
+            coarse = torch.tensor([chosen[key.replace(".fine", ".coarse")]]) if key.endswith(".fine") else None
+            if ".present" not in key and any(r[0] == f"{key.split('.')[0].split('[')[0]}.present" and r[1] == 0
+                                             for r in rows):
+                continue  # an optional field that is absent
+            logits, r = self.field_logits(h, typ, key, coarse)
+            mk = mask_fn(typ, key, rows)
+            lg = logits[0] if mk is None else logits[0].masked_fill(~torch.as_tensor(mk), float("-inf"))
+            k = int(torch.argmax(lg))
+            rows.append((key, k, float(r[0, k]) if has_r and r is not None else None))
+            chosen[key] = k
+            if key == sel_key:
+                var = F.classes(self.t, self.t["tokens"][typ]["fields"][key])[k]
+                h = self.field_state(s, typ, torch.tensor([k]))
+        return rows
+
+
+def make(preset, cfg, table=None):
+    d, layers, heads = PRESETS[preset]
+    return BrainV1(cfg, d, layers, heads, table)

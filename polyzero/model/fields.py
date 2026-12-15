@@ -205,3 +205,37 @@ def _unflat_field(t, st, name, spec, vals):
 
 def zero_residuals(rows):
     return [(i, f, k, None if r is None else 0.0) for i, f, k, r in rows]
+
+
+def head_specs(t=None, cfg=None):
+    """Ordered heads of the table: [(token type, key, classes, residual?, when)] with key as flatten() names it
+    (`size[0]`, `translate[1].coarse`, `distance.sign`, ...). `classes` for bins heads = the quantiser's bins (for
+    translate: coarse = bins / fine, fine = fine); unit bins with a `top` from cfg limits need no cfg here."""
+    t = t or table()
+    out = []
+    for typ in TYPES:
+        spec_t = t["tokens"][typ]
+        for name in spec_t["order"]:
+            spec = spec_t["fields"][name]
+            when = tuple(spec.get("when", ()))
+            if spec["head"] == "pointer":
+                out.append((typ, name, t["parts_max"] + 1, False, when))
+                continue
+            if spec["head"] == "cat":
+                out.append((typ, name, len(classes(t, spec)), False, when))
+                continue
+            if spec.get("present"):
+                out.append((typ, f"{name}.present", 2, False, when))
+            if spec.get("sign"):
+                out.append((typ, f"{name}.sign", 2, False, when))
+            q = t["quant"][spec["quant"]]
+            for a in range(spec.get("axes", 1)):
+                f = f"{name}[{a}]" if "axes" in spec else name
+                if spec["quant"] == "translate":
+                    out += [(typ, f"{f}.coarse", q["bins"] // q["fine"], False, when),
+                            (typ, f"{f}.fine", q["fine"], True, when)]
+                elif spec["quant"] == "rotate":
+                    out.append((typ, f, round(360 / q["step_deg"]), True, when))
+                else:
+                    out.append((typ, f, q["bins"], True, when))
+    return out
