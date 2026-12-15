@@ -4,7 +4,22 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (15 Dec ~09:25, new account session) — START HERE
+## RESUME HERE (15 Dec ~14:40) — START HERE
+- Read docs/NEXT_SESSION_PROMPT.md (rules). Since 09:25:
+  - Wave-1 writers hit the usage limit ~10:00 and were RESUMED 14:33 (SendMessage to the same agents; their dirs
+    keep their work). Next: audit -> review -> merge each (gen_writer_audit / gen_writer_merge FAMILY A --base 591cd80),
+    then wave 2 (buildings-A, scifi-A) from the new base.
+  - Advisor rulings on throughput all implemented: native raster for candidates only (6a7626d, 4b7ad48), evidence
+    script scripts/raster_judge_equiv.py (trial 52/52 equal; full run on every kind still TO DO when a CPU slot is
+    free), D52 9(i) amendment row; top-up fallback stage (8767dba, 1b06f13; tested + end to end on the smoke copy).
+  - Smoke 3 PASSED (27 cells, 0 short); `final` on it OK (96 programs).
+  - Codec (step 7, review sec. 4 item 1): D54 pre-registration row written BEFORE the run (frame/size rules +
+    size floor rule); scripts/codec_bakeoff.py (needs --size-lo from scripts/codec_field_stats.py size_lo_rule on the
+    same pool), field table draft docs/m2/actions_v1_fields.yaml + polyzero/model/fields.py + tests/test_fields.py
+    (head round trip, evidence b). Bake-off NOT run yet: run it after wave-1 merges, when a writer slot frees
+    (<= 2 CPU-4 jobs). Then freeze before `final` (review items 2-3).
+
+## RESUME HERE (15 Dec ~09:25, new account session) (superseded)
 - Read docs/NEXT_SESSION_PROMPT.md (rules, environment). State since then:
   - Wave 1 writers RELAUNCHED ~09:05 as fresh background subagents with docs/m2/step6/prompts/prompt_<slug>_cont.md
     (the export lacked tests/test_gen.py: a copy was put in out/gen_<slug>/ref/; export fixed for wave 2, 7b91617).
