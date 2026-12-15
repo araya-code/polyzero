@@ -4,29 +4,27 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (15 Dec ~22:35, Claude Opus 5.5, senior thread in T3 Code) — START HERE
-Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md (T3 `delegate_task`). wip/m2 is pushed to origin after
-every merge (Arjun's standing permission). **The senior paused at 88 % of the Claude 5-hour limit (stop rule 90 %; reset
-00:30 IST).** PC fully ours until 16 Dec 16:00 IST (Arjun): up to 6 workers / 5 CPU-4 jobs.
+## RESUME HERE (16 Dec ~01:20, Claude Opus 5.5, senior thread in T3 Code) — START HERE
+Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token order** is strict (Arjun): Opus is the last
+model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
+ours until 16 Dec 16:00 IST: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
 **Running (T3 child threads of the senior thread; their completion wakes it):**
-- `rehearse_step7` (Gemini xhigh): scripts/ops/rehearse_step7.py, the whole step-7 chain in one command.
-- Writer medieval-A (Sonnet high) in /home/arjun/gen-writer-medieval-a: fixes shield/small/hard, then report and tests.
-- Wave-2 writers buildings-A and scifi-A (Sonnet high) in /home/arjun/gen-writer-{buildings,scifi}-a, base c9f5752.
+- `rehearse_step7` (Gemini xhigh), worktree t3-a81c10e1-d76a9eefcdba227b: its smoke run died with its last turn; restarted.
+- `writer_audit_multi` (sol): audit of Codex / Gemini writer logs; opens generator writing to them.
+- First review of `compact_transcript` (Gemini), worktree t3-8730b3a2-bbbb9f8dabe769c5.
+- First review of nature-A and medieval-A (Gemini): numbers, regenerated rows, sheets, code.
+- Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752: continued after the limit.
 
-**New strict rule (Arjun): Token order in docs/DELEGATION.md.** Opus is the last to run out; Codex and Gemini do the work and
-the first review; Sonnet only when both cannot. Next to start when Codex/Gemini reset (00:47 / 00:50 IST): the first
-reviews of 2 and 3 below, then `writer_audit_multi`. The three Sonnet writers now running finish their kinds.
+**Paused:** writer scifi-A, /home/arjun/gen-writer-scifi-a (base c9f5752, its PROGRESS.md has the state): goes to Codex or Gemini
+when writer_audit_multi is merged, else back to Sonnet after buildings-A.
 
-**Waits for senior review (nothing below is merged):**
-1. (d55_select is merged.)
-2. Writer nature-A, finished, /home/arjun/gen-writer-nature-a: worker says yield, codec, hard, flush PASS, coverage FAIL
-   (family-wide check, later), 113 tests passed. It says it ran one command with system python3, so the audit may flag it: read
-   that command before ruling. Then audit -> sheets (weak: palm_tree, rock_arch) -> gen_writer_merge.py nature A ... --base 591cd80.
-3. `compact_transcript` (DeepSeek free), worktree t3-8730b3a2-bbbb9f8dabe769c5: scripts/ops/compact.py --transcript.
-4. `doc_check` (Hy4 free), worktree t3-4e25c585-d566f71615a27932: docs/m2/doc_check.md, 15 rows; fix the real ones.
-
-**Wake-up:** a one-time T3 schedule wakes this thread at 00:36 IST (Claude limit reset) to continue cut workers.
+**Wave 1 isolation ruling (Opus, FINAL, 16 Dec):** all six writer logs of nature-A and medieval-A (two earlier sessions and
+the last one each, 560 calls) were audited. Every flag was read; none is a read outside DEST: division signs and sed patterns
+taken for paths, box heights named h1/h2, ToolSearch / Monitor / TaskStop calls inside DEST, and the allowed Blender written
+as .venv/../tools/blender/blender. **Isolation PASS for both.** After a good first review: in each DEST delete docs/WRITER_PROMPT.md (the
+senior put it there) and .pytest_cache, put tests/test_gen.py of 591cd80 back (missing in both), then
+gen_writer_merge.py nature A / medieval_fantasy A DEST --base 591cd80, gen_kind_hashes.py, pytest, push.
 
 **Watcher:** scheduled task f8d69387-871d-4d50-90ee-16717cf73a13, every 30 min, own T3 thread, Gemini low; writes
 out/ops/progress.md and must report every WASTING / STUCK / WRONG task (strict rule, docs/WATCHER.md, DELEGATION.md). A new senior thread must put its own

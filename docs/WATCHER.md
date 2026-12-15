@@ -16,7 +16,9 @@ You never work on a task yourself. One check = the steps below, then stop. Keep 
      files its brief does not name, or uses git commit/merge/push/stash; (d) the same error is in its last two checks;
      (e) it reports a result that its own output does not show.
    Also check the PC: `free -g` (available < 3 GB) and `df -h /home` (free < 10 GB) are problems of their own.
-   A model that has been thinking for less than 30 minutes is GOOD. A folder with no running thread is idle, not stuck.
+   A model that has been thinking for less than 30 minutes is GOOD. A folder with no running thread is idle, not stuck,
+   unless the top RESUME HERE block of docs/HANDOFF.md lists its task under **Running**: then it ended early = STUCK
+   (say why: usage limit, or it ended its turn while its job still ran).
 3. Write `out/ops/progress.md` (replace it): the time; one line per task: name, GOOD / WASTING / STUCK / WRONG, what it did in the
    last 30 minutes, what it does now; then one line with the usage from `bash scripts/ops/quota.sh` (Gemini
    shows "not signed in" from inside your thread: leave it out).
