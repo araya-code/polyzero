@@ -50,9 +50,10 @@ def _zero_pose(q):
     return {"t": "POSE", "translate": q.vlin([0.0, 0.0, 0.0]), "rotate": [q.rot(0.0)] * 3}
 
 
-def prefix_inputs(tokens, tgt, cfg, t=None, cache=None):
+def prefix_inputs(tokens, tgt, cfg, t=None, cache=None, bc=None):
     """Sample dict (samples.program_samples' keys except y / masks / first / n_parts) after `tokens`, plus the open
-    part's local ops ("local_ops", or None). cache: dict for the committed canvas / features by committed count."""
+    part's local ops ("local_ops", or None). cache: dict for the committed canvas / features by committed count (one
+    token lineage: copy it per child). bc: a kernel BuildCache for every build (search; None = the reference build)."""
     t = t or F.table()
     c = F.codec_options(t)
     cache = {} if cache is None else cache
@@ -63,7 +64,7 @@ def prefix_inputs(tokens, tgt, cfg, t=None, cache=None):
     if n_posed not in cache:
         if n_posed:
             done = A.decode(tokens[:poses[-1] + 1] + [{"t": "END"}], cfg, c=c)
-            built = build(done, cfg)
+            built = build(done, cfg, bc)
             feats, _, parents = part_features(done, built, centre=tgt.centre, d=tgt.d)
             canvas = state_canvas(built, *tgt.sphere, cfg)
         else:
@@ -85,7 +86,7 @@ def prefix_inputs(tokens, tgt, cfg, t=None, cache=None):
             prog = A.decode(tokens + [_zero_pose(A.Q(d, cp))] + [{"t": "END"}], cfg, c=cp)
             part = prog.parts[-1]
             local_ops = list(part.ops)
-            open_feat = open_part_features(part, local_ops, d, tokens[0]["palette"], tokens[0]["budget"], cfg)
+            open_feat = open_part_features(part, local_ops, d, tokens[0]["palette"], tokens[0]["budget"], cfg, bc)
         else:
             open_feat[48] = 1.0
     pal = tokens[0]["palette"]
@@ -94,7 +95,7 @@ def prefix_inputs(tokens, tgt, cfg, t=None, cache=None):
             "budget": tokens[0]["budget"], "logd": math.log(d), "local_ops": local_ops}
 
 
-def mask_fn_for(tokens, s, cfg, t, pmax):
+def mask_fn_for(tokens, s, cfg, t, pmax, bc=None):
     """Legality for BrainV1.greedy_token after `tokens` (s = prefix_inputs): token types, colour, pointer (model
     layout: root first), rule-B widths (w_max on the open part's local mesh)."""
     c = F.codec_options(t)
@@ -113,7 +114,8 @@ def mask_fn_for(tokens, s, cfg, t, pmax):
             kind = _value(t, typ, rows, "kind")
             if (typ, kind, base) in L.WIDTH_FIELDS:
                 sel = _value(t, typ, rows, "edges" if kind == "bevel" else "faces")
-                mesh, _ = _local(Part("open", s["local_ops"], None, 0, 0, "none"), cfg)
+                mesh, _ = _local(Part("open", s["local_ops"], None, 0, 0, "none"), cfg,
+                                 native=None if bc is None else bc.native)
                 wmax, _ = op_wmax(mesh, kind, sel, cfg, W.top_width(d, c), W.edges(d, c))
                 return L.field_mask(tokens, typ, key, t, d=d, wmax=wmax, c=c, kind=kind)
         return None

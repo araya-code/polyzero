@@ -238,46 +238,63 @@ class BrainV1(nn.Module):
     @torch.no_grad()
     def greedy_token(self, b, mask_fn=None):
         """Greedy decode of ONE token for a batch of 1: flatten()-style rows [(field, class, residual)] (row 0 =
-        ("token", type)). mask_fn(typ, key, rows_so_far) -> bool mask or None (legality; None = all legal)."""
+        ("token", type)). mask_fn(typ, key, rows_so_far) -> bool mask or None (legality; None = all legal).
+        = topk_tokens(K=1): one path for greedy and the beam."""
+        return self.topk_tokens(b, mask_fn, 1)[0][0][0]
+
+    def topk_tokens(self, b, mask_fn=None, k=16, trunk=None):
+        """The k most likely legal tokens of a batch of 1 by a field-level beam inside the token (fields in the
+        table order, each partial token keeps its own variant): [(rows, log-prob)] best first, ties broken by class
+        index (so k = 1 is the argmax path), and the trunk outputs (s, keys, h, pad) for the value head."""
         mask_fn = mask_fn or (lambda *a: None)
-        s, keys, _, _ = self(b)
-        m = mask_fn(None, "token", [])
-        lt = self.token_head(s)[0]
-        ti = int(torch.argmax(lt if m is None else lt.masked_fill(~torch.as_tensor(m), float("-inf"))))
-        typ = F.TYPES[ti]
-        rows = [("token", ti, None)]
-        sel_key, var = self.selector(typ), None
-        h = self.field_state(s, typ)
-        chosen = {}
+        s, keys, hm, pad = trunk if trunk is not None else self(b)
+
+        def lsm(logits, mk):
+            lg = logits if mk is None else logits.masked_fill(~torch.as_tensor(mk, device=logits.device),
+                                                              float("-inf"))
+            return torch.log_softmax(lg, -1)
+
+        def top(lp, n):
+            order = sorted(range(lp.shape[0]), key=lambda j: (-float(lp[j]), j))
+            return [j for j in order[:n] if torch.isfinite(lp[j])]
+
+        lt = lsm(self.token_head(s)[0], mask_fn(None, "token", []))
+        parts = []
+        for ti in top(lt, k):
+            typ = F.TYPES[ti]
+            parts.append({"rows": [("token", ti, None)], "lp": float(lt[ti]), "typ": typ, "var": None, "chosen": {},
+                          "h": self.field_state(s, typ)})
         for ty, key, n, has_r, when in F.head_specs(self.t):
-            if ty != typ or (when and var not in when and key != sel_key):
-                continue
-            if key.endswith(".fine") and key.replace(".fine", ".coarse") not in chosen:
-                continue
-            if key == "parent":
-                lp = self.pointer_logits(h, keys, b["part_pad"])[0]
-                mk = mask_fn(typ, key, rows)
-                if mk is not None:
-                    lp = lp.masked_fill(~torch.as_tensor(mk), float("-inf"))
-                j = int(torch.argmax(lp))
-                k = self.pmax if j == 0 else j - 1
-                rows.append((key, k, None))
-                chosen[key] = k
-                continue
-            coarse = torch.tensor([chosen[key.replace(".fine", ".coarse")]]) if key.endswith(".fine") else None
-            if ".present" not in key and any(r[0] == f"{key.split('.')[0].split('[')[0]}.present" and r[1] == 0
-                                             for r in rows):
-                continue  # an optional field that is absent
-            logits, r = self.field_logits(h, typ, key, coarse)
-            mk = mask_fn(typ, key, rows)
-            lg = logits[0] if mk is None else logits[0].masked_fill(~torch.as_tensor(mk), float("-inf"))
-            k = int(torch.argmax(lg))
-            rows.append((key, k, float(r[0, k]) if has_r and r is not None else None))
-            chosen[key] = k
-            if key == sel_key:
-                var = F.classes(self.t, self.t["tokens"][typ]["fields"][key])[k]
-                h = self.field_state(s, typ, torch.tensor([k]))
-        return rows
+            grown = []
+            for q in parts:
+                typ, sel_key = q["typ"], self.selector(q["typ"])
+                skip = ty != typ or (when and q["var"] not in when and key != sel_key) or \
+                    (key.endswith(".fine") and key.replace(".fine", ".coarse") not in q["chosen"]) or \
+                    (key != "parent" and ".present" not in key and any(
+                        r[0] == f"{key.split('.')[0].split('[')[0]}.present" and r[1] == 0 for r in q["rows"]))
+                if skip:
+                    grown.append(q)
+                    continue
+                if key == "parent":
+                    lp = lsm(self.pointer_logits(q["h"], keys, b["part_pad"])[0], mask_fn(typ, key, q["rows"]))
+                    for j in top(lp, k):
+                        c = self.pmax if j == 0 else j - 1
+                        grown.append(dict(q, rows=q["rows"] + [(key, c, None)], lp=q["lp"] + float(lp[j]),
+                                          chosen={**q["chosen"], key: c}))
+                    continue
+                coarse = (torch.tensor([q["chosen"][key.replace(".fine", ".coarse")]], device=s.device)
+                          if key.endswith(".fine") else None)
+                logits, r = self.field_logits(q["h"], typ, key, coarse)
+                lp = lsm(logits[0], mask_fn(typ, key, q["rows"]))
+                for j in top(lp, k):
+                    g = dict(q, rows=q["rows"] + [(key, j, float(r[0, j]) if has_r and r is not None else None)],
+                             lp=q["lp"] + float(lp[j]), chosen={**q["chosen"], key: j})
+                    if key == sel_key:
+                        g["var"] = F.classes(self.t, self.t["tokens"][typ]["fields"][key])[j]
+                        g["h"] = self.field_state(s, typ, torch.tensor([j], device=s.device))
+                    grown.append(g)
+            parts = sorted(grown, key=lambda q: -q["lp"])[:k]  # stable: equal log-probs keep their order
+        return [(q["rows"], q["lp"]) for q in parts], (s, keys, hm, pad)
 
 
 def load_weights(model, state_dict):

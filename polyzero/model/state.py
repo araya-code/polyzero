@@ -87,14 +87,15 @@ def full_canvas(parts, centre, radius, cfg):
     return out
 
 
-def open_part_features(part, ops, d, palette, budget, cfg):
-    """(N_IN,) features of the open part with `ops` emitted so far (prim first, no POSE), in its own local frame."""
+def open_part_features(part, ops, d, palette, budget, cfg, cache=None):
+    """(N_IN,) features of the open part with `ops` emitted so far (prim first, no POSE), in its own local frame.
+    cache: a kernel BuildCache (search: its native arm builds; the same bytes by D52 O2)."""
     f = np.zeros(N_IN)
     f[48] = 1.0
     p = Part(part.name, list(ops), None, part.color, 0, part.mirror)
     prog = Program("open", 1, list(palette), budget, [p])
     try:
-        built = build(prog, cfg)
+        built = build(prog, cfg, cache)
     except (KernelError, ValueError):
         f[49] = 1.0
         return f
