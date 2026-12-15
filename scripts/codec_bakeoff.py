@@ -163,7 +163,7 @@ def evaluate(job):
             return {"iou": 0.0, "gates": False, "contact": False, "codes": [f"error:{type(e).__name__}"]}
 
     for v in variants:
-        c = VARIANTS[v]
+        c = variants[v]
         try:
             tok = A.encode(prog, cfg, c)
         except Exception as e:  # noqa: BLE001
@@ -211,13 +211,16 @@ def main():
     ap.add_argument("--variants", default="W256,P256")
     ap.add_argument("--modes", default="exact,bins,jitter")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--size-lo", type=float, required=True,
+                    help="size range floor x D: D54 rule, from codec_field_stats.py size_lo_rule on the same pool")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     if os.environ.get("PYTHONHASHSEED") != "0":
         sys.exit("PYTHONHASHSEED=0 required")
     if a.workers > 4:
         sys.exit("at most 4 workers")
-    variants, modes = a.variants.split(","), a.modes.split(",")
+    variants = {v: {**VARIANTS[v], "size_range": [a.size_lo, 1.0]} for v in a.variants.split(",")}
+    modes = a.modes.split(",")
     jobs = [(n, s, variants, modes) for n, s in sources([k for k in a.kinds.split(",") if k], a.seeds)]
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -230,7 +233,7 @@ def main():
             if (i + 1) % 20 == 0:
                 print(f"{i + 1}/{len(jobs)} {time.time() - t0:.0f}s", flush=True)
     s = {"n": len(rows), "errors": [r for r in rows if "error" in r], "wall_s": round(time.time() - t0),
-         "variants": {v: VARIANTS[v] for v in variants}, "summary": summary(rows, variants, modes)}
+         "variants": variants, "summary": summary(rows, variants, modes)}
     (out / "summary.json").write_text(json.dumps(s, indent=1, sort_keys=True))
     print(json.dumps(s["summary"], indent=1))
 
