@@ -1,0 +1,92 @@
+# actions_v1 field table: the one source for the codec's heads (step-7 advisor review Q1, "what to freeze").
+# DRAFT until the D54 bake-off picks the POSE frame and size bins and wave 4 fixes the role vocabulary; then frozen
+# with a DECISIONS row (sha256 of this file, actions.py, normal_form.py, width_mask.py, default.yaml model.actions_v1).
+# polyzero/model/fields.py reads it: tokens <-> [(token, field, class, residual)]; tests/test_fields.py checks the
+# head round trip (evidence b) on the seen sets.
+#
+# head kinds
+#   cat      categorical over `classes` (a list, or `range: [lo, hi]` of integers); no residual
+#   pointer  an earlier part's index (0 .. parts_max-1) or `root`; masked to existing parts
+#   sign     +1 / -1 (only fields that can be negative)
+#   present  the optional field is there or not (then its value fields follow)
+#   bins     the codec's bin index (`quant`, see below) + a residual in step units, clipped to +-0.5 (`clip`)
+# quantisers (polyzero/model/actions.py Q, numbers x D = the program's built AABB diagonal):
+#   translate  linear, translate_bins over translate_range; head = coarse (bins / fine) then fine, fine conditioned
+#              on coarse; index = fine * coarse_bin + f
+#   size       log, size_bins over size_range
+#   length     log, length_bins over length_range (sign apart)
+#   rotate     rotate_step_deg classes (360 / step), residual in degrees / step
+#   unit       unit_bins over (0, top]; top = 1, or the field's `top`
+# order = the decoding (conditioning) order inside a token; the token type comes first, then `kind` / `type` / `mode`.
+version: draft-2
+frozen: false
+quant:
+  translate: {bins: 2048, fine: 32, range: [-1.0, 1.0]}  # 0.001 D steps; coarse 64 x fine 32
+  size: {bins: 256, range: [0.001, 1.0]}               # D54: bins 128|256 by the bake-off; floor by the size_lo rule (0.001 on the pilots)
+  length: {bins: 32, range: [0.0005, 0.5]}
+  rotate: {step_deg: 7.5}
+  unit: {bins: 32}
+pose_frame: world                                      # D54: world | parent
+parts_max: 48
+palette_max: 8
+roles: [other]                                         # after wave 4: the merged train kinds' blueprint roles
+tokens:
+  BEGIN:                                               # conditions, not predicted: D, palette, budget
+    order: []
+  PART:
+    order: [parent, colour, role, mirror]
+    fields:
+      parent: {head: pointer}
+      colour: {head: cat, range: [0, 7]}               # < the program's palette size (legality mask)
+      role: {head: cat, classes: roles}
+      mirror: {head: cat, classes: [none, x, y]}
+  PRIM:
+    order: [type, segments, rings, subdiv, minor_segments, thickness, size]
+    fields:
+      type: {head: cat, classes: [box, wedge, cyl, cone, uvsphere, icosphere, torus]}
+      segments: {head: cat, range: [3, 16], when: [cyl, cone, uvsphere, torus]}
+      rings: {head: cat, range: [3, 16], when: [uvsphere]}
+      subdiv: {head: cat, range: [1, 2], when: [icosphere]}
+      minor_segments: {head: cat, range: [3, 8], when: [torus]}
+      thickness: {head: bins, quant: unit, top: 0.5, residual: unit, when: [torus]}   # raw (0, 0.5) binned
+      size: {head: bins, quant: size, axes: 3, residual: size}
+  PRE:                                                 # only when an array / mirror follows (normal form)
+    order: [translate, rotate]
+    fields:
+      translate: {head: bins, quant: translate, axes: 3, residual: pre_t}
+      rotate: {head: bins, quant: rotate, axes: 3, residual: pre_r}
+  OP:
+    order: [kind, axis, faces, edges, mode, segments, factor, position, width, distance, inset]
+    fields:
+      kind: {head: cat, classes: [taper, loopcut, inset, extrude, bevel]}
+      axis: {head: cat, classes: [x, y, z], when: [taper, loopcut]}
+      faces: {head: cat, classes: [top, bottom, side, side_+x, side_-x, side_+y, side_-y, all], when: [inset, extrude]}
+      edges: {head: cat, classes: [top_ring, bottom_ring, all], ring_max: null, when: [bevel]}  # + ring_0..ring_max as measured
+      mode: {head: cat, classes: [region, individual], when: [extrude]}
+      segments: {head: cat, range: [1, 2], when: [bevel]}
+      factor: {head: bins, quant: unit, top: taper_factor_max, residual: unit, when: [taper]}
+      position: {head: bins, quant: unit, residual: unit, when: [loopcut]}
+      width: {head: bins, quant: length, residual: width, when: [inset, bevel]}         # > 0: no sign head
+      distance: {head: bins, quant: length, sign: true, residual: length, when: [extrude]}
+      inset: {head: bins, quant: length, present: true, residual: width, when: [extrude]}
+  ARRAY:
+    order: [mode, count, axis, angle, offset]
+    fields:
+      mode: {head: cat, classes: [linear, radial]}
+      count: {head: cat, range: [2, 32]}
+      axis: {head: cat, classes: [x, y, z], when: [radial]}
+      angle: {head: cat, classes: [360.0], when: [radial]}  # categorical: <= 16 distinct in the corpus (else unit bins over (0, 360])
+      offset: {head: bins, quant: translate, axes: 3, residual: offset, when: [linear]}
+  MIRROR_OP:
+    order: [axis]
+    fields:
+      axis: {head: cat, classes: [x, y]}
+  POSE:
+    order: [translate, rotate]
+    fields:
+      translate: {head: bins, quant: translate, axes: 3, residual: pose_t}
+      rotate: {head: bins, quant: rotate, axes: 3, residual: pose_r}
+  END:
+    order: []
+# the token-type grammar (which type may follow which) lives in polyzero/model/fields.py AFTER, checked against every
+# encoded seen program by tests/test_fields.py

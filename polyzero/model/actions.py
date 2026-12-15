@@ -150,9 +150,10 @@ def encode(program, cfg, c=None):
         tokens.append({"t": "PART", "parent": index[part.parent] if part.parent else None, "colour": part.color,
                        "role": "other", "mirror": part.mirror})
         prim = ops[0].params
-        tokens.append({"t": "PRIM", "type": prim["type"],
-                       **{k: v for k, v in prim.items() if k not in ("type", "size")},
-                       "size": q.vlog(prim["size"], "size")})
+        raw = {k: v for k, v in prim.items() if k not in ("type", "size")}
+        if "thickness" in raw:  # torus thickness, a raw number: unit bins over its limits + residual (review Q1)
+            raw["thickness"] = q.unit(raw["thickness"], cfg["limits"]["torus_thickness"][1])
+        tokens.append({"t": "PRIM", "type": prim["type"], **raw, "size": q.vlog(prim["size"], "size")})
         rest = ops[1:]
         pre = np.eye(4)
         if rest and rest[0].kind == "xform" and any(o.kind in ("array", "mirror") for o in rest[1:]):
@@ -220,6 +221,8 @@ def decode(tokens, cfg, residuals=True, c=None):
         i += 2
         p = {k: v for k, v in prim.items() if k not in ("t", "size")}
         p["size"] = [round(v, 4) for v in q.vunlog(prim["size"], "size", keep("size"))]
+        if "thickness" in p:
+            p["thickness"] = round(q.ununit(p["thickness"], keep("unit"), cfg["limits"]["torus_thickness"][1]), 4)
         ops = [Op("prim", p)]
         pre = np.eye(4)
         if tokens[i]["t"] == "PRE":
