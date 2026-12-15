@@ -38,7 +38,8 @@ Several models take turns on this repo. Each one continues from the last one's w
   1. Codex and Gemini do the normal work and the first review. 2. Free OpenCode models do small, clear jobs. 3. Sonnet only
   when Codex and Gemini cannot do the job or are at their limit, one worker at a time. 4. Opus designs, advises, assigns,
   judges reports and merges; it writes code only when a worker failed twice or the fix is a few lines. Before any long
-  job, Opus asks "can another model do this?" and delegates if yes. Details and limits: docs/DELEGATION.md, "Token order".
+  job, Opus asks "can another model do this?" and delegates if yes. Inside each provider, use
+  the smallest model and effort that can do the job. Table and limits: docs/DELEGATION.md.
 - **Quality first:** never trade model quality for convenience. All 4 families. Colour is a structure hint only;
   cIoU is report-only.
 - Tests that guard a fix must fail on the old code (mutation-check them).

@@ -67,12 +67,29 @@ run alone. Quotas still hold.
 ### T3 targets (`providerInstanceId`, `model`, `options`)
 | worker | target |
 |---|---|
-| `sol` | `codex`, `gpt-6.2-sol`, `reasoningEffort: high` |
+| `luna` | `codex`, `gpt-6-luna`, `reasoningEffort: medium` |
+| `terra` | `codex`, `gpt-6.1-terra`, `reasoningEffort: medium` |
+| `sol-medium` / `sol` | `codex`, `gpt-6.2-sol`, `reasoningEffort: medium` / `high` |
 | `astra` | `codex`, `gpt-6.3-astra`, `reasoningEffort: xhigh` |
 | `sonnet` / `sonnet-high` | `claudeAgent`, `claude-sonnet-5-5`, `effort: medium` / `high` |
 | `deepseek` / `deepseek-flash` | `opencode`, `opencode/deepseek-v4-pro` / `opencode/deepseek-v4.1-flash`, `variant: high` (small, clear tasks) |
 | `deepseek-free` / `hy4-free` | `opencode`, `opencode/deepseek-v4.1-flash-free` (`variant: high`) / `opencode/hy4-flash-free` (`variant: high`): no cost (Arjun, 15 Dec) |
 | `hydrogen` | `antigravity`, `gemini-4-hydrogen`, `thought_level: xhigh` (full access in T3 allowed by Arjun, 15 Dec evening) |
+
+### Pick the smallest model that can do the job (Arjun, 16 Dec: strict)
+| job | Codex | Gemini (`thought_level`) |
+|---|---|---|
+| run a command and report, tables, text fixes, renames (a free OpenCode model comes first) | `luna` | low |
+| small script or test with a complete spec, first review of a small tool | `terra` | medium |
+| normal code task, first review of normal code | `sol-medium` | high |
+| code near data, gates, audits, training or the decoder; generator kinds | `sol` (high) | xhigh |
+| hard bug after a failed try, bug hunt before a one-look run, design question when Opus is out | `astra` xhigh | xhigh |
+
+- Start at the lowest row that fits. A task that fails its review goes up one row, with the findings in the brief.
+- Never below the fourth row for kernel, decoder, Judge, legality, codec, gates, audits, data or training code: a hidden fault
+  there costs more than the tokens saved.
+- Always set the effort in the target; never leave the default, never use `max`, `ultra` or the `priority` tier.
+- `luna` and `terra` are new here (their rows are an estimate): judge the first two results of each, then correct this table.
 
 ## Watcher (every 30 minutes, small model)
 A T3 thread on `gemini-4-hydrogen` (`thought_level: low`) runs docs/WATCHER.md on a schedule: `scripts/ops/progress.py`
