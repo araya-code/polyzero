@@ -12,7 +12,6 @@ ours until 16 Dec 16:00 IST: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to
 **Running (T3 child threads of the senior thread; their completion wakes it):**
 - `rehearse_step7` (Gemini xhigh), worktree t3-a81c10e1-d76a9eefcdba227b: its smoke run died with its last turn; restarted.
 - `writer_audit_multi` (sol): audit of Codex / Gemini writer logs; opens generator writing to them.
-- `compact_transcript` (DeepSeek free), worktree t3-8730b3a2-bbbb9f8dabe769c5: first review said ACCEPT WITH FIXES; fixing.
 - `gen_report_merge` (sol): report.py merges part runs, for every later wave.
 - First review of nature-A and medieval-A (Gemini): numbers, regenerated rows, sheets, code.
 - Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752: continued after the limit.
@@ -31,7 +30,7 @@ gen_writer_merge.py nature A / medieval_fantasy A DEST --base 591cd80, gen_kind_
 out/ops/progress.md and must report every WASTING / STUCK / WRONG task (strict rule, docs/WATCHER.md, DELEGATION.md). A new senior thread must put its own
 thread id in docs/WATCHER.md. Pause it when nothing runs.
 
-**Merged this evening:** d55_select (scripts/d55_value_weight.py applies D55; needs a trained LeafHead and a 9(v) PASS first), beam_value (beam ranks by logp + w * V; w = 0 identical to before), compact (scripts/ops/compact.py: read rows, JSON and logs through it, 808 KB of rows -> 1.6 KB), identity_9v (scripts/identity_9v.py; only the full m1v2 set gives a counting verdict), train_speed (GPU nano15 bf16 1060 samples/s at batch 256, was 391-505), shakedown, beam (+ two senior fixes), canary_corrupt, T3 environment (t3.json, sparse worker
+**Merged this evening:** compact_transcript (`compact.py --transcript LOG.jsonl`: a worker's whole session 18-34x smaller), d55_select (scripts/d55_value_weight.py applies D55; needs a trained LeafHead and a 9(v) PASS first), beam_value (beam ranks by logp + w * V; w = 0 identical to before), compact (scripts/ops/compact.py: read rows, JSON and logs through it, 808 KB of rows -> 1.6 KB), identity_9v (scripts/identity_9v.py; only the full m1v2 set gives a counting verdict), train_speed (GPU nano15 bf16 1060 samples/s at batch 256, was 391-505), shakedown, beam (+ two senior fixes), canary_corrupt, T3 environment (t3.json, sparse worker
 worktrees, preflight, guard test), exact prefix build in build_prefix (prefix inputs about 1.8x faster, byte-identical).
 
 **Queue (start the next one when a slot frees):**

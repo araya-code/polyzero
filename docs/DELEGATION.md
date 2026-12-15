@@ -89,6 +89,7 @@ Data files reach the senior through `scripts/ops/compact.py` (spec docs/m2/tasks
 table, logs lose their repeated lines, JSON and Python become outlines. It is exact: code copies or computes every value.
 - Use: `python3 scripts/ops/compact.py FILE` (profile), `--by kind,budget,preset` (one line per group), `--rows
   --cols a,b --where k=v` (exact cells), `--max-lines 0` (no cut; needed for `--restore`). Use it before any `cat` of data.
+- `--transcript LOG.jsonl`: a worker's session as short lines; `--full N` prints the entry of file line N uncut.
 - A format it does not handle: a small model (`opencode` / `opencode/deepseek-v4.1-flash`, or `antigravity` at
   `thought_level: low`) adds a converter to the script, with a test. It never retypes the numbers itself.
 - Free text (long documents, transcripts): a small model rewrites it as compact facts: one fact per line, numbers, names
