@@ -36,7 +36,8 @@ def _smoke_store(tmp_path):
     return store_dir
 
 
-def test_shakedown_smoke_store(tmp_path):
+@pytest.mark.parametrize("dtypes", [None, "bf16"], ids=["default", "bf16-only"])
+def test_shakedown_smoke_store(tmp_path, dtypes):
     store_dir = _smoke_store(tmp_path)
     out_path = tmp_path / "shakedown.json"
     shakedown_step7.main([
@@ -47,7 +48,7 @@ def test_shakedown_smoke_store(tmp_path):
         "--warmup", "1",
         "--batch", "8",
         "--threads", "1",
-    ])
+    ] + (["--dtypes", dtypes] if dtypes is not None else []))
     assert out_path.exists()
     assert not list(tmp_path.glob("*.pt"))
     data = json.loads(out_path.read_text())
@@ -58,13 +59,19 @@ def test_shakedown_smoke_store(tmp_path):
     assert {"git", "config_sha256", "fields_sha256", "store_meta_sha256"} <= set(data["provenance"].keys())
     assert list(data["presets"].keys()) == ["nano5"]
     row = data["presets"]["nano5"]
-    assert set(row.keys()) == {
-        "params", "samples_s", "ms_step_mean", "ms_step_p95", "loss_fp32", "loss_bf16", "rel_diff"
-    }
+    measured_dtypes = {"fp32", "bf16"} if dtypes is None else {dtypes}
+    assert set(row) == {"params", "loss_fp32", "loss_bf16", "rel_diff"} | measured_dtypes
     assert row["params"] > 0
-    assert row["samples_s"] > 0
-    assert row["ms_step_mean"] > 0
-    assert row["ms_step_p95"] >= row["ms_step_mean"]
+    for dtype in measured_dtypes:
+        timing = row[dtype]
+        assert set(timing) == {
+            "samples_s", "samples_s_compute", "ms_step_mean", "ms_step_p95", "peak_memory_mb"
+        }
+        assert timing["samples_s_compute"] >= timing["samples_s"] > 0
+        assert timing["ms_step_mean"] > 0
+        assert timing["ms_step_p95"] == timing["ms_step_mean"]  # one timed step
+        assert timing["samples_s"] == pytest.approx(8000 / timing["ms_step_mean"])
+        assert timing["peak_memory_mb"] is None
     assert math.isfinite(row["loss_fp32"])
     assert math.isfinite(row["loss_bf16"])
     assert math.isfinite(row["rel_diff"]) and row["rel_diff"] >= 0
