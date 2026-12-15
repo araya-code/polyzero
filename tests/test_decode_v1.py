@@ -36,6 +36,8 @@ def test_prefix_inputs_equal_the_training_samples(path):
         fn = mask_fn_for(tokens[:s["i"]], got, CFG, t, t["parts_max"])
         assert np.array_equal(fn(None, "token", []), s["masks"]["token"])
         typ = F.TYPES[s["y"][0][1]]
+        if typ == "PART":
+            assert ("PART", "mirror") in s["masks"]
         for (ty, key), m in [(k, v) for k, v in s["masks"].items() if k != "token"]:
             want = np.asarray(m, bool)
             if key == "parent":  # legality layout (part k at k, root at parts_max) -> the model's (root first)
