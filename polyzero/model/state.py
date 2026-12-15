@@ -89,10 +89,10 @@ def full_canvas(parts, centre, radius, cfg):
 
 def build_prefix(program, cfg, cache):
     """Search builds must give the reference features byte for byte. BuildCache factors poses out
-    and composes them with the parent before moving vertices, changing float64 rounding. Keep the
-    same native op arm but apply transforms in reference order whenever there is an xform."""
+    and composes them with the parent before moving vertices, changing float64 rounding. With an xform,
+    keep the native op arm and the op-prefix cache, but apply the transforms in reference order."""
     if cache is not None and any(op.kind == "xform" for part in program.parts for op in part.ops):
-        return build(program, cfg, native=cache.native)
+        return build(program, cfg, native=cache.native, prefix=cache.prefix)
     return build(program, cfg, cache)
 
 

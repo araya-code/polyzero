@@ -4,23 +4,28 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (15 Dec ~20:30, Claude Opus 5.5, senior thread) — START HERE
-Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md (specs -> workers -> review -> merge; max 2 workers).
+## RESUME HERE (15 Dec ~21:10, Claude Opus 5.5, senior thread in T3 Code) — START HERE
+Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md (T3 `delegate_task`; max 2 workers). wip/m2 is
+pushed to origin after every merge (Arjun's standing permission).
 
-**Running** (worktree /home/arjun/pz-task-SLUG, branch wip/task/SLUG, log out/tasks/SLUG.log, PID out/tasks/SLUG.pid,
-result out/tasks/SLUG.summary; the script commits [unreviewed]; nothing is merged without the senior's review):
-- `beam` (Astra xhigh): token-level beam decoder + two legality gaps (a width field with no legal bin crashed greedy,
-  also inside STOP D; the part-mirror tier mask was never asked for). Spec docs/m2/tasks/beam.md.
-- `canary_corrupt` (Sol high): synthetic bad canaries (ADVISOR_QUEUE Q1, ruled); needed before `candidates` runs.
-Merged 20:32: `shakedown` (c529dce). GPU, batch 256: nano15 only ~505 samples/s in bf16 (plan: 1-2k); the per-sample Python GRU
-is about half of the step -> task train_speed.
+**Running (T3 child threads of the senior thread; their completion wakes it; find them in the T3 thread list):**
+- `train_speed` (Astra xhigh): worktree ~/.t3/worktrees/polyzero-m2/t3-cd322321-86ec38742c55cef9, branch
+  t3/speed-up-training, uncommitted edits. Review: the diff there, the Check, then the senior measures the GPU
+  (shakedown_step7.py, batch 256, goal >= 1.7x nano15 bf16 against 505 samples/s) and commits + merges.
+  If Codex ran out (74 % of its 5-hour window at 21:01), the edits are still there: continue with sonnet-high.
+- Generator writer medieval-A (Sonnet high) in /home/arjun/gen-writer-medieval-a: fixes shield/small/hard (89.5 %, bar
+  90 %), merged report, tests. Then: audit its transcript (scripts/gen_writer_audit.py) -> review sheets + report ->
+  gen_writer_merge.py medieval_fantasy ... --base 591cd80.
 
-**Queue (specs written; start the next one when a slot frees):**
-1. Wave-1 writers, the critical path to the dataset (Claude subagents only): medieval-A, then nature-A. State and steps:
-   "Wave-1 writers" in the block below.
-2. `train_speed` (astra): after beam is merged; must land before S is fixed.
-3. `beam_value` (astra): after beam + train_speed. 4. `identity_9v` (sol): after beam_value.
-Then: the pre-registration row for the real step-7 runs (S needs the shakedown on real wave data on the GPU).
+**Merged this evening:** shakedown, beam (+ two senior fixes), canary_corrupt, T3 environment (t3.json, sparse worker
+worktrees, preflight, guard test), exact prefix build in build_prefix (prefix inputs about 1.8x faster, byte-identical).
+
+**Queue (start the next one when a slot frees):**
+1. Writer nature-A: brief + state in docs/m2/step6/prompts/t3_brief_writer.md (short: merge report, sheets, tests).
+   Then wave 2.
+2. `beam_value` (astra) after train_speed is merged. 3. `identity_9v` (sol) after beam_value.
+4. Senior: the pre-registration row for the real step-7 runs (S from a GPU shakedown on real wave data; value_weight
+   grid {0, 1, 3, 10} on val-A). 5. p48 regression again after beam_value (timing run, alone, load < 1).
 
 ## RESUME HERE (15 Dec ~19:45, Claude Opus 5.5) (superseded; details still valid)
 Start prompt (any model, any tool in T3 Code, folder /home/arjun/polyzero-m2):

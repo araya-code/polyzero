@@ -69,3 +69,32 @@ def test_prefix_cache_is_capped():
 
 def test_prefix_cache_is_off_by_default():
     assert BuildCache(CFG).prefix is None
+
+
+def reference(program, native=None, prefix=None):
+    """outcome() of an uncached build, with the mesh seams (transforms applied in op order)."""
+    try:
+        parts = build(program, CFG, native=native, prefix=prefix)
+    except (KernelError, IRError) as e:
+        return ("error", type(e).__name__, getattr(e, "code", str(e)), getattr(e, "part", None), getattr(e, "op_index", None))
+    return [(p.name, p.parent, p.mesh.verts.tobytes(), tuple(p.mesh.faces), sorted(p.mesh.seams), p.frame.tobytes())
+            for p in parts]
+
+
+@pytest.mark.parametrize("native", [False, "scalar"])
+@pytest.mark.parametrize("path", PROGRAMS, ids=lambda p: p.stem)
+def test_reference_order_build_resumes_from_the_prefix_cache(path, native):
+    """build(..., prefix=) = the plain build byte for byte (BuildCache's factored poses are not: float noise)."""
+    program = ir.load(path)
+    bc = BuildCache(CFG, prefix=True, native=native)
+    for n, prog in enumerate(walk(program)):
+        want = reference(prog)
+        assert reference(prog, bc.native, bc.prefix) == want, (path.stem, n)
+        assert reference(prog, bc.native, bc.prefix) == want, (path.stem, n, "replay")  # the cache was not moved
+    assert bc.prefix.reused > 0
+
+
+def test_prefix_build_refuses_a_build_cache():
+    bc = BuildCache(CFG, prefix=True)
+    with pytest.raises(ValueError, match="prefix"):
+        build(ir.load(PROGRAMS[0]), CFG, bc, prefix=bc.prefix)

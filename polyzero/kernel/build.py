@@ -382,15 +382,19 @@ def _reflected(item, axes):
     return Mesh(verts, faces, item.mesh.seams), m @ item.frame @ m
 
 
-def build(program, cfg, cache=None, *, native=None) -> list:
+def build(program, cfg, cache=None, *, native=None, prefix=None) -> list:
     """Return [PartMesh]: parts by depth then name, each followed by its mirror copies.
 
     With a BuildCache, meshes equal the plain build up to float noise and carry key/place. `native` (a
-    polyzero.native.Arm; uncached builds only, for the equivalence guards): the native step, same bytes."""
-    if native is not None and cache is not None:
-        raise ValueError("native: pass it on the BuildCache for a cached build")
+    polyzero.native.Arm; uncached builds only, for the equivalence guards): the native step, same bytes. `prefix` (a
+    BuildCache's _PrefixLRU; uncached builds only): resume every part from its longest cached op prefix, transforms
+    applied in op order, so the result is byte-identical to the plain build (a cached build moves poses: float noise)."""
+    if (native is not None or prefix is not None) and cache is not None:
+        raise ValueError("native / prefix: pass them on the BuildCache for a cached build")
     if _REFERENCE[0] or getattr(_observer, "uncached_only", False):  # the NF trace (width_nf) observer
         require_python(cache, native)
+    if prefix is not None and getattr(_observer, "uncached_only", False):  # resumed ops would not be reported
+        raise RuntimeError("build with a cache while width_nf.trace observes")
     errors, program = analyse(program, cfg, getattr(cache, "norm", None))
     if errors:
         raise IRError("; ".join(errors))
@@ -408,8 +412,8 @@ def build(program, cfg, cache=None, *, native=None) -> list:
     for part in order:
         outer = frames[part.parent] if part.parent else _EYE4.copy()
         if cache is None:
-            mesh, rigid = _local(part, cfg, native=native)
-            mesh.verts = mesh.verts @ outer[:3, :3].T + outer[:3, 3]
+            mesh, rigid = _local(part, cfg, prefix=prefix, native=native)
+            mesh = mesh.moved(outer)  # a new mesh: the prefix cache keeps the unplaced one
             key = place = None
         else:
             local, rigid, pose, key = _cached(part, cfg, cache)

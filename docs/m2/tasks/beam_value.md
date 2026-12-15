@@ -1,4 +1,7 @@
-# Task beam_value: LeafHead scoring in the beam (step-8 arm A complete). START ONLY AFTER `beam` IS MERGED.
+# Task beam_value: LeafHead scoring in the beam (step-8 arm A complete). START ONLY AFTER `train_speed` IS MERGED.
+
+Already done by the senior: the exact prefix build (`state.build_prefix` -> `build(..., native=, prefix=)`) resumes op
+prefixes byte-identically with transforms in op order. Keep it; every build in this task goes through build_prefix.
 
 Goal: `decode_v1.beam(..., value_weight=0.0)` ranks children by `score = logp + value_weight * V`, V = the LeafHead value
 of the child (polyzero/model/value_data.py, train_value_step7.batch_inputs), clipped to [0, 1]. value_weight = 0 must run
