@@ -51,6 +51,7 @@ Timing runs still run alone. Quotas still hold.
 | `astra` | `codex`, `gpt-6.3-astra`, `reasoningEffort: xhigh` |
 | `sonnet` / `sonnet-high` | `claudeAgent`, `claude-sonnet-5-5`, `effort: medium` / `high` |
 | `deepseek` / `deepseek-flash` | `opencode`, `opencode/deepseek-v4-pro` / `opencode/deepseek-v4.1-flash`, `variant: high` (small, clear tasks) |
+| `deepseek-free` / `hy4-free` | `opencode`, `opencode/deepseek-v4.1-flash-free` (`variant: high`) / `opencode/hy4-flash-free` (`variant: high`): no cost (Arjun, 15 Dec) |
 | `hydrogen` | `antigravity`, `gemini-4-hydrogen`, `thought_level: xhigh` (full access in T3 allowed by Arjun, 15 Dec evening) |
 
 ## Watcher (every 30 minutes, small model)
@@ -69,9 +70,11 @@ table, logs lose their repeated lines, JSON and Python become outlines. It is ex
   and file:line copied exactly, nothing left out silently, and a last line that lists what was dropped.
 - The senior always reads the original of: the diff it merges, the tests that guard a fix, and the numbers behind a gate,
   a freeze or a pre-registered rule.
-OpenCode models are allowed for small, clear tasks (Arjun, 15 Dec). They need API balance: on 15 Dec
-21:20 IST the balance was empty, so `deepseek*` is OUT until Arjun adds some; use `hydrogen` for those tasks. No free-tier model gets unpublished project data
-beyond the task: free tiers may keep what they are sent.
+OpenCode (Arjun, 15 Dec): use the **free** models (`deepseek-free`, `hy4-free`) for small, clear tasks where they save Claude
+tokens. The paid ones (`deepseek`, `deepseek-flash`) have no balance: out. Free services may keep what they are sent, so
+a free model works only in a sparse worktree (`isolation: "worktree"`, no held-out files) and its brief forbids every path
+outside it: no transcripts, no ~/.claude or ~/.t3, no user details. No decoder, kernel, judge or decision work.
+The senior reviews the result like any other.
 
 ## Fallback: delegate.sh (a senior outside T3)
 `scripts/ops/delegate.sh WORKER docs/m2/tasks/<slug>.md <slug>` in the background, plus
