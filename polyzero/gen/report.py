@@ -14,14 +14,17 @@ Per kind x budget x preset over seeds 0..N-1:
   contact sheets (16 random yielded samples per kind), YAML bytes per program, generation programs/s on
   `workers` processes (one thread each).
 Writes report.md, report.json, rows.jsonl, sheet_<kind>.png and samples/*.yaml under --out.
+Use --merge DIR[:kind,kind] DIR[:kind] ... to report on combined part runs.
 """
 import argparse
+import ast
 import hashlib
 import json
 import multiprocessing as mp
 import os
 import time
 from collections import Counter
+from importlib.util import resolve_name
 from pathlib import Path
 
 import numpy as np
@@ -31,7 +34,8 @@ KIND_TAG = {"tilted": "tilted", "open_frame": "open_frame", "thin": "thin", "axi
             "small_colour": None}
 COVERAGE = ("linear_array", "radial_array", "mirror_op", "part_mirror", "pre_xform", "taper", "loopcut",
             "extrude", "inset", "bevel", "depth_2")
-ACTIONS = Path(__file__).resolve().parents[1] / "model" / "actions.py"
+GEN = Path(__file__).resolve().parent
+ACTIONS = GEN.parent / "model" / "actions.py"
 
 
 def _init():
@@ -170,6 +174,33 @@ def _cells(kinds_filter=None):
     return out
 
 
+def _code(kind_module):
+    """Hash the kind, grammar and each parts module explicitly imported by the kind."""
+    path = Path(kind_module.__file__).resolve()
+    source = path.read_bytes()
+    sources = {path: source, GEN / "grammar.py": (GEN / "grammar.py").read_bytes()}
+    prefix = f"{__package__}.parts_"
+    for node in ast.walk(ast.parse(source, filename=str(path))):
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            module = resolve_name("." * node.level + (node.module or ""), kind_module.__package__)
+            names = [module, *(f"{module}.{alias.name}" for alias in node.names)]
+        else:
+            continue
+        for name in names:
+            if name.startswith(prefix) and "." not in name[len(prefix):]:
+                part = GEN / f"{name.rsplit('.', 1)[1]}.py"
+                if part not in sources:
+                    sources[part] = part.read_bytes()
+    return {p.relative_to(GEN.parent.parent).as_posix(): hashlib.sha256(data).hexdigest()
+            for p, data in sorted(sources.items())}
+
+
+def _row_key(row):
+    return row["kind"], row["budget"], row["preset"], row["seed"]
+
+
 def summarise(rows, cfg):
     from . import registry
     kinds = registry()
@@ -203,15 +234,17 @@ def summarise(rows, cfg):
     tiers, presets = ("tiny", "small", "medium"), ("plain", "varied", "hard")
     table.sort(key=lambda t: (list(kinds).index(t["kind"]), tiers.index(t["budget"]), presets.index(t["preset"])))
 
+    present = dict.fromkeys(r["kind"] for r in rows)
     hard = {}
     for tag, bar in HARD_BARS.items():
-        pool = [k for k, m in kinds.items() if KIND_TAG[tag] is None or KIND_TAG[tag] in m.TAGS]
+        pool = [k for k, m in kinds.items() if k in present and (KIND_TAG[tag] is None or KIND_TAG[tag] in m.TAGS)]
         rs = [r for r in rows if r["preset"] == "hard" and r["kind"] in pool and r.get("features")]
         hit = sum(r["features"][tag] for r in rs)
         per_kind = {k: round(sum(r["features"][tag] for r in rs if r["kind"] == k)
                              / max(sum(r["kind"] == k for r in rs), 1), 3) for k in pool}
-        hard[tag] = {"pool": pool, "n": len(rs), "hits": hit, "share": hit / max(len(rs), 1), "bar": bar,
-                     "ok": hit / max(len(rs), 1) >= bar, "per_kind": per_kind}
+        share = hit / len(rs) if rs else None
+        hard[tag] = {"pool": pool, "n": len(rs), "hits": hit, "share": share, "bar": bar,
+                     "ok": share is None or share >= bar, "per_kind": per_kind}
 
     good = [r for r in rows if r.get("yielded")]
     cover = {}
@@ -285,10 +318,21 @@ def _fmt_pct(x):
     return f"{100 * x:.1f}%"
 
 
+def _speed(meta):
+    t = meta["throughput"]
+    return (f"{t['programs_per_s']:.1f} programs/s on {meta['workers']} processes "
+            f"({t['n']} programs, {t['wall_s']:.1f} s; mean {1000 * t['mean_s']:.0f} ms per program per process)")
+
+
 def markdown(meta, s, sheets):
+    run = f"seeds 0..{meta['seeds'] - 1} per cell"
+    if "parts" in meta:
+        run += f" across {len(meta['parts'])} parts"
+    else:
+        run += (f"; workers {meta['workers']} (1 thread each); PYTHONHASHSEED={meta['pythonhashseed']}; "
+                f"wall {meta['wall_s']:.0f} s")
     L = ["# M2 step 4: procedural generator pilot", "",
-         f"seeds 0..{meta['seeds'] - 1} per cell; workers {meta['workers']} (1 thread each); "
-         f"PYTHONHASHSEED={meta['pythonhashseed']}; wall {meta['wall_s']:.0f} s", "",
+         run, "",
          f"`polyzero/model/actions.py` sha256 `{meta['actions_sha256']}`", "",
          "## Yield and codec", "",
          "yield = builds and passes every full Judge gate. codec = yielded programs whose round trip has IoU >= 0.995 "
@@ -305,8 +349,10 @@ def markdown(meta, s, sheets):
           "## Hard preset feature shares", "",
           "| tag | pool | n | share | bar | ok | per kind |", "|---|---|---|---|---|---|---|"]
     for tag, h in s["hard"].items():
-        L.append(f"| {tag} | {', '.join(h['pool'])} | {h['n']} | {_fmt_pct(h['share'])} | {_fmt_pct(h['bar'])} "
-                 f"| {'yes' if h['ok'] else 'NO'} | {', '.join(f'{k} {v:.2f}' for k, v in h['per_kind'].items())} |")
+        share = _fmt_pct(h["share"]) if h["n"] else "n/a"
+        ok = ("yes" if h["ok"] else "NO") if h["n"] else "n/a"
+        L.append(f"| {tag} | {', '.join(h['pool'])} | {h['n']} | {share} | {_fmt_pct(h['bar'])} "
+                 f"| {ok} | {', '.join(f'{k} {v:.2f}' for k, v in h['per_kind'].items())} |")
     keys = list(s["coverage_total"])
     L += ["", "## Coverage (yielded programs with the feature)", "",
           "| kind | " + " | ".join(keys) + " |", "|---|" + "---|" * len(keys)]
@@ -327,14 +373,102 @@ def markdown(meta, s, sheets):
     for k, b in s["bytes"].items():
         L.append(f"- YAML bytes per program, {k}: mean {b['mean']}, median {b['median']}"
                  + (f", max {b['max']}" if "max" in b else ""))
-    L += [f"- generation: {meta['throughput']['programs_per_s']:.1f} programs/s on {meta['workers']} processes "
-          f"({meta['throughput']['n']} programs, {meta['throughput']['wall_s']:.1f} s; "
-          f"mean {1000 * meta['throughput']['mean_s']:.0f} ms per program per process)", "",
-          "## Contact sheets", ""]
+    if "parts" in meta:
+        for part in meta["parts"]:
+            L.append(f"- `{part['folder']}` ({', '.join(part['kinds'])}, {part['rows']} rows). Generation ran at "
+                     f"{_speed(part)}.")
+    else:
+        L.append(f"- generation: {_speed(meta)}")
+    L += ["", "## Contact sheets", ""]
     for kind, w in sheets.items():
         L.append(f"- `{w['png']}`: game view + front, 16 random yielded samples (budget/preset/seed: "
                  f"{', '.join(w['samples'])}); YAML in `samples/`")
     return "\n".join(L) + "\n"
+
+
+def _merge_parts(specs):
+    from . import registry
+
+    kinds = registry()
+    rows, code, parts = {}, {}, []
+    seeds, actions = None, None
+    for spec in specs:
+        folder, sep, names = spec.partition(":")
+        requested = names.split(",") if sep else None
+        path = Path(folder)
+        report = json.loads((path / "report.json").read_text())
+        meta = report["meta"]
+        n = meta["seeds"]
+        if type(n) is not int or n < 1 or (seeds is not None and n != seeds):
+            raise ValueError(f"{folder}: inconsistent seed count {n!r} (expected {seeds or 'a positive integer'})")
+        seeds = n
+        if actions is not None and actions != meta["actions_sha256"]:
+            raise ValueError(f"{folder}: actions_sha256 differs between parts")
+        actions = meta["actions_sha256"]
+
+        stored = report.get("code", {})
+        counts = Counter()
+        with (path / "rows.jsonl").open() as fh:
+            for line in fh:
+                row = json.loads(line)
+                kind = row["kind"]
+                if requested is not None and kind not in requested:
+                    continue
+                if kind not in counts:
+                    if kind not in kinds:
+                        raise ValueError(f"{folder}: unknown kind {kind!r}")
+                    if kind not in code:
+                        code[kind] = _code(kinds[kind])
+                    saved = stored.get(kind) if isinstance(stored, dict) else None
+                    if saved != code[kind]:
+                        reason = "is missing" if saved is None else "differs from current code"
+                        raise ValueError(f"{folder}: {kind} code {reason}")
+                key = _row_key(row)
+                if key in rows:
+                    raise ValueError(f"{folder}: duplicate row {key}")
+                if type(key[3]) is not int or not 0 <= key[3] < seeds:
+                    raise ValueError(f"{folder}: invalid seed in row {key}, expected 0..{seeds - 1}")
+                rows[key] = row
+                counts[kind] += 1
+        for kind in requested if requested is not None else stored:
+            if kind not in counts:
+                raise ValueError(f"{folder}: no rows for kind {kind!r}")
+        if not counts:
+            raise ValueError(f"{folder}: no rows")
+        parts.append({"folder": folder, "kinds": sorted(counts), "rows": sum(counts.values()),
+                      "workers": meta["workers"], "throughput": meta["throughput"]})
+
+    expected = dict.fromkeys(_cells(code))
+    actual = Counter(key[:3] for key in rows)
+    for cell in actual:
+        if cell not in expected:
+            raise ValueError(f"unexpected cell {cell}")
+    for cell in expected:
+        if actual[cell] != seeds:
+            raise ValueError(f"cell {cell} has {actual[cell]} seeds, expected 0..{seeds - 1}")
+    return list(rows.values()), {"seeds": seeds, "actions_sha256": actions, "parts": parts}, code
+
+
+def _write_report(rows, out, cfg, meta, code):
+    rows.sort(key=_row_key)
+    s = summarise(rows, cfg)
+    out.mkdir(parents=True, exist_ok=True)
+    with (out / "rows.jsonl").open("w") as fh:
+        for r in rows:
+            fh.write(json.dumps(r, sort_keys=True) + "\n")
+    sheets = contact_sheets(rows, out, cfg)
+    meta["actions_sha256_expected_prefix_ok"] = meta["actions_sha256"].startswith("75e2d3c4")
+    meta["verdict"] = {
+        "yield": "PASS" if all(c["yield"] >= 0.90 for c in s["cells"]) else "FAIL",
+        "codec": "PASS" if all(c["codec_pass"] == c["codec_n"] for c in s["cells"]) else "FAIL",
+        "hard": "PASS" if all(h["ok"] for h in s["hard"].values()) else "FAIL",
+        "coverage": "PASS" if not s["coverage_gaps"] else "FAIL",
+        "flush": "PASS" if s["checks"]["flush_assert_ok"] == s["checks"]["programs_built"] else "FAIL",
+    }
+    (out / "report.json").write_text(json.dumps({"meta": meta, "code": code, **s, "sheets": sheets},
+                                              indent=1, default=float))
+    (out / "report.md").write_text(markdown(meta, s, sheets))
+    return meta["verdict"]
 
 
 def main(argv=None):
@@ -344,14 +478,26 @@ def main(argv=None):
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--kinds", default="")
     ap.add_argument("--throughput-seeds", type=int, default=20)
+    ap.add_argument("--merge", nargs="+", metavar="DIR[:KIND,...]", help="combine generator part runs")
     a = ap.parse_args(argv)
-    if a.workers > 4:
-        raise SystemExit("at most 4 workers")
+    from . import registry
     from .grammar import config
     cfg = config()
     out = Path(a.out)
+    if a.merge:
+        try:
+            rows, meta, code = _merge_parts(a.merge)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            ap.exit(1, f"merge refused: {exc}\n")
+        verdict = _write_report(rows, out, cfg, meta, code)
+        print(json.dumps(verdict))
+        return verdict
+    if a.workers > 4:
+        raise SystemExit("at most 4 workers")
     out.mkdir(parents=True, exist_ok=True)
     cells = _cells([k for k in a.kinds.split(",") if k])
+    kinds = registry()
+    code = {kind: _code(kinds[kind]) for kind in dict.fromkeys(k for k, _, _ in cells)}
     jobs = [(k, b, p, s) for (k, b, p) in cells for s in range(a.seeds)]
     ctx = mp.get_context("spawn")
     t0 = time.time()
@@ -366,28 +512,13 @@ def main(argv=None):
         t1 = time.time()
         times = pool.map(gen_only, tjobs, chunksize=4)
         twall = time.time() - t1
-    rows.sort(key=lambda r: (r["kind"], r["budget"], r["preset"], r["seed"]))
-    with open(out / "rows.jsonl", "w") as fh:
-        for r in rows:
-            fh.write(json.dumps(r, sort_keys=True) + "\n")
-    s = summarise(rows, cfg)
-    sheets = contact_sheets(rows, out, cfg)
     meta = {"seeds": a.seeds, "workers": a.workers, "pythonhashseed": os.environ.get("PYTHONHASHSEED"),
             "wall_s": wall, "actions_sha256": hashlib.sha256(ACTIONS.read_bytes()).hexdigest(),
             "throughput": {"n": len(tjobs), "wall_s": twall, "programs_per_s": len(tjobs) / max(twall, 1e-9),
                            "mean_s": float(np.mean(times))}}
-    meta["actions_sha256_expected_prefix_ok"] = meta["actions_sha256"].startswith("75e2d3c4")
-    meta["verdict"] = {
-        "yield": "PASS" if all(c["yield"] >= 0.90 for c in s["cells"]) else "FAIL",
-        "codec": "PASS" if all(c["codec_pass"] == c["codec_n"] for c in s["cells"]) else "FAIL",
-        "hard": "PASS" if all(h["ok"] for h in s["hard"].values()) else "FAIL",
-        "coverage": "PASS" if not s["coverage_gaps"] else "FAIL",
-        "flush": "PASS" if s["checks"]["flush_assert_ok"] == s["checks"]["programs_built"] else "FAIL",
-    }
-    (out / "report.json").write_text(json.dumps({"meta": meta, **s, "sheets": sheets}, indent=1, default=float))
-    (out / "report.md").write_text(markdown(meta, s, sheets))
-    print(json.dumps(meta["verdict"]), f"wall {wall:.0f}s")
-    return meta["verdict"]
+    verdict = _write_report(rows, out, cfg, meta, code)
+    print(json.dumps(verdict), f"wall {wall:.0f}s")
+    return verdict
 
 
 if __name__ == "__main__":
