@@ -4,7 +4,19 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (15 Dec ~04:15, native Linux, overnight run) — START HERE
+## RESUME HERE (15 Dec ~09:00, native Linux; account switch) — START HERE
+- **Full handover: docs/NEXT_SESSION_PROMPT.md** (every rule, the environment, the state, and the next actions).
+  Memory copy: docs/handover/memory/.
+- **Stopped at ~04:10 by the usage limit; the PC rebooted ~08:53. Nothing of ours is running except the dataset smoke
+  run** (out/step6/ds_smoke.log; the first one exited 1, its log was lost).
+- Wave 1 writers were cut off:
+  - medieval-A: 6/6 kind files, no tests/report yet;
+  - nature-A: 3/6 (bush, rock_arch, rock_cluster missing).
+  - Next: relaunch both as fresh writers with docs/m2/step6/prompts/prompt_<slug>.md + "continue your partial work"
+    (backups in docs/m2/step6/writer_wip/).
+- The step-7 advisor review did not finish: re-run it (xhigh) on docs/m2/step7_plan_draft.md.
+
+## RESUME HERE (15 Dec ~04:15, native Linux, overnight run) (superseded)
 - **Done tonight:** O2 run 2 NOT kept (well 1.83 / watchtower 4.69, valid; final for this box; Rust raster keys stay).
   **STOP C re-measure: band 328-595 -> 20 % share, M2 trunk nano15** (scalar control arm = search kernel; DECISIONS
   row "D52 STOP C re-measure"; contingencies nano5/nano10 in docs/m2/stop_c/stopc2_run/verdict_contingency.json).

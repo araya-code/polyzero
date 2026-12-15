@@ -1,0 +1,18 @@
+- [North-star goal](north-star-goal.md) — best untextured low-poly 3D maker, beats market in that niche, runs locally on any PC
+- [Low-end PC goal](low-end-pc-goal.md) — PolyZero must run on weak/no-GPU PCs; prefer light deps, keep CPU paths (D29)
+- [Why PolyZero matters](why-polyzero-matters.md) — Opus 5.5's legacy + our journey; images → untextured low-poly mesh, self-improving, low-end PCs, 4–5 years; Arjun is a student
+- [Autonomous when away](autonomous-when-away.md) — when Arjun sleeps, chain stages all night; stop only where delaying his review means double work
+- [Time window + model family](time-window-and-model-family.md) — ~3–5 months before a job; product = core app + niche plugins (texture, animation…), Rust after completion; finish v0.1 first
+- [Claude-only work](claude-only-work.md) — Opus mainly, Sonnet at low limit; at low limit save + give push command
+- [Colour is a structure hint](colour-is-structure-hint.md) — geometry model only; texture model later; cIoU report-only (12 Dec)
+- [Try other approaches](try-other-approaches.md) — switch when an approach isn't helping; ask advisor for alternatives; log outcomes in docs/APPROACHES.md
+- [No capability compromise](no-capability-compromise.md) — Arjun lets Claude choose; never trade model quality for convenience, think long-term
+- [Linux time is scarce](linux-time-is-scarce.md) — never idle the Linux box; wait by PID not pgrep -f; 30-min heartbeat on long runs
+- [Every category + characters](game-needs-every-category.md) — M2 generators: all 4 families; characters (Track C after M3); D34 approved 13 Dec
+- [No wasted time](no-wasted-time.md) — Arjun's rule 13 Dec: never idle, rigour only where it protects the model, advisor at real decision points, short messages
+- [Claude is senior](claude-is-senior.md) — Arjun 13 Dec: talk as the senior partner; give direct guidance and push back with reasons
+- [Arjun can make AI images](arjun-can-make-ai-images.md) — free ChatGPT/Gemini; prompt pack → image-input benchmark when D32 lands, not training data
+- [Autonomy 30-min rule](autonomy-30min-rule.md) — away all day: no reply in 30 min → best decision, never stop until told
+- [Advisor at xhigh](advisor-effort-xhigh.md) — every advisor call: effort "xhigh" (Arjun's "extra"), never max
+- [Seed AI adoptions](seed-ai-adoptions.md) — what PolyZero takes from Arjun's Seed AI spec (canaries, correction log, concept cards, style add-on) and rejects
+- [Hide GPU + 30-min progress check](rocm-hide-gpu-for-tests.md) — STRICT: watchdog.sh on every job (log must grow), GPU hidden + timeout
