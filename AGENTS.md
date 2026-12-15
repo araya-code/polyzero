@@ -32,7 +32,7 @@ Several models take turns on this repo. Each one continues from the last one's w
   `CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= PYTHONHASHSEED=0 timeout 1200 <python> -m pytest -q tests/...`
 - **Background jobs:** start with `nohup ... > LOG 2>&1 &`, note the PID, and attach `scripts/ops/watchdog.sh LOG PID`
   (exit 3 = the log stopped growing for 30 min = stalled). Wait by PID (`while kill -0 PID; do sleep 60; done`), never by
-  `pgrep -f`. At most 2 CPU-4 jobs at once (a dated exception in docs/DELEGATION.md wins); timing runs alone at load < 1. Keep the PC busy: never leave it idle.
+  `pgrep -f`. At most 2 CPU-4 jobs at once (a dated exception in docs/DELEGATION.md wins); timing runs alone at load < 1. Work in bursts (docs/DELEGATION.md): much in parallel while tokens last, then the PC rests; no filler jobs.
 - **No new dependencies** without Arjun's yes (the app must stay light for low-end PCs).
 - **Token order (Arjun, 16 Dec; holds for all work in T3 Code).** Claude Opus is the last model that may run out of tokens, ChatGPT
   (Codex) the second to last. 1. Free OpenCode models do small, clear jobs. 2. Gemini (two accounts) does the normal work and

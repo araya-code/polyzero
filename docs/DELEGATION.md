@@ -29,7 +29,7 @@ Opus. Work starts at the top of this list:
 
 - **Weekly limits count more than 5-hour ones.** `scripts/ops/quota.sh` prints what is left per day. An account that uses more than its
   share gives its next tasks to the account below it. No new Sonnet worker while Claude's week is above 70 %.
-- **Never all at once:** keep one Gemini account or Codex below 60 % of its 5-hour window, so that some worker is always free.
+- A worker cut off by a limit keeps its files: the next burst continues from them.
 
 **Effort (Arjun, 16 Dec): medium is the normal effort.** Every target names its effort. Low for commands, tables and text. High only where a
 hidden fault would reach the model and tests might not show it, and the brief says why in one line:
@@ -42,10 +42,12 @@ one-look run. `max` and `ultra` never. Part of a task that does not need high is
 Codex 16 % (one window), each Gemini account 13 % (half a window). So tokens, not the PC, are the limit. Therefore:
 1. **The critical path first.** Tokens go only to what brings the real training nearer: generator waves, the three step-7 fixes, dataset,
    registration. Everything else waits. Then the GPU trains for a long time without tokens, and the limits come back.
-2. **The PC works in the token pauses:** 200-seed reports, practice runs, full checks, dataset, training: started from the senior's shell.
-   Always keep one such run ready in HANDOFF.
-3. **At most 2 to 3 token workers at once** (6 is the PC's limit, not the target). One task, one short brief, one report of at most 30 lines.
-   A worker that reads the whole repo or checks a job again and again is stopped.
+2. **Work in bursts (Arjun, 16 Dec ~01:50; replaces "keep the PC busy" and "never idle").** While tokens are there, run as many useful tasks in
+   parallel as the limits and the RAM allow. When they are used up, the PC rests until the next reset: no filler jobs, no electricity
+   for work that brings nothing. Needed long runs (200-seed reports, dataset, training) may run in the pause.
+3. **End of a burst:** write HANDOFF, tell Arjun in one line that the PC is free and until when. Always have the next burst's tasks specified, so
+   that they all start at the reset. One task, one short brief, one report of at most 30 lines. A worker that reads the whole repo
+   or checks a job again and again is stopped.
 4. **The senior's own turns:** merges through `scripts/ops/merge_task.sh`, logs through compact.py, critical diffs once and in full, other
    tasks by their review report. No status messages without a decision in them.
 5. **Order when a limit is near:** finish what runs, start nothing new there, go to the next account in the table; plan the heavy tasks right
@@ -132,7 +134,7 @@ all jobs together may hold about 18 such processes. Give each brief its number (
   `iceman-free`. The test jobs were short; judge the first longer result. They never decide quality: no model, kernel, Judge, data or gate work.
 - **Long runs belong to the senior's shell** (Bash in the background: no tokens while it runs, one wake-up at the end). On 16 Dec a Gemini xhigh
   worker checked a 35-minute job every 9 seconds; three Gemini workers then hit the 5-hour limit together.
-- At most two Gemini workers per account at once, and no new one on an account above 70 % of its 5-hour window.
+- Gemini: up to five workers per account in a burst; no new long task on an account above 80 % of its 5-hour window.
 - A task that only waits for the network does not count towards the 6 workers.
 - Start at the lowest row that fits. A task that fails its review goes up one row, with the findings in the brief.
 - Less effort never means less checking: rows 4 to 6 get a first review by the other provider and Opus reads the whole diff.

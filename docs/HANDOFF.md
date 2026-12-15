@@ -26,9 +26,9 @@ effort by need. Gemini account 1 is at its 5-hour limit (back 05:50; wake-up at 
 
 The watcher runs on Gemini account 2, low (moved 01:40; when that account is at its limit move it with t3_thread_configure).
 
-**Queue:** 1. shape fix in medieval-A, shield: kite shields have no rim round the top and their side bars stop in mid-air (Gemini medium,
-same brief as the nature fix; merge rows with out/gen_medieval_a/tools/merge_report.py). 2. `fix_gate_data` (Gemini high, first
-review by Codex). 3. `fix_trainers` (the same way, after fix_gate_data is merged). 4. Review of rehearse_step7.
+**Also running since 01:55:** shape fix in medieval-A, shield (Gemini account 2, medium; DEST /home/arjun/gen-writer-medieval-a) and `fix_gate_data`
+(Gemini account 2, high; first review by Codex after 05:55, then Opus reads the whole diff).
+**Next burst (05:56):** `fix_trainers` (after fix_gate_data is merged), everything that was cut off, reviews of finished tasks, then wave 3.
 
 **Wave 1 isolation ruling (Opus, FINAL, 16 Dec):** all six writer logs of nature-A and medieval-A (two earlier sessions and
 the last one each, 560 calls) were audited. Every flag was read; none is a read outside DEST: division signs and sed patterns
