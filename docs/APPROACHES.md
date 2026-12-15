@@ -48,3 +48,12 @@ Verdicts: **kept** (in the builder), **dropped** (tried, made things worse or di
 - Steps 1+2 (A2-A4), GPU s0: tiers 1+2 reach 30/32 (M1.7 26), mean IoU .913 (.891), tilted-9 .9425 (.8796). One regression: 09_four_poster_bed .753 -> .520 (open frame; start poor in every version, loss comes later in the search).
 - **D44 Linux CPU-16 reference (13 Dec, 00ff733, idle, clocks lifted):** floors 21/21, t1+2 reach 30/32, ID 32/32, no drop > .03 vs M1.7, mean .9268, part ratio 1.557. Cross-OS vs the Windows CPU-16 partial: 41/53 identical (all 8 example rows), 12 m1v2 mismatches, dIoU -.0126..+.016 (mean +.0003), no reach/ID/floor change (D44(8)). CPU-4 union (11 props): 10/11 byte-identical to CPU-16; 09_four_poster_bed .8422 vs .839 (thread-count variance, amendment 2).
 - **D44(10) raster fix (13 Dec):** covered-pixels rasterise, byte-identical (3556/3556 burger calls, 60/60 random soups, frozen-copy tests); rasterise 230 -> 110 s on the burger build (burger ~445 -> ~330 s expected).
+
+### M2 step 7 brain inputs (15 Dec, advisor step-7 review)
+- **Rejected: PCA part axes as part features** (step7_plan_draft (C)): ambiguous in sign and order on boxes and
+  cylinders, and a cost per child. Replaced by the 6D world rotation of the part's own frame + exact local AABB
+  extents (polyzero/model/part_features.py, a0e8a20).
+- **Rejected: canvas = rig[:4]** (azimuth 0-135°, half an orbit). Fixed list front/left/top/game at the STOP C setting
+  (87ac23d).
+- **Found: draft size floor 0.005·D clips 0.6 % of pilot prim sizes** (fence slats to 0.0028·D), unreachable by a
+  ±½-step residual head: D54 floor rule (0.001·D on the pilots), test fails at the old floor.
