@@ -55,17 +55,74 @@ def kinds_v1():
 
 
 _CFG = None
+_MEASURES = []  # hidden.measure results of the current evaluate() (native runs: the near-limit cross-check rule)
+NEAR = 0.9      # a passing row with a hidden measure >= NEAR x its limit is cross-checked on torch (ruling Q1)
+XCHECK_MOD = 32
+HIDDEN_LIMITS = (("enclosed_area", "max_enclosed_area_fraction"), ("shell", "max_shell_fraction"),
+                 ("coincident_shell", "max_coincident_shell_fraction"), ("overlap", "max_same_part_overlap"))
 
 
-def _init():
+def _init(judge_raster="torch"):
     global _CFG
     import torch
     torch.set_num_threads(1)  # advisor ruling Q2: one thread per worker (rows must not depend on the worker count)
     from polyzero.gen.grammar import config
+    from polyzero.render import raster
     _CFG = config()  # the generators' own config (as polyzero.gen.report)
+    raster.set_backend(judge_raster)  # refused unless this script; native refuses a stale / absent library
+    if judge_raster != "torch":
+        from polyzero.judge import hidden
+        measure = hidden.measure
+
+        def recorded(parts, cfg, dev=None):  # observation only: the value the Judge computed, unchanged
+            m = measure(parts, cfg, dev)
+            _MEASURES.append(m)
+            return m
+        hidden.measure = recorded
+
+
+def xcheck_by_job(job):
+    """Deterministic, by job (not by worker order): sha256(job) mod 32 == 0, and every canary-stream job."""
+    k, b, p, s = job[:4]
+    return s >= CANARY_OFFSET or int(hashlib.sha256(json.dumps([k, b, p, s]).encode()).hexdigest(), 16) % XCHECK_MOD == 0
+
+
+def near_limit(measures, cfg):
+    h = cfg["hidden"]
+    return any(m[key] >= NEAR * h[lim] for m in measures for key, lim in HIDDEN_LIMITS)
 
 
 def evaluate(job):
+    """(kind, budget, preset, seed[, force_both]) -> row. On the torch backend: _evaluate. On the native backend the
+    cross-check rule of ruling Q1 re-runs the job with backend "both" (raw buffers compared, torch's used) when
+    xcheck_by_job, force_both, or the native row passed within 10 % of a hidden limit; a different row or buffer raises
+    RasterMismatch, which voids the run."""
+    from polyzero.render import raster
+    if raster.backend() == "torch":
+        return _evaluate(job[:4])
+    force = len(job) > 4 and job[4]
+    if force or xcheck_by_job(job):
+        return dict(_both(job[:4]), xcheck="canary" if force or job[3] >= CANARY_OFFSET else "hash")
+    _MEASURES.clear()
+    row = _evaluate(job[:4])
+    if row["ok"] and near_limit(_MEASURES, _CFG):
+        ref = _both(job[:4])
+        if ref != row:
+            raise raster.RasterMismatch(f"row differs on torch: {job[:4]}")
+        row = dict(row, xcheck="near_limit")
+    return row
+
+
+def _both(job):
+    from polyzero.render import raster
+    raster.set_backend("both")
+    try:
+        return _evaluate(job)
+    finally:
+        raster.set_backend("native")
+
+
+def _evaluate(job):
     """(kind, budget, preset, seed) -> row: ok / reason, NF hash, NF repairs. ok = generated, all Judge gates pass,
     width NF is normal and still passes the gates, and the NF program's actions_v1 codec round trip passes the gates."""
     from polyzero import ir
@@ -194,7 +251,11 @@ def candidates(a):
     t0 = time.time()
     meta = {"train": a.train, "total": total, "over": a.over, "kinds": sorted(train), "held_kinds": sorted(held),
             "missing_kinds": missing, "shortfall": {}, "plain_cap": {}}
-    with ctx.Pool(a.workers, initializer=_init) as pool, open(out / "candidates.jsonl", "w") as fh:
+    meta["judge_raster"] = a.judge_raster
+    if a.judge_raster != "torch":
+        from polyzero import native
+        meta["native"] = native.provenance()
+    with ctx.Pool(a.workers, initializer=_init, initargs=(a.judge_raster,)) as pool, open(out / "candidates.jsonl", "w") as fh:
         plain_cap, probe = {}, {}
         for k, (_, budgets) in sorted(train.items()):
             for b in budgets:
@@ -227,9 +288,17 @@ def candidates(a):
         for fam in sorted({f for f, _ in train.values()}):
             ks = sorted(k for k, (f, _) in train.items() if f == fam)
             g, b = pick_canaries(pool.map(evaluate, good_canary_jobs(ks, train)), bad.get(fam, []))
+            if a.judge_raster != "torch":  # ruling Q4: bad canary verdicts on both paths too
+                again = pool.map(evaluate, [(r["kind"], r["budget"], r["preset"], r["seed"], True) for r in b])
+                for r, x in zip(b, again):
+                    if {k: v for k, v in x.items() if k != "xcheck"} != {k: v for k, v in r.items() if k not in ("role", "xcheck")}:
+                        raise RuntimeError(f"bad canary verdict differs on torch: {r}")
             canaries += [dict(r, canary="good") for r in g] + [dict(r, canary="bad") for r in b]
     (out / "canaries.jsonl").write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in canaries))
     meta["canaries_sha256"] = hashlib.sha256((out / "canaries.jsonl").read_bytes()).hexdigest()
+    if a.judge_raster != "torch":
+        rows_x = Counter(json.loads(x).get("xcheck", "none") for x in (out / "candidates.jsonl").read_text().splitlines())
+        meta["xcheck_counts"] = dict(sorted(rows_x.items()))
     meta["wall_s"] = time.time() - t0
     (out / "candidates_meta.json").write_text(json.dumps(meta, indent=1, sort_keys=True))
     print("candidates done", f"{meta['wall_s']:.0f}s", "shortfall cells:", len(meta["shortfall"]))
@@ -294,10 +363,12 @@ def final(a):
         "splits": {n: [rr.start, rr.stop] for n, rr in SPLITS}, "programs": len(out_rows),
         "programs_sha256": sha(out / "programs.jsonl"), "canaries_sha256": sha(out / "canaries.jsonl"),
         "candidates_sha256": sha(out / "candidates.jsonl"),
+        "judge_raster": meta.get("judge_raster", "torch"), "native": meta.get("native"),
+        "xcheck_counts": meta.get("xcheck_counts"),
         "drop_files_sha256": {Path(f).name: sha(f) for f in a.drop or []},
         "code_sha256": {str(p.relative_to(ROOT)): sha(p) for p in gen_files + [
             ROOT / "docs/m2/kinds_v1.yaml", ROOT / "polyzero/model/actions.py", ROOT / "polyzero/configs/default.yaml",
-            ROOT / "polyzero/kernel/width_nf.py", ROOT / "scripts/build_dataset_v0.py",
+            ROOT / "polyzero/kernel/width_nf.py", ROOT / "scripts/build_dataset_v0.py", ROOT / "polyzero/render/raster.py",
             ROOT / "scripts/gen_contamination.py"]},
         "per_kind": {k: dict(c) for k, c in sorted(counts.items())},
         "excluded_per_kind": {k: dict(c) for k, c in sorted(reasons.items())},
@@ -316,6 +387,8 @@ def main():
     ap.add_argument("--held", type=int, default=1000)
     ap.add_argument("--over", type=float, default=1.3)
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--judge-raster", choices=["torch", "native"], default="torch",
+                    help="candidates only (D52 9(i) exception): native raster with the torch cross-check rule")
     ap.add_argument("--drop", action="append")
     ap.add_argument("--plain-probe", type=int, default=200)
     ap.add_argument("--allow-missing", action="store_true", help="test runs only: kinds not yet written are skipped")

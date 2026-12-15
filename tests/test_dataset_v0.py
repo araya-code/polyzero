@@ -198,3 +198,38 @@ def test_final_excludes_a_candidate_with_a_bad_canary_raw_hash(tmp_path):
     B.final(A())
     got = [json.loads(x) for x in (tmp_path / "programs.jsonl").read_text().splitlines()]
     assert [r["seed"] for r in got] == [0]
+
+
+def test_xcheck_selection_is_by_job_and_near_limit_uses_the_hidden_limits():
+    jobs = [("a", "tiny", "varied", s) for s in range(4000)]
+    picked = [j for j in jobs if B.xcheck_by_job(j)]
+    assert 80 <= len(picked) <= 170 and picked == [j for j in jobs if B.xcheck_by_job(j)]  # ~1/32, deterministic
+    assert B.xcheck_by_job(("a", "tiny", "varied", B.CANARY_OFFSET + 3))
+    cfg = {"hidden": {"max_enclosed_area_fraction": .3, "max_shell_fraction": .95, "max_coincident_shell_fraction": .5,
+                      "max_same_part_overlap": .1}}
+    far = {"enclosed_area": .1, "shell": .5, "coincident_shell": .1, "overlap": 0.0}
+    assert not B.near_limit([far], cfg)
+    assert B.near_limit([far, dict(far, shell=.9)], cfg) and B.near_limit([dict(far, overlap=.095)], cfg)
+
+
+@pytest.mark.slow
+def test_native_rows_equal_torch_rows(monkeypatch):
+    from polyzero import native
+    from polyzero.render import raster
+    if native.lib() is None:
+        pytest.skip(f"native library refused: {native.why_not()}")
+    jobs = [("rocket", "medium", "hard", 1), ("pine_tree", "small", "varied", 2), ("treasure_chest", "small", "hard", 3),
+            ("fence_section", "tiny", "plain", 4), ("rocket", "tiny", "varied", B.CANARY_OFFSET)]
+    B._init("torch")
+    ref = [B.evaluate(j) for j in jobs]
+    monkeypatch.setattr(raster, "_caller_ok", lambda: True)
+    from polyzero.judge import hidden
+    keep = hidden.measure
+    try:
+        B._init("native")
+        got = [B.evaluate(j) for j in jobs]
+    finally:
+        raster._BACKEND = "torch"
+        hidden.measure = keep
+    assert [{k: v for k, v in r.items() if k != "xcheck"} for r in got] == ref
+    assert got[-1]["xcheck"] == "canary"
