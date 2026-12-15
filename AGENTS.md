@@ -34,6 +34,11 @@ Several models take turns on this repo. Each one continues from the last one's w
   (exit 3 = the log stopped growing for 30 min = stalled). Wait by PID (`while kill -0 PID; do sleep 60; done`), never by
   `pgrep -f`. At most 2 CPU-4 jobs at once (a dated exception in docs/DELEGATION.md wins); timing runs alone at load < 1. Keep the PC busy: never leave it idle.
 - **No new dependencies** without Arjun's yes (the app must stay light for low-end PCs).
+- **Token order (Arjun, 16 Dec; holds for all work in T3 Code).** Claude Opus is the last model that may run out of tokens.
+  1. Codex and Gemini do the normal work and the first review. 2. Free OpenCode models do small, clear jobs. 3. Sonnet only
+  when Codex and Gemini cannot do the job or are at their limit, one worker at a time. 4. Opus designs, advises, assigns,
+  judges reports and merges; it writes code only when a worker failed twice or the fix is a few lines. Before any long
+  job, Opus asks "can another model do this?" and delegates if yes. Details and limits: docs/DELEGATION.md, "Token order".
 - **Quality first:** never trade model quality for convenience. All 4 families. Colour is a structure hint only;
   cIoU is report-only.
 - Tests that guard a fix must fail on the old code (mutation-check them).
