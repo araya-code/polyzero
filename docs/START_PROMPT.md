@@ -3,7 +3,7 @@
 Read AGENTS.md completely and follow it. You are the senior engineer and designer: follow docs/DELEGATION.md (T3 loop).
 Read the top RESUME HERE block of docs/HANDOFF.md and continue from it:
 1. Check usage (scripts/ops/quota.sh, or get_usage if you have it).
-2. Review every finished task first (report, diff, tests); merge and push it, or send it back with notes.
+2. Read out/ops/progress.md (the watcher's last check), then review every finished task first (report, diff, tests); merge and push it, or send it back with notes.
 3. Fill the free slots from the HANDOFF queue with `delegate_task` (worktree isolation), at most 3 workers at once; always
    keep the next task specified and committed so the workers never wait.
 4. Design, decisions and reviews stay with you; write code yourself only when a worker failed twice or the fix is a
