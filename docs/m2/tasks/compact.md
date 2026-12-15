@@ -28,7 +28,7 @@ Over --max-lines: cut at the limit, and say how many lines follow and how to see
 Safety: refuse (exit 2, read nothing) any path that resolves under a targets/h1 or targets/h2 folder, or has a path part
 that is h1 or h2 in any case. Files are data: never execute or import them (use `ast` for Python).
 
-Tests (tests/test_compact.py): rows round trip: `--rows` then `--restore` gives equal objects (json.loads per line ==) for
+Tests (tests/test_ops_compact.py): rows round trip: `--rows` then `--restore` gives equal objects (json.loads per line ==) for
 nested keys, missing keys, null, booleans against 1 / 0, 1 against 1.0, the string "1", an empty list, tabs and quotes in
 strings, long floats (repr kept); the profile's and --by's numbers equal values computed in the test; an error line in the middle of
 1,000 similar log lines survives; a cut is announced; targets/h1 refused, also through a symlink; python outline line
@@ -38,4 +38,4 @@ Smoke (report input and output bytes): /home/arjun/gen-writer-medieval-a/out/gen
 default profile, with --rows, and with --by kind,budget,preset; report.json next to it; dev/report_part_1.txt;
 /home/arjun/polyzero-m2/out/step7/shakedown_gpu/b256.json; polyzero/model/decode_v1.py. Goals: the profile of rows.jsonl at
 most 1 % of the input, --rows at most 30 %, the log at most 50 %. A missed goal is reported, not hidden.
-Check: /home/arjun/polyzero/.venv/bin/python -m pytest -q tests/test_compact.py
+Check: /home/arjun/polyzero/.venv/bin/python -m pytest -q tests/test_ops_compact.py

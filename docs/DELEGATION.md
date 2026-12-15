@@ -57,6 +57,8 @@ something is wrong. The senior reads out/ops/progress.md first when it wakes. Pa
 ## Converter (Arjun, 15 Dec: convert data for the big model, do not summarise it)
 Data files reach the senior through `scripts/ops/compact.py` (spec docs/m2/tasks/compact.md): rows become a profile or a
 table, logs lose their repeated lines, JSON and Python become outlines. It is exact: code copies or computes every value.
+- Use: `python3 scripts/ops/compact.py FILE` (profile), `--by kind,budget,preset` (one line per group), `--rows
+  --cols a,b --where k=v` (exact cells), `--max-lines 0` (no cut; needed for `--restore`). Use it before any `cat` of data.
 - A format it does not handle: a small model (`opencode` / `opencode/deepseek-v4.1-flash`, or `antigravity` at
   `thought_level: low`) adds a converter to the script, with a test. It never retypes the numbers itself.
 - Free text (long documents, transcripts): a small model rewrites it as compact facts: one fact per line, numbers, names

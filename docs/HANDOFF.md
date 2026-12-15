@@ -11,8 +11,6 @@ pushed to origin after every merge (Arjun's standing permission).
 **Running (T3 child threads of the senior thread; their completion wakes it; find them in the T3 thread list):**
 - `beam_value` (Gemini 4 Hydrogen xhigh): LeafHead score in the beam. Spec docs/m2/tasks/beam_value.md. Subtle decoder
   code: review extra carefully; rejected twice -> astra (Codex resets 00:47 IST).
-- `compact` (Gemini 4 Hydrogen high; DeepSeek could not start, the OpenCode balance is empty): scripts/ops/compact.py.
-  Spec docs/m2/tasks/compact.md. Both worktrees are in ~/.t3/worktrees/polyzero-m2/.
 - Generator writer medieval-A (Sonnet high) in /home/arjun/gen-writer-medieval-a: fixes shield/small/hard (89.5 %, bar
   90 %), merged report, tests. Then: audit its transcript (scripts/gen_writer_audit.py) -> review sheets + report ->
   gen_writer_merge.py medieval_fantasy ... --base 591cd80.
@@ -21,7 +19,7 @@ pushed to origin after every merge (Arjun's standing permission).
 out/ops/progress.md and messages the senior only on trouble (docs/WATCHER.md). A new senior thread must put its own
 thread id in docs/WATCHER.md. Pause it when nothing runs.
 
-**Merged this evening:** identity_9v (scripts/identity_9v.py; only the full m1v2 set gives a counting verdict), train_speed (GPU nano15 bf16 1060 samples/s at batch 256, was 391-505), shakedown, beam (+ two senior fixes), canary_corrupt, T3 environment (t3.json, sparse worker
+**Merged this evening:** compact (scripts/ops/compact.py: read rows, JSON and logs through it, 808 KB of rows -> 1.6 KB), identity_9v (scripts/identity_9v.py; only the full m1v2 set gives a counting verdict), train_speed (GPU nano15 bf16 1060 samples/s at batch 256, was 391-505), shakedown, beam (+ two senior fixes), canary_corrupt, T3 environment (t3.json, sparse worker
 worktrees, preflight, guard test), exact prefix build in build_prefix (prefix inputs about 1.8x faster, byte-identical).
 
 **Queue (start the next one when a slot frees):**
