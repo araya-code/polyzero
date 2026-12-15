@@ -150,7 +150,14 @@ def test_no_legal_width_drops_only_that_variant(monkeypatch):
 
     monkeypatch.setattr(torch, "log_softmax", checked)
     got, tokens, why = D.greedy(model, tgt, CFG, max_tokens=6)
+    assert got is None and why == "max_tokens"  # inset has no legal width: the best legal token (taper) wins
+    assert [x["t"] for x in tokens] == ["BEGIN", "PART", "PRIM", "OP", "OP", "OP"]
+    assert all(x["kind"] == "taper" for x in tokens[3:])
+    with monkeypatch.context() as m:
+        m.setattr(D, "FALLBACK_K", 1)
+        got, tokens, why = D.greedy(model, tgt, CFG, max_tokens=6)
     assert got is None and why == "mask:no_legal_token"
+    tokens = tokens[:3]
     assert [x["t"] for x in tokens] == ["BEGIN", "PART", "PRIM"]
     s = D.prefix_inputs(tokens, tgt, CFG)
     fn = D.mask_fn_for(tokens, s, CFG, T, model.pmax)
@@ -162,5 +169,9 @@ def test_no_legal_width_drops_only_that_variant(monkeypatch):
         model.greedy_token(b, fn)
     other, _ = model.topk_tokens(b, fn, 2, trunk)
     assert other and all(np.isfinite(lp) and ("kind", kinds.index("taper"), None) in rows for rows, lp in other)
-    monkeypatch.setattr(D, "op_wmax", lambda *args: (None, {}))
+    monkeypatch.setattr(D, "op_wmax", lambda *args: (None, {"raise": "bad_op"}))
     assert model.topk_tokens(b, fn, 1, trunk)[0] == []
+    # An empty selection is a kernel no-op, so its widths stay open.
+    monkeypatch.setattr(D, "op_wmax", lambda *args: (None, {"empty": 1}))
+    rows = model.topk_tokens(b, fn, 1, trunk)[0][0][0]
+    assert ("kind", kinds.index("inset"), None) in rows

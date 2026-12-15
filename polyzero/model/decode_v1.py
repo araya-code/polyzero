@@ -122,8 +122,10 @@ def mask_fn_for(tokens, s, cfg, t, pmax, bc=None):
                 sel = _value(t, typ, rows, "edges" if kind == "bevel" else "faces")
                 mesh, _ = _local(Part("open", s["local_ops"], None, 0, 0, "none"), cfg,
                                  native=None if bc is None else bc.native)
-                wmax, _ = op_wmax(mesh, kind, sel, cfg, W.top_width(d, c), W.edges(d, c))
-                # Search can discard this variant, including an empty selection (wmax=None).
+                wmax, info = op_wmax(mesh, kind, sel, cfg, W.top_width(d, c), W.edges(d, c))
+                if wmax is None and info.get("empty"):
+                    return None  # an empty selection is a kernel no-op: every width builds
+                # No bin fits, or the op raises: this variant drops out of the field beam.
                 return np.asarray(W.legal_bins(d, wmax, c), bool)
         return None
     return fn
@@ -147,6 +149,9 @@ def greedy(model, tgt, cfg, t=None, max_tokens=600):
         return None, result.tokens, result.reason
     _, tokens, program = result.finished[0]
     return program, tokens, None
+
+
+FALLBACK_K = 16  # field beam when a narrower one ends with no legal token
 
 
 @dataclass
@@ -199,7 +204,11 @@ def beam(model, tgt, cfg, B=8, K=16, t=None, max_tokens=600, native="scalar") ->
                      first=len(tokens) == 1, n_parts=1)
             stats["expansions"] += 1
             try:
-                choices, _ = model.topk_tokens(collate([s], t)[0], fn, K)
+                batch = collate([s], t)[0]
+                choices, trunk = model.topk_tokens(batch, fn, K)
+                if not choices and K < FALLBACK_K:
+                    # Every one of the K field paths hit an illegal width: take the best legal token, don't die.
+                    choices = model.topk_tokens(batch, fn, FALLBACK_K, trunk)[0][:K]
             except KernelError as e:
                 # An unbuildable open part is flagged in s, but measuring a width rebuilds it.
                 dead(tokens, "kernel:" + _reason(str(e)))

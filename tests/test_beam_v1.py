@@ -99,7 +99,7 @@ def _same_inputs(a, b):
 
 def test_scalar_and_reference_at_every_expert_prefix(seven):
     bc = BuildCache(CFG, prefix=True, native="scalar")
-    widths = 0
+    widths = empty = 0
     fields = T["tokens"]["OP"]["fields"]
     for prog, tgt in seven.values():
         _, tokens = program_samples(prog, CFG)
@@ -120,9 +120,13 @@ def test_scalar_and_reference_at_every_expert_prefix(seven):
                 for j, _ in enumerate(F.classes(T, fields[sel])):
                     rows = [("kind", F.classes(T, fields["kind"]).index(kind), None), (sel, j, None)]
                     x, y = scalar("OP", key, rows), ref("OP", key, rows)
+                    if x is None or y is None:  # an empty selection leaves the widths open, in both kernels
+                        assert x is None and y is None
+                        empty += 1
+                        continue
                     assert x.dtype == y.dtype == bool and x.tobytes() == y.tobytes()
                     widths += 1
-    assert widths > 0 and bc.native.counts["native_ops"] > 0 and bc.prefix.replayed > 0
+    assert widths > 0 and empty > 0 and bc.native.counts["native_ops"] > 0 and bc.prefix.replayed > 0
 
 
 class Script:
@@ -132,7 +136,7 @@ class Script:
     def __init__(self, *calls):
         self.calls = list(calls)
 
-    def topk_tokens(self, batch, mask_fn, k):
+    def topk_tokens(self, batch, mask_fn, k, trunk=None):
         assert batch["parts"].shape[0] == 1
         return self.calls.pop(0)[:k], None
 
@@ -221,7 +225,7 @@ def test_kernel_error_measuring_width_only_kills_its_prefix(example):
              ("axis", 2, None), ("angle", 0, None)]
 
     class TryWidth(Script):
-        def topk_tokens(self, batch, mask_fn, k):
+        def topk_tokens(self, batch, mask_fn, k, trunk=None):
             if batch["open_feat"][0, 49]:  # the open part could not build
                 kind = F.classes(T, T["tokens"]["OP"]["fields"]["kind"]).index("inset")
                 mask_fn("OP", "width", [("kind", kind, None), ("faces", 0, None)])
