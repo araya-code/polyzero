@@ -1,8 +1,9 @@
 """Training / search state of the brain (step-7 advisor review Q2, change 5): ONE function each for the data
 precompute and the step-8 search.
 
-  state_canvas(parts, centre, radius, cfg)  committed (posed) parts only -> uint8 (views, res, res): palette colour
-                                            index + 1, 0 = background; model.canvas views, framed on the TARGET
+  commit(state, meshes, views, cfg)         one part composited over the state (strictly nearer wins): THE leaf rule
+  state_canvas(parts, centre, radius, cfg)  committed (posed) parts only, the fold of commit -> uint8 (views, res,
+                                            res): palette colour index + 1, 0 = background; framed on the TARGET
   committed(built, names)                   the built parts (with mirror twins) of the committed part names
   open_part_features(part, ops, d, cfg)     the open part (PART..before POSE) built in its own local frame:
                                             part_features + the open flag (slot 48); slot 49 = does not build yet
@@ -28,7 +29,50 @@ def committed(built, names):
     return [m for m in built if m.name.split(".mirror_")[0] in keep]
 
 
+def empty_state(cfg):
+    """(depth (V,R,R) float32, inf = empty; colour (V,R,R) uint8, 0 = background)."""
+    c = cfg["model"]["canvas"]
+    shape = (len(c["views"]), c["res"], c["res"])
+    return np.full(shape, np.inf, np.float32), np.zeros(shape, np.uint8)
+
+
+def commit(state, meshes, views, cfg):
+    """The canvas after committing one part (its posed meshes + mirror twins): that part's own raster composited over
+    `state`, its pixel kept where strictly nearer (a tie keeps what is there). THE leaf rule: the precompute and the
+    step-8 search both fold this function in part order, so their canvases are the same bytes."""
+    depth, colour = state
+    if not meshes:
+        return depth, colour
+    soup = triangle_soup(meshes)
+    d, tri = rasterise(soup, views, cfg["model"]["canvas"]["res"], cfg, CPU)
+    d, tri = d.numpy(), tri.numpy()
+    pal = np.asarray(soup["colour"], np.int64)
+    near = (tri >= 0) & (d < depth)
+    depth, colour = depth.copy(), colour.copy()
+    depth[near] = d[near]
+    colour[near] = (pal[tri[near]] + 1).astype(np.uint8)
+    return depth, colour
+
+
+def fold(parts, centre, radius, cfg):
+    """commit() over `parts` grouped by part (first appearance order) from the empty state -> (depth, colour)."""
+    views = canvas_views(cfg, centre, radius)
+    groups = {}
+    for m in parts:
+        groups.setdefault(m.name.split(".mirror_")[0], []).append(m)
+    state = empty_state(cfg)
+    for ms in groups.values():
+        state = commit(state, ms, views, cfg)
+    return state
+
+
 def state_canvas(parts, centre, radius, cfg):
+    """uint8 (V,R,R) colour + 1 of the committed `parts` (the fold of commit; the target = the fold of all parts)."""
+    return fold(parts, centre, radius, cfg)[1]
+
+
+def full_canvas(parts, centre, radius, cfg):
+    """Report only: one raster of all `parts` (the judge-style render), to count fold-vs-full mismatches."""
     c = cfg["model"]["canvas"]
     views = canvas_views(cfg, centre, radius)
     out = np.zeros((len(views), c["res"], c["res"]), np.uint8)
