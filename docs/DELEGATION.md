@@ -4,6 +4,24 @@ Goal: work never stops and Claude tokens go to design and review, not typing. Th
 out, the next model in `ask.sh advisor` order, rulings PROVISIONAL) writes task specs, picks the worker, reviews,
 merges. Workers build.
 
+## Token order (Arjun, 15 Dec 22:50: strict)
+Claude Opus is the LAST model that may run out of tokens. It designs, advises, assigns work and judges reports; it does not
+type code, run long checks or read long files that another model can read for it.
+1. **Codex (`sol`, hard problems `astra`) and Gemini (`hydrogen`)** do all normal work: code, tests, reviews, generator
+   writers (once docs/m2/tasks/writer_audit_multi.md is merged; until then writers stay Claude), sheets, reports.
+2. **Free OpenCode models** do small, clear jobs, to save the tokens of the three big ones.
+3. **Sonnet** only when Codex and Gemini cannot do the job or both are at their limit. It uses the same Claude limit as
+   Opus, so every Sonnet worker shortens the senior's time. Never more than one at a time from 16 Dec on.
+4. **Opus** aims to stay under 50 % of a 5-hour window. Above 70 %: no new Sonnet worker, only reviews that unblock others.
+   90 % stays the hard stop, not the plan. If all other models are at their limit, wait for their reset; running jobs go on.
+
+**First review by another model.** A finished task first goes to a reviewer from a different provider than its author (new
+`delegate_task`, isolation "shared", the author's worktree path in the brief). The reviewer runs the Check, compares the
+diff with the spec line by line, makes one mutation of its own and restores it, and reports in at most 25 lines: verdict,
+findings (file:line + evidence), spec points not met, the three riskiest places. It fixes nothing. Findings go back to the
+author's thread. The senior then reads the report and those places, and decides. **Quality guard:** for kernel, decoder,
+Judge, legality, codec, gates, audits and training maths the senior still reads the whole diff. Only the senior merges.
+
 ## Loop (senior, in T3 Code: the standard way since 15 Dec evening)
 1. **Quota:** `scripts/ops/quota.sh` (or `get_usage`). Pick workers from the account with room.
 2. **Spec:** `docs/m2/tasks/<slug>.md`: goal, files, interface, tests, smoke, done criterion, one `Check:` line.
@@ -13,7 +31,7 @@ merges. Workers build.
    from "T3 brief". At most 3 workers at once, on different files. At most two of them run CPU-4 jobs; the third one's
    brief says `OMP_NUM_THREADS=2` (AGENTS.md CPU rule). End the turn: the result wakes this thread.
    No watchdog, no polling, no `sleep` for a delegate. Put the task id and worktree path in HANDOFF.
-4. **Review** when it ends: the report, then `git -C WORKTREE diff` and `git -C WORKTREE status`. Review against the spec
+4. **Review** when it ends (after the first review, see Token order): the report, then `git -C WORKTREE diff` and `git -C WORKTREE status`. Review against the spec
    and AGENTS.md: tests guard the behaviour (mutation-check one), reuse instead of copies, no bar changed, no held-out
    access, exactness where R2 applies. Run the Check yourself.
 5. **Accept:** commit in the worktree on its branch (message `task <slug> by <worker>`, worker trailer), then

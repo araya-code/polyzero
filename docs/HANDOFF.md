@@ -14,6 +14,10 @@ every merge (Arjun's standing permission). **The senior paused at 88 % of the Cl
 - Writer medieval-A (Sonnet high) in /home/arjun/gen-writer-medieval-a: fixes shield/small/hard, then report and tests.
 - Wave-2 writers buildings-A and scifi-A (Sonnet high) in /home/arjun/gen-writer-{buildings,scifi}-a, base c9f5752.
 
+**New strict rule (Arjun): Token order in docs/DELEGATION.md.** Opus is the last to run out; Codex and Gemini do the work and
+the first review; Sonnet only when both cannot. Next to start when Codex/Gemini reset (00:47 / 00:50 IST): the first
+reviews of 2 and 3 below, then `writer_audit_multi`. The three Sonnet writers now running finish their kinds.
+
 **Waits for senior review (nothing below is merged):**
 1. `d55_select`, worktree ~/.t3/worktrees/polyzero-m2/t3-62449876-6fbf0934482f25be. Code, tests and D55 read: rule is
    right. A real `--smoke 2` run with 1 worker went through (verdict SMOKE_W=0). 1 and 2 workers

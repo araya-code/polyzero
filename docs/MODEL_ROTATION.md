@@ -16,6 +16,7 @@ Claude Pro (Claude Code), ChatGPT Business (Codex), Google (Antigravity), OpenCo
 | **Last backup** | DeepSeek V4 Pro (OpenCode) | default | urgent work when everything else is out; last fallback in `ask.sh`. Runs commands already written in HANDOFF, docs, small test fixes. Leaves model/kernel/decoder/judge code and decisions to the others. |
 
 Generator writers (step 6) are Claude-only: `scripts/gen_writer_audit.py` reads a Claude Code transcript.
+This ends when docs/m2/tasks/writer_audit_multi.md is merged; then Codex and Gemini write generators (docs/DELEGATION.md, Token order).
 
 ## How the models call each other
 - Build work: the senior thread uses T3's `delegate_task` (docs/DELEGATION.md, T3 targets). The scripts below stay for
