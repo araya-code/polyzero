@@ -11,15 +11,15 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md (specs -> wo
 result out/tasks/SLUG.summary; the script commits [unreviewed]; nothing is merged without the senior's review):
 - `beam` (Astra xhigh): token-level beam decoder + two legality gaps (a width field with no legal bin crashed greedy,
   also inside STOP D; the part-mirror tier mask was never asked for). Spec docs/m2/tasks/beam.md.
-- `shakedown` (Sol high): finishes Hydrogen's script after review notes (end of docs/m2/tasks/shakedown.md). Hydrogen
-  headless wrote good code, but an auto-denied command stopped it before the smoke and the report.
-At merge of shakedown: add shakedown_step7.py to SCRIPTS in tests/test_step7_isolation.py.
+- `canary_corrupt` (Sol high): synthetic bad canaries (ADVISOR_QUEUE Q1, ruled); needed before `candidates` runs.
+Merged 20:32: `shakedown` (c529dce). GPU, batch 256: nano15 only ~505 samples/s in bf16 (plan: 1-2k); the per-sample Python GRU
+is about half of the step -> task train_speed.
 
 **Queue (specs written; start the next one when a slot frees):**
 1. Wave-1 writers, the critical path to the dataset (Claude subagents only): medieval-A, then nature-A. State and steps:
    "Wave-1 writers" in the block below.
-2. `canary_corrupt` (sol): ADVISOR_QUEUE Q1, ruled. Independent of the others; needed before `candidates` runs.
-3. `beam_value` (astra): after beam is merged. 4. `identity_9v` (sol): after beam_value is merged.
+2. `train_speed` (astra): after beam is merged; must land before S is fixed.
+3. `beam_value` (astra): after beam + train_speed. 4. `identity_9v` (sol): after beam_value.
 Then: the pre-registration row for the real step-7 runs (S needs the shakedown on real wave data on the GPU).
 
 ## RESUME HERE (15 Dec ~19:45, Claude Opus 5.5) (superseded; details still valid)
