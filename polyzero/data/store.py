@@ -9,7 +9,8 @@ Layout under ROOT:
 Records are dicts with "type" in RECORD_TYPES and "id". A "program" record holds the canonical program, its source
 (generator kind/seed/version or a file), licence and split; a "measure" record holds the RAW Judge measures of one
 program under one set of versions (rescoring appends a new measure record, never overwrites); "edit"/"session" records
-are the D35 personal-layer log. Arrays (renders, per-part masks) belong to a record and live in its shard.
+are the D35 personal-layer log; a "value" record holds one program's step-7 value children (labels + child inputs,
+polyzero/model/value_data.py). Arrays (renders, per-part masks) belong to a record and live in its shard.
 """
 import hashlib
 import json
@@ -19,7 +20,7 @@ from pathlib import Path
 import numpy as np
 
 SCHEMA_VERSION = 1
-RECORD_TYPES = ("program", "measure", "edit", "session")
+RECORD_TYPES = ("program", "measure", "edit", "session", "value")
 SEP = "__"  # npz array name = <record id>__<array name>
 
 

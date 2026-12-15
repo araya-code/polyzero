@@ -120,13 +120,14 @@ def label_program(name, prog, cfg, emp, c):
                     lab, sib = table[:t] + table[end:], table[end]
                 else:
                     lab, sib = table[:t] + [{"t": "END"}], {"t": "END"}
+                row["sibling"] = sib  # kept on a kernel error too: label 0 with its child (Q3)
                 built_p = A.decode(lab, cfg, c=c)
                 parts = build(built_p, cfg)
                 row["label"] = round(float(score(parts, built_p, target, cfg, gates="none")["shape"]), 6)
                 row["sibling"] = sib
                 row["error"] = None
             except Exception as e:  # counted, label 0
-                row.update(label=0.0, sibling=None, error=type(e).__name__)
+                row.update(label=0.0, sibling=row.get("sibling"), error=type(e).__name__)
             rows.append(row)
     return rows
 
