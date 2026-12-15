@@ -69,3 +69,13 @@ Verdicts: **kept** (in the builder), **dropped** (tried, made things worse or di
 - **Found: a selector trained on an h that holds its own answer** (op kind predicted from h + kind embedding):
   teacher-forced loss looked perfect, greedy decode picked the wrong kind (3/47). The selector now reads h without it
   (test: greedy after overfit = targets, mutation-checked).
+
+### Step-7 value labels: re-encoding the whole perturbed program (rejected, 15 Dec)
+- Tried: label a one-token perturbation by decoding the perturbed STOP C tokens and re-encoding the whole program
+  in the table codec, then reading the child token at t.
+- Result: actions.encode takes D (the scale) from the built program and sorts parts by part_order, so a perturbed
+  PRIM changes D and can reorder parts; on 12 smoke programs 113/248 children (46 %) had a prefix different from the
+  expert's, so the value head would have seen a child that was not the labelled program.
+- Now: the sibling is re-encoded with the expert's D and part order (encode d/order overrides) and only its token at
+  t is used; the labelled program is the expert table prefix + sibling + expert suffix. 0 conversion misses on 30
+  smoke programs (3 siblings fail their own build: counted, no child).
