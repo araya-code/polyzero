@@ -56,8 +56,13 @@ Timing runs still run alone. Quotas still hold.
 
 ## Watcher (every 30 minutes, small model)
 A T3 thread on `gemini-4-hydrogen` (`thought_level: low`) runs docs/WATCHER.md on a schedule: `scripts/ops/progress.py`
-collects the facts, the model judges GOOD / WASTING / STUCK, writes out/ops/progress.md, and messages the senior only when
-something is wrong. The senior reads out/ops/progress.md first when it wakes. Pause the schedule when nothing runs.
+collects the facts, the model judges GOOD / WASTING / STUCK / WRONG, writes out/ops/progress.md, and messages the senior only when
+something is wrong. Pause the schedule when nothing runs.
+**Strict rule (Arjun, 15 Dec):** no worker runs unwatched, and the watcher reports every problem.
+- The senior reads out/ops/progress.md first when it wakes. Older than 45 minutes while workers run = the watcher itself
+  is broken: fix that first.
+- A reported problem is handled before any new task starts: check the evidence, then steer the worker, restart it or stop
+  it, and write one line about it in HANDOFF. The watcher only reports; it never repairs, and its word is not a review.
 
 ## Converter (Arjun, 15 Dec: convert data for the big model, do not summarise it)
 Data files reach the senior through `scripts/ops/compact.py` (spec docs/m2/tasks/compact.md): rows become a profile or a

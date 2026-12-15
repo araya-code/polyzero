@@ -4,26 +4,31 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (15 Dec ~22:05, Claude Opus 5.5, senior thread in T3 Code) — START HERE
-Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md (T3 `delegate_task`; max 3 workers). wip/m2 is
-pushed to origin after every merge (Arjun's standing permission).
+## RESUME HERE (15 Dec ~22:35, Claude Opus 5.5, senior thread in T3 Code) — START HERE
+Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md (T3 `delegate_task`). wip/m2 is pushed to origin after
+every merge (Arjun's standing permission). **The senior paused at 88 % of the Claude 5-hour limit (stop rule 90 %; reset
+00:30 IST).** PC fully ours until 16 Dec 16:00 IST (Arjun): up to 6 workers / 5 CPU-4 jobs.
 
-**Running (T3 child threads of the senior thread; their completion wakes it; find them in the T3 thread list):**
-- **PC fully ours until 16 Dec 16:00 IST** (Arjun): up to 6 workers / 5 CPU-4 jobs, see docs/DELEGATION.md.
+**Running (T3 child threads of the senior thread; their completion wakes it):**
 - `rehearse_step7` (Gemini xhigh): scripts/ops/rehearse_step7.py, the whole step-7 chain in one command.
-- `d55_select` (Gemini high): scripts/d55_value_weight.py, applies D55.
-- `compact_transcript` (DeepSeek V4.1 Flash Free) and `doc_check` (Hy4 Flash Free): first trial of the free models.
+- Writer medieval-A (Sonnet high) in /home/arjun/gen-writer-medieval-a: fixes shield/small/hard, then report and tests.
 - Wave-2 writers buildings-A and scifi-A (Sonnet high) in /home/arjun/gen-writer-{buildings,scifi}-a, base c9f5752.
-- Generator writer medieval-A (Sonnet high) in /home/arjun/gen-writer-medieval-a: fixes shield/small/hard (89.5 %, bar
-  90 %), merged report, tests. Then: audit its transcript (scripts/gen_writer_audit.py) -> review sheets + report ->
-  gen_writer_merge.py medieval_fantasy ... --base 591cd80.
-- Generator writer nature-A (Sonnet high, 2 threads) in /home/arjun/gen-writer-nature-a: merged report, sheets, tests.
-  Then the same audit -> review -> gen_writer_merge.py steps as medieval-A.
+
+**Waits for senior review (nothing below is merged):**
+1. `d55_select`, worktree ~/.t3/worktrees/polyzero-m2/t3-62449876-6fbf0934482f25be. Code, tests and D55 read: rule is
+   right. A real `--smoke 2` run with 1 worker went through (verdict SMOKE_W=0). Left: compare its rows with 2 workers (real spawn
+   path); remove the summary's top-level per_family / per_budget / zero_reasons, which mix all four w and both parts
+   (the per-arm ones stay); run its tests; one mutation; merge.
+2. Writer nature-A, finished, /home/arjun/gen-writer-nature-a: worker says yield, codec, hard, flush PASS, coverage FAIL
+   (family-wide check, later), 113 tests passed. It says it ran one command with system python3, so the audit may flag it: read
+   that command before ruling. Then audit -> sheets (weak: palm_tree, rock_arch) -> gen_writer_merge.py nature A ... --base 591cd80.
+3. `compact_transcript` (DeepSeek free), worktree t3-8730b3a2-bbbb9f8dabe769c5: scripts/ops/compact.py --transcript.
+4. `doc_check` (Hy4 free), worktree t3-4e25c585-d566f71615a27932: docs/m2/doc_check.md, 15 rows; fix the real ones.
 
 **Wake-up:** a one-time T3 schedule wakes this thread at 00:36 IST (Claude limit reset) to continue cut workers.
 
 **Watcher:** scheduled task f8d69387-871d-4d50-90ee-16717cf73a13, every 30 min, own T3 thread, Gemini low; writes
-out/ops/progress.md and messages the senior only on trouble (docs/WATCHER.md). A new senior thread must put its own
+out/ops/progress.md and must report every WASTING / STUCK / WRONG task (strict rule, docs/WATCHER.md, DELEGATION.md). A new senior thread must put its own
 thread id in docs/WATCHER.md. Pause it when nothing runs.
 
 **Merged this evening:** beam_value (beam ranks by logp + w * V; w = 0 identical to before), compact (scripts/ops/compact.py: read rows, JSON and logs through it, 808 KB of rows -> 1.6 KB), identity_9v (scripts/identity_9v.py; only the full m1v2 set gives a counting verdict), train_speed (GPU nano15 bf16 1060 samples/s at batch 256, was 391-505), shakedown, beam (+ two senior fixes), canary_corrupt, T3 environment (t3.json, sparse worker
