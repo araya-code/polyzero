@@ -240,19 +240,24 @@ class BrainV1(nn.Module):
         """Greedy decode of ONE token for a batch of 1: flatten()-style rows [(field, class, residual)] (row 0 =
         ("token", type)). mask_fn(typ, key, rows_so_far) -> bool mask or None (legality; None = all legal).
         = topk_tokens(K=1): one path for greedy and the beam."""
-        return self.topk_tokens(b, mask_fn, 1)[0][0][0]
+        choices, _ = self.topk_tokens(b, mask_fn, 1)
+        if not choices:
+            raise ValueError("no legal token")
+        return choices[0][0]
 
     def topk_tokens(self, b, mask_fn=None, k=16, trunk=None):
         """The k most likely legal tokens of a batch of 1 by a field-level beam inside the token (fields in the
         table order, each partial token keeps its own variant): [(rows, log-prob)] best first, ties broken by class
-        index (so k = 1 is the argmax path), and the trunk outputs (s, keys, h, pad) for the value head."""
+        index (so k = 1 is the argmax path), and the trunk outputs (s, keys, h, pad) for the value head.
+        A partial token with no legal continuation drops out. The result can be empty."""
         mask_fn = mask_fn or (lambda *a: None)
         s, keys, hm, pad = trunk if trunk is not None else self(b)
 
         def lsm(logits, mk):
             lg = logits if mk is None else logits.masked_fill(~torch.as_tensor(mk, device=logits.device),
                                                               float("-inf"))
-            return torch.log_softmax(lg, -1)
+            # top filters out -inf. Avoid producing NaNs by normalising an all-masked field.
+            return torch.log_softmax(lg, -1) if torch.isfinite(lg).any() else lg
 
         def top(lp, n):
             order = sorted(range(lp.shape[0]), key=lambda j: (-float(lp[j]), j))

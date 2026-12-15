@@ -10,7 +10,7 @@ Per position:
   open_rows   flatten() rows of the open part's tokens so far (PART .. i-1): the GRU input
   state       state_canvas of the committed parts (changes only at POSE), target = the full program's canvas
   y           the target token's flatten() rows
-  masks       legality: the token-type mask, colour / pointer masks, rule-B width masks (w_max measured on the open
+  masks       legality: the token-type mask, colour / pointer / mirror masks, rule-B width masks (w_max measured on the open
               part's local mesh before the op, kernel.width_fit.op_wmax)
 """
 import math
@@ -109,6 +109,9 @@ def program_samples(prog, cfg, t=None):
             base = f.split(".")[0].split("[")[0]
             if typ == "PART" and base in ("colour", "parent"):
                 masks[(typ, f)] = L.field_mask(prefix, typ, f, t)
+            if typ == "PART" and base == "mirror":
+                parent = next(cls for name, cls, _ in y if name == "parent")
+                masks[(typ, f)] = L.field_mask(prefix, typ, f, t, parent=parent)
             if typ == "OP" and (typ, tok["kind"], base) in L.WIDTH_FIELDS and "." not in f:
                 sel = tok["edges"] if tok["kind"] == "bevel" else tok["faces"]
                 mesh, _ = _local(Part("open", local_ops, None, 0, 0, "none"), cfg)

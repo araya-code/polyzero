@@ -87,6 +87,15 @@ def full_canvas(parts, centre, radius, cfg):
     return out
 
 
+def build_prefix(program, cfg, cache):
+    """Search builds must give the reference features byte for byte. BuildCache factors poses out
+    and composes them with the parent before moving vertices, changing float64 rounding. Keep the
+    same native op arm but apply transforms in reference order whenever there is an xform."""
+    if cache is not None and any(op.kind == "xform" for part in program.parts for op in part.ops):
+        return build(program, cfg, native=cache.native)
+    return build(program, cfg, cache)
+
+
 def open_part_features(part, ops, d, palette, budget, cfg, cache=None):
     """(N_IN,) features of the open part with `ops` emitted so far (prim first, no POSE), in its own local frame.
     cache: a kernel BuildCache (search: its native arm builds; the same bytes by D52 O2)."""
@@ -95,7 +104,7 @@ def open_part_features(part, ops, d, palette, budget, cfg, cache=None):
     p = Part(part.name, list(ops), None, part.color, 0, part.mirror)
     prog = Program("open", 1, list(palette), budget, [p])
     try:
-        built = build(prog, cfg, cache)
+        built = build_prefix(prog, cfg, cache)
     except (KernelError, ValueError):
         f[49] = 1.0
         return f

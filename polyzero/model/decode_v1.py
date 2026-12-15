@@ -1,4 +1,4 @@
-"""Step-7 search-side state and the greedy decoder (STOP D, regression sets, 9(v)).
+"""Step-7 search-side state and policy decoders (STOP D, regression sets, 9(v)).
 
   TargetInfo.of(program, cfg)           the conditions + frame of a target: BEGIN (D, palette, budget), the target's
                                         built AABB centre / diagonal, its bounding-sphere frame and its canvas (fold)
@@ -6,27 +6,30 @@
                                         has); tests/test_decode_v1.py: = samples.program_samples at every expert
                                         position (training == search)
   greedy(model, tgt, cfg)               greedy decode (policy + residuals + legality masks), no refine, no value
+  beam(model, tgt, cfg, B, K)           token-level search by total policy log-probability
 
 The open part's local ops = the last part of decode(prefix + [zero POSE, END]) in the parent pose frame (a zero
 xform is dropped, so no POSE op is added; the open part's ops never depend on its pose).
 """
 import math
+from dataclasses import dataclass
 
 import numpy as np
+import torch
 
 from ..kernel import build
-from ..kernel.build import _local
+from ..kernel.build import BuildCache, _local
 from ..kernel.mesh import KernelError
 from ..kernel.width_fit import op_wmax
-from ..ir.schema import IRError, Part, Program
+from ..ir.schema import IRError, Part
 from ..render import frame
 from . import actions as A
 from . import fields as F
 from . import legality as L
 from . import width_mask as W
 from .part_features import N_IN, part_features
-from .samples import _rgb
-from .state import open_part_features, state_canvas
+from .samples import _rgb, collate
+from .state import build_prefix, open_part_features, state_canvas
 
 
 class TargetInfo:
@@ -64,7 +67,7 @@ def prefix_inputs(tokens, tgt, cfg, t=None, cache=None, bc=None):
     if n_posed not in cache:
         if n_posed:
             done = A.decode(tokens[:poses[-1] + 1] + [{"t": "END"}], cfg, c=c)
-            built = build(done, cfg, bc)
+            built = build_prefix(done, cfg, bc)
             feats, _, parents = part_features(done, built, centre=tgt.centre, d=tgt.d)
             canvas = state_canvas(built, *tgt.sphere, cfg)
         else:
@@ -96,8 +99,8 @@ def prefix_inputs(tokens, tgt, cfg, t=None, cache=None, bc=None):
 
 
 def mask_fn_for(tokens, s, cfg, t, pmax, bc=None):
-    """Legality for BrainV1.greedy_token after `tokens` (s = prefix_inputs): token types, colour, pointer (model
-    layout: root first), rule-B widths (w_max on the open part's local mesh)."""
+    """Legality for BrainV1.topk_tokens after `tokens` (s = prefix_inputs): token types, colour, pointer (model
+    layout: root first), part mirror, rule-B widths (w_max on the open part's local mesh)."""
     c = F.codec_options(t)
     d = tokens[0]["D"]
 
@@ -110,6 +113,9 @@ def mask_fn_for(tokens, s, cfg, t, pmax, bc=None):
             return np.concatenate([m[pmax:], m[:len(s["parts"])]])
         if typ == "PART" and base == "colour":
             return L.field_mask(tokens, typ, key, t)
+        if typ == "PART" and base == "mirror":
+            parent = next(k for f, k, _ in rows if f == "parent")  # already in legality layout
+            return L.field_mask(tokens, typ, key, t, parent=parent)
         if typ == "OP" and "." not in key and s["local_ops"] and any(f == "kind" for f, _, _ in rows):
             kind = _value(t, typ, rows, "kind")
             if (typ, kind, base) in L.WIDTH_FIELDS:
@@ -117,7 +123,8 @@ def mask_fn_for(tokens, s, cfg, t, pmax, bc=None):
                 mesh, _ = _local(Part("open", s["local_ops"], None, 0, 0, "none"), cfg,
                                  native=None if bc is None else bc.native)
                 wmax, _ = op_wmax(mesh, kind, sel, cfg, W.top_width(d, c), W.edges(d, c))
-                return L.field_mask(tokens, typ, key, t, d=d, wmax=wmax, c=c, kind=kind)
+                # Search can discard this variant, including an empty selection (wmax=None).
+                return np.asarray(W.legal_bins(d, wmax, c), bool)
         return None
     return fn
 
@@ -135,26 +142,102 @@ def _reason(msg):
 
 def greedy(model, tgt, cfg, t=None, max_tokens=600):
     """-> (program or None, tokens, reason). Greedy over the conditional heads with legality masks."""
-    from .samples import collate
+    result = beam(model, tgt, cfg, B=1, K=1, t=t, max_tokens=max_tokens, native=None)
+    if not result.finished:
+        return None, result.tokens, result.reason
+    _, tokens, program = result.finished[0]
+    return program, tokens, None
+
+
+@dataclass
+class BeamResult:
+    finished: list  # (logp, tokens, program), best first
+    dead: dict
+    tokens: list  # first dead candidate if none finished
+    reason: str | None
+    stats: dict
+
+
+@torch.no_grad()
+def beam(model, tgt, cfg, B=8, K=16, t=None, max_tokens=600, native="scalar") -> BeamResult:
+    """Keep B live prefixes and the best B completions. K is the field beam inside each next token."""
+    if B < 1 or K < 1:
+        raise ValueError("B and K must be positive")
     t = t or F.table()
     c = F.codec_options(t)
-    tokens = [dict(tgt.begin)]
-    cache = {}
-    while len(tokens) < max_tokens:
+    bc = None if native is None else BuildCache(cfg, prefix=True, native=native)
+    stats = dict(steps=0, expansions=0, children_tried=0, deduped=0, max_live=0)
+    result = BeamResult([], {}, [], None, stats)
+
+    def dead(tokens, reason):
+        result.dead[reason] = result.dead.get(reason, 0) + 1
+        if result.reason is None:
+            result.tokens, result.reason = tokens, reason
+
+    def admit(live, logp, tokens, cache):
+        if len(tokens) >= max_tokens:
+            dead(tokens, "max_tokens")
+            return
         try:
-            s = prefix_inputs(tokens, tgt, cfg, t, cache)
-        except IRError as e:  # a legality gap (not masked yet): counted by reason, R13
-            return None, tokens, "ir:" + _reason(str(e))
-        except KernelError as e:  # a prefix that does not build (geometry): counted
-            return None, tokens, "kernel:" + _reason(str(e))
-        s.update(y=[("token", 0, None)], masks={"token": L.next_types(tokens, t)}, first=len(tokens) == 1, n_parts=1)
-        b = collate([s], t)[0]
-        rows = model.greedy_token(b, mask_fn_for(tokens, s, cfg, t, model.pmax))
-        tok = F.unflatten([(0, f, k, r) for f, k, r in rows], tokens[0]["D"], cfg)[0]
-        tokens.append(tok)
-        if tok["t"] == "END":
+            s = prefix_inputs(tokens, tgt, cfg, t, cache, bc)
+        except IRError as e:
+            dead(tokens, "ir:" + _reason(str(e)))
+        except KernelError as e:
+            dead(tokens, "kernel:" + _reason(str(e)))
+        else:
+            live.append((logp, tokens, cache, s))
+            stats["max_live"] = max(stats["max_live"], len(live))
+
+    live = []
+    admit(live, 0.0, [dict(tgt.begin)], {})
+    while live:
+        stats["steps"] += 1
+        children = []
+        for rank, (logp, tokens, _, s) in enumerate(live):
+            fn = mask_fn_for(tokens, s, cfg, t, model.pmax, bc)
+            s.update(y=[("token", 0, None)], masks={"token": fn(None, "token", [])},
+                     first=len(tokens) == 1, n_parts=1)
+            stats["expansions"] += 1
             try:
-                return A.decode(tokens, cfg, c=c), tokens, None
-            except Exception as e:  # noqa: BLE001 - counted by the caller
-                return None, tokens, f"decode:{type(e).__name__}"
-    return None, tokens, "max_tokens"
+                choices, _ = model.topk_tokens(collate([s], t)[0], fn, K)
+            except KernelError as e:
+                # An unbuildable open part is flagged in s, but measuring a width rebuilds it.
+                dead(tokens, "kernel:" + _reason(str(e)))
+                continue
+            if not choices:
+                dead(tokens, "mask:no_legal_token")
+            for child_rank, (rows, lp) in enumerate(choices):
+                children.append((logp + float(lp), rank, child_rank, rows))
+
+        next_live = []
+        # Parent prefixes are distinct and equally long. Only siblings can yield identical token lists.
+        seen = [[] for _ in live]
+        for lp, rank, _, rows in sorted(children, key=lambda x: (-x[0], x[1], x[2])):
+            stats["children_tried"] += 1
+            _, parent, cache, _ = live[rank]
+            tok = F.unflatten([(0, f, k, r) for f, k, r in rows], parent[0]["D"], cfg)[0]
+            if tok in seen[rank]:
+                stats["deduped"] += 1
+                continue
+            seen[rank].append(tok)
+            tokens = parent + [tok]
+            if tok["t"] == "END":  # END at exactly max_tokens still finishes
+                try:
+                    program = A.decode(tokens, cfg, c=c)
+                except Exception as e:  # noqa: BLE001 - count every failed final decode
+                    dead(tokens, f"decode:{type(e).__name__}")
+                else:
+                    result.finished.append((lp, tokens, program))
+            else:
+                admit(next_live, lp, tokens, cache.copy())
+                if len(next_live) == B:
+                    break
+        live = next_live
+        result.finished.sort(key=lambda x: -x[0])
+        del result.finished[B:]
+        # Log-probabilities can only fall. A tie stays with the earlier completion.
+        if live and len(result.finished) == B and live[0][0] <= result.finished[-1][0]:
+            break
+    if result.finished:
+        result.tokens, result.reason = [], None
+    return result

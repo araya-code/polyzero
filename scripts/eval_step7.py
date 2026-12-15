@@ -1,7 +1,8 @@
-"""Step-7 evaluation (advisor review changes 12 and 14): greedy decode (policy + residuals + masks; no refine, no value)
+"""Step-7 evaluation (advisor review changes 12 and 14): greedy or beam decode (policy + residuals + masks)
 of a BrainV1 checkpoint, fp32 on CPU with the GPU hidden (Q5 (v)).
 
   python scripts/eval_step7.py --ckpt RUN/best.pt --set seven|val_a512 [--store out/step7/pre] --out FILE.jsonl
+    [--decoder beam --beam-b 8 --beam-k 16 --native scalar|rust|off]
 
 Fast IoU = judge v1 mean orbit IoU (`iou_orbit`, the judge's render settings) of the decoded program vs the target,
 numpy reference kernel, gates "fast"; any failure (decode, kernel, a fast gate) = 0, counted. Sets (R6 regression
@@ -29,7 +30,7 @@ from polyzero.config import load_config  # noqa: E402
 from polyzero.judge.soft import Target, score  # noqa: E402
 from polyzero.kernel import build  # noqa: E402
 from polyzero.model.brain_v1 import load_weights, make  # noqa: E402
-from polyzero.model.decode_v1 import TargetInfo, greedy  # noqa: E402
+from polyzero.model.decode_v1 import TargetInfo, beam, greedy  # noqa: E402
 from polyzero.model.provenance import provenance  # noqa: E402
 
 
@@ -55,22 +56,54 @@ def val_a512(store_root, cfg, n=512):
     return out
 
 
+def _verify(finished, prog, cfg):
+    """Fast IoU, raw IoU, gate codes and error for each completion, using only reference builds."""
+    try:
+        target = Target(build(prog, cfg), prog, cfg)
+    except Exception as e:  # noqa: BLE001 - a common target failure
+        return [(0.0, None, [], f"build:{type(e).__name__}") for _ in finished]
+    scores = []
+    for _, _, got in finished:
+        try:
+            s = score(build(got, cfg), got, target, cfg, gates="fast")
+            raw, gate = float(s["iou_orbit"]), [x.code for x in s["failures"]]
+            scores.append((0.0 if gate else raw, raw, gate, None))
+        except Exception as e:  # noqa: BLE001 - counted
+            scores.append((0.0, None, [], f"build:{type(e).__name__}"))
+    return scores
+
+
+def _row(name, prog, cfg, t0, finished, toks, why, **extra):
+    got, rank, iou0 = None, None, None
+    iou, raw, gate = 0.0, None, []
+    if finished:
+        scores = _verify(finished, prog, cfg)
+        # Compare before rounding. Completions are in descending logp order, so the first tie wins.
+        rank = max(range(len(scores)), key=lambda i: scores[i][0])
+        iou0 = round(scores[0][0], 5)
+        iou, raw, gate, why = scores[rank]
+        _, toks, got = finished[rank]
+    if extra:
+        extra.update(n_finished=len(finished), best_rank=rank, iou_rank0=iou0)
+    return {"name": name, "iou": round(iou, 5), "raw_iou": raw, "gate": gate, "error": why, "tokens": len(toks),
+            "parts": None if got is None else len(got.parts), "seconds": round(time.time() - t0, 2), **extra}
+
+
 def decode_score(model, name, prog, cfg):
     """One greedy decode + Fast IoU row: iou (failure = 0), raw_iou, gate codes, error, tokens, parts, seconds."""
     t0 = time.time()
     with torch.no_grad():
         got, toks, why = greedy(model, TargetInfo.of(prog, cfg), cfg)
-    iou, raw, gate = 0.0, None, []
-    if got is not None:
-        try:
-            target = Target(build(prog, cfg), prog, cfg)
-            s = score(build(got, cfg), got, target, cfg, gates="fast")
-            raw, gate = float(s["iou_orbit"]), [x.code for x in s["failures"]]
-            iou = 0.0 if gate else raw
-        except Exception as e:  # noqa: BLE001 - counted
-            why = f"build:{type(e).__name__}"
-    return {"name": name, "iou": round(iou, 5), "raw_iou": raw, "gate": gate, "error": why, "tokens": len(toks),
-            "parts": None if got is None else len(got.parts), "seconds": round(time.time() - t0, 2)}
+    finished = [] if got is None else [(0.0, toks, got)]
+    return _row(name, prog, cfg, t0, finished, toks, why)
+
+
+def beam_score(model, name, prog, cfg, B=8, K=16, native="scalar"):
+    """Verify all beam completions and report the winner by Fast IoU."""
+    t0 = time.time()
+    result = beam(model, TargetInfo.of(prog, cfg), cfg, B=B, K=K, native=None if native == "off" else native)
+    return _row(name, prog, cfg, t0, result.finished, result.tokens, result.reason,
+                decoder="beam", b=B, k=K, native=native, dead=result.dead, stats=result.stats)
 
 
 def main():
@@ -79,6 +112,10 @@ def main():
     ap.add_argument("--set", required=True, choices=["seven", "val_a512"])
     ap.add_argument("--store", default="out/step7/pre")
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--decoder", choices=["greedy", "beam"], default="greedy")
+    ap.add_argument("--beam-b", type=int, default=8)
+    ap.add_argument("--beam-k", type=int, default=16)
+    ap.add_argument("--native", choices=["scalar", "rust", "off"], default="scalar")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     if torch.cuda.is_available():
@@ -99,8 +136,10 @@ def main():
     ious, fails, reasons = [], 0, defaultdict(int)
     with out.open("w") as f:
         for name, prog in progs:
-            row = dict(decode_score(model, name, prog, cfg), ckpt=a.ckpt, ckpt_step=z.get("step"), set=a.set,
-                       git=prov["git"], clean=prov["clean"], ckpt_sha256=prov["ckpt_sha256"])
+            row = (decode_score(model, name, prog, cfg) if a.decoder == "greedy" else
+                   beam_score(model, name, prog, cfg, a.beam_b, a.beam_k, a.native))
+            row.update(ckpt=a.ckpt, ckpt_step=z.get("step"), set=a.set, git=prov["git"], clean=prov["clean"],
+                       ckpt_sha256=prov["ckpt_sha256"])
             iou, why, gate = row["iou"], row["error"], row["gate"]
             ious.append(iou)
             if iou == 0.0:
