@@ -16,6 +16,7 @@ import numpy as np
 
 from ..kernel import build
 from ..kernel.build import _local
+from ..kernel.mesh import KernelError
 from ..kernel.width_fit import op_wmax
 from ..ir.schema import IRError, Part, Program
 from ..render import frame
@@ -142,6 +143,8 @@ def greedy(model, tgt, cfg, t=None, max_tokens=600):
             s = prefix_inputs(tokens, tgt, cfg, t, cache)
         except IRError as e:  # a legality gap (not masked yet): counted by reason, R13
             return None, tokens, "ir:" + _reason(str(e))
+        except KernelError as e:  # a prefix that does not build (geometry): counted
+            return None, tokens, "kernel:" + _reason(str(e))
         s.update(y=[("token", 0, None)], masks={"token": L.next_types(tokens, t)}, first=len(tokens) == 1, n_parts=1)
         b = collate([s], t)[0]
         rows = model.greedy_token(b, mask_fn_for(tokens, s, cfg, t, model.pmax))

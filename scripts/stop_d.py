@@ -135,7 +135,7 @@ def main():
     zero = defaultdict(int)
     for r in t:
         if r["iou"] == 0.0:
-            zero[r["error"] or ",".join(r["gate"]) or "zero_iou"] += 1
+            zero[r["error"] or ",".join(sorted(set(r["gate"]))) or "zero_iou"] += 1
     secs = defaultdict(list)
     for r in t:
         secs[r["budget"]].append(r["seconds"])

@@ -37,6 +37,7 @@ from polyzero.config import load_config  # noqa: E402
 from polyzero.data.store import Store  # noqa: E402
 from polyzero.model.brain_v1 import make  # noqa: E402
 from polyzero.model.precompute import unpack  # noqa: E402
+from polyzero.model.provenance import provenance, require_clean  # noqa: E402
 from polyzero.model.samples import collate  # noqa: E402
 
 
@@ -187,6 +188,10 @@ def main():
         log.flush()
         print(json.dumps(row), flush=True)
 
+    if a.val_split == "val_a":
+        require_clean()  # a real run (R11); --val-split train runs are smoke only
+    prov = dict(provenance(store_meta=Path(a.store) / "precompute_meta.json", canaries=a.canaries), seed=a.seed,
+                device=a.device, dtype="bf16" if a.bf16 else "fp32")
     canary = Canaries(a, out, emit)
     canary.blocking("launch")
     torch.manual_seed(a.seed)
@@ -209,13 +214,13 @@ def main():
         z = torch.load(ck, map_location=dev, weights_only=False)
         model.load_state_dict(z["model"]), opt.load_state_dict(z["opt"]), sched.load_state_dict(z["sched"])
         state = z["state"]
-        emit(event="resume", **state)
+        emit(event="resume", provenance=prov, **state)
     else:
         ids_sha = hashlib.sha256("\n".join(train_ids).encode()).hexdigest()
         emit(event="start", preset=a.preset, samples=a.samples, batch=a.batch, lr=a.lr, wd=a.wd, bf16=a.bf16,
              device=str(dev), train_programs=len(train), train_positions=sum(map(len, train)),
              val_positions=len(val), train_ids_sha256=ids_sha, store_meta=meta, params=sum(p.numel() for p in
-             model.parameters()), argv=sys.argv)
+             model.parameters()), argv=sys.argv, provenance=prov)
     every = max(1, steps // 50)        # 2 % of S
     patience = max(1, int(0.15 * steps))
     box = a.box_h * 3600 * 1.1
@@ -246,7 +251,7 @@ def main():
                 better = v < state["best"]
                 if better:
                     state["best"], state["best_step"] = v, st
-                    torch.save({"model": model.state_dict(), "step": st, "val_nll": v, "preset": a.preset},
+                    torch.save({"model": model.state_dict(), "step": st, "val_nll": v, "preset": a.preset, "provenance": prov},
                                out / "best.pt")
                 emit(event="eval", step=st, samples=st * a.batch, val_nll_per_token=round(v, 5), best=better,
                      train_total=round(float(o["total"]), 5), lr=sched.get_last_lr()[0],

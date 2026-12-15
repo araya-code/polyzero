@@ -30,6 +30,7 @@ from polyzero.judge.soft import Target, score  # noqa: E402
 from polyzero.kernel import build  # noqa: E402
 from polyzero.model.brain_v1 import load_weights, make  # noqa: E402
 from polyzero.model.decode_v1 import TargetInfo, greedy  # noqa: E402
+from polyzero.model.provenance import provenance  # noqa: E402
 
 
 def val_a512(store_root, cfg, n=512):
@@ -94,15 +95,17 @@ def main():
     if out.exists():
         raise SystemExit(f"{out} exists")
     out.parent.mkdir(parents=True, exist_ok=True)
+    prov = provenance(ckpt=a.ckpt)
     ious, fails, reasons = [], 0, defaultdict(int)
     with out.open("w") as f:
         for name, prog in progs:
-            row = dict(decode_score(model, name, prog, cfg), ckpt=a.ckpt, ckpt_step=z.get("step"), set=a.set)
+            row = dict(decode_score(model, name, prog, cfg), ckpt=a.ckpt, ckpt_step=z.get("step"), set=a.set,
+                       git=prov["git"], clean=prov["clean"], ckpt_sha256=prov["ckpt_sha256"])
             iou, why, gate = row["iou"], row["error"], row["gate"]
             ious.append(iou)
             if iou == 0.0:
                 fails += 1
-                reasons[why or ",".join(gate) or "zero_iou"] += 1
+                reasons[why or ",".join(sorted(set(gate))) or "zero_iou"] += 1
             f.write(json.dumps(row) + "\n")
             f.flush()
     print(json.dumps({"set": a.set, "n": len(ious), "mean_fast_iou": round(sum(ious) / max(len(ious), 1), 5),

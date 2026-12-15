@@ -33,6 +33,7 @@ from polyzero.data.store import Store  # noqa: E402
 from polyzero.model import value_data as VD  # noqa: E402
 from polyzero.model.brain_v1 import load_weights, make  # noqa: E402
 from polyzero.model.precompute import unpack  # noqa: E402
+from polyzero.model.provenance import provenance, require_clean  # noqa: E402
 from polyzero.model.samples import collate  # noqa: E402
 from train_step7 import Canaries, to  # noqa: E402
 
@@ -159,6 +160,11 @@ def main():
         log.flush()
         print(json.dumps(row), flush=True)
 
+    if a.val_split == "val_a":
+        require_clean()  # a real run (R11)
+    prov = dict(provenance(policy=a.policy, value_meta=Path(a.value_store) / "value_meta.json",
+                           store_meta=Path(a.store) / "precompute_meta.json", canaries=a.canaries),
+                seed=a.seed, device=a.device, dtype="fp32")
     canary = Canaries(a, out, emit)
     canary.blocking("launch")
     torch.manual_seed(a.seed)
@@ -185,7 +191,7 @@ def main():
         opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / steps))))
     emit(event="start", policy=a.policy, policy_step=z.get("step"), preset=z["preset"], samples=a.samples,
          batch=a.batch, lr=a.lr, train_children=len(train), val_children=len(val), argv=sys.argv,
-         value_meta=json.loads((Path(a.value_store) / "value_meta.json").read_text()))
+         value_meta=json.loads((Path(a.value_store) / "value_meta.json").read_text()), provenance=prov)
     every, patience = max(1, steps // 50), max(1, int(0.15 * steps))
     best, best_step, st, t0, last_ck = math.inf, 0, 0, time.time(), time.time()
     rng = random.Random(a.seed)
@@ -218,7 +224,7 @@ def main():
                 if better:
                     best, best_step = mse, st
                     torch.save({"model": model.state_dict(), "step": st, "val_mse": mse, "preset": z["preset"],
-                                "policy": a.policy}, out / "best.pt")
+                                "policy": a.policy, "provenance": prov}, out / "best.pt")
                 emit(event="eval", step=st, val_mse=round(mse, 6), best=better, train_mse=round(float(loss), 6),
                      lr=sched.get_last_lr()[0], wall_s=round(time.time() - t0, 1))
                 if st - best_step >= patience:
