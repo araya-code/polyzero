@@ -57,3 +57,15 @@ Verdicts: **kept** (in the builder), **dropped** (tried, made things worse or di
   (87ac23d).
 - **Found: draft size floor 0.005·D clips 0.6 % of pilot prim sizes** (fence slats to 0.0028·D), unreachable by a
   ±½-step residual head: D54 floor rule (0.001·D on the pilots), test fails at the old floor.
+- **Rejected: part features by fan triangulation** (area / volume / triangle count via mesh.triangles(), Python per
+  face): 84 ms (well) to 463 ms (watchtower) per part, ~150x the per-child budget. Newell normals (area = |N|/2,
+  volume = Σ p0·N/6, triangles = Σ(n−2)), vectorised by face size: 0.25-0.63 ms, equal to the triangulated reference
+  to 1e-16 on the 7 (test).
+- **Found: an incremental canvas composite is not the full raster on depth ties** (depth is quantised per raster
+  call). The leaf rule is now the fold of `state.commit` (strictly nearer wins) for both precompute and search, so
+  they agree by construction (214 seen programs, 1391 prefixes: 0 differ vs building the prefix); vs one full raster
+  2 prefixes differ (barrel 54 px, rowboat 2 px of 16384). The target is the same fold, so the expert's final state =
+  the target.
+- **Found: a selector trained on an h that holds its own answer** (op kind predicted from h + kind embedding):
+  teacher-forced loss looked perfect, greedy decode picked the wrong kind (3/47). The selector now reads h without it
+  (test: greedy after overfit = targets, mutation-checked).
