@@ -41,12 +41,14 @@ First read AGENTS.md (rules; they all apply). Then do the task below completely.
 TASK:
 $(cat "$TASK")
 EOF
+# Gemini headless: terminal sandbox + this command allow-list (matched by command name), never skip-permissions.
+GEM_ALLOW=$(python3 -c 'import json; c="env timeout ls cat head tail grep rg find wc sed diff mkdir git python3 /home/arjun/polyzero/.venv/bin/python".split(); print(json.dumps({"permissions": {"allow": [f"command({x})" for x in c]}}))')
 echo "delegate: $SLUG -> $T $M ${E:-} in $WT (log $LOG)"
 cd "$WT"
 case "$T" in
   codex)  timeout 10800 codex exec -m "$M" -c model_reasoning_effort="$E" -s workspace-write -C "$WT" \
             --skip-git-repo-check - < "$P" > "$LOG" 2>&1 ;;
-  gemini) timeout 10800 "$HOME/.gemini/bin/agy" --model "$M" --mode auto --dangerously-skip-permissions \
+  gemini) timeout 10800 "$HOME/.gemini/bin/agy" --model "$M" --mode accept-edits --sandbox --add-dir "$WT" --settings "$GEM_ALLOW" \
             -p="$(cat "$P")" > "$LOG" 2>&1 ;;
   claude) timeout 10800 claude -p --model "$M" --effort "$E" --permission-mode acceptEdits \
             --allowedTools "Read,Edit,Write,Grep,Glob,Bash" < "$P" > "$LOG" 2>&1 ;;

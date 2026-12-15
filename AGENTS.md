@@ -49,6 +49,10 @@ misses a bar, a design choice in model/kernel/decoder/legality/codec code, or 2 
    to `docs/m2/ADVISOR_QUEUE.md` and keep working on something else.
 3. Commit the question and the answer.
 
+## Delegation
+Claude Opus is the senior reviewer; other models work as delegated workers in their own worktrees
+(`docs/DELEGATION.md`). A worker edits files only, inside its worktree, and writes `.task_report.md`.
+
 ## Map
 - `polyzero/` package (kernel, IR, judge, gen, model). `scripts/` tools. `tests/` pytest. `docs/m2/` milestone-2 work.
 - `docs/DECISIONS.md` decisions (D-numbers), `docs/APPROACHES.md` what worked/failed, `docs/M2_PLAN_DRAFT.md` plan.
