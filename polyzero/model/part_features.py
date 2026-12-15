@@ -15,7 +15,8 @@ N_IN = 64 floats, every length / D (D = the program's built AABB diagonal), posi
   36-38  part mirror flag, has array, has mirror op
   39     parent depth / 8
   40-47  op counts / 8 by kind (taper, loopcut, inset, extrude, bevel, array, mirror, xform)
-  48-63  zero (spare)
+  48     open-part flag (state.open_part_features), 49 the open part does not build yet
+  50-63  zero (spare)
 Plus two integers per part for the model's embeddings: order index and parent index (-1 = root).
 """
 import numpy as np
@@ -36,15 +37,17 @@ def _volume(mesh):
     return sum(float(np.dot(v[a], np.cross(v[b], v[c]))) for a, b, c in mesh.triangles()) / 6.0
 
 
-def part_features(program, built, order=None):
+def part_features(program, built, order=None, centre=None, d=None):
     """(features (P, N_IN) float64, order index (P,), parent index (P,)) for `program`'s parts in `order` (default:
-    program order) from `built` = kernel.build(program, cfg)."""
+    program order) from `built` = kernel.build(program, cfg). `centre`, `d`: the frame (default: `built`'s AABB centre
+    and diagonal; the open part passes the origin and the program's D)."""
     names = order or [p.name for p in program.parts]
     index = {n: i for i, n in enumerate(names)}
     by = {p.name: p for p in program.parts}
     allv = np.concatenate([m.mesh.verts for m in built])
     lo, hi = allv.min(0), allv.max(0)
-    centre, d = (lo + hi) / 2, float(np.linalg.norm(hi - lo))
+    centre = (lo + hi) / 2 if centre is None else np.asarray(centre, float)
+    d = float(np.linalg.norm(hi - lo)) if d is None else float(d)
     groups = {}
     for m in built:
         groups.setdefault(_base(m.name), []).append(m)
