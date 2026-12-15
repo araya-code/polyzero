@@ -63,3 +63,25 @@ def test_masked_log_softmax():
     assert torch.isinf(y[0, 1]) and torch.allclose(y[1, 1], torch.tensor(0.0))
     with pytest.raises(ValueError):
         L.masked_log_softmax(x, np.zeros((2, 3), bool))
+
+
+def test_tier_copies_rule_masks_part_parent_and_mirror():
+    """ir.validator counts a part as 2 ** (distinct x/y mirror axes on its chain) against the tier's max_parts
+    (tiny = 12): the masks never allow a prefix the validator would reject."""
+    from polyzero.model import legality as L
+    t = F.table()
+    head = {"t": "BEGIN", "D": 1.0, "palette": ["#ffffff"], "budget": "tiny"}
+
+    def part(parent, mirror):
+        return [{"t": "PART", "parent": parent, "colour": 0, "role": 0, "mirror": mirror}, {"t": "PRIM"},
+                {"t": "POSE"}]
+    pre = [head] + sum((part(None, "x") for _ in range(5)), []) + part(None, "none")  # 5 * 2 + 1 = 11 copies
+    assert L.mirror_axes(pre)[1] == 11
+    assert L.next_types(pre, t)[F.TYPES.index("PART")]  # one more plain part fits (12)
+    cls = F.classes(t, t["tokens"]["PART"]["fields"]["mirror"])
+    m = L.field_mask(pre, "PART", "mirror", t, parent=t["parts_max"])
+    assert [bool(m[cls.index(c)]) for c in ("none", "x", "y")] == [True, False, False]
+    p = L.field_mask(pre, "PART", "parent", t)
+    assert not p[0] and p[5] and p[t["parts_max"]]  # under a mirrored part a child counts 2: 13 > 12
+    full = pre + part(None, "none")
+    assert not L.next_types(full, t)[F.TYPES.index("PART")]

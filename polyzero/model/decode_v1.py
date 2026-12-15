@@ -17,7 +17,7 @@ import numpy as np
 from ..kernel import build
 from ..kernel.build import _local
 from ..kernel.width_fit import op_wmax
-from ..ir.schema import Part, Program
+from ..ir.schema import IRError, Part, Program
 from ..render import frame
 from . import actions as A
 from . import fields as F
@@ -124,6 +124,12 @@ def _value(t, typ, rows, name):
     return F.classes(t, t["tokens"][typ]["fields"][name])[k]
 
 
+def _reason(msg):
+    """The IR error with part indices and numbers stripped, for counting."""
+    import re
+    return re.sub(r"\[\d+\]|\(p\d+\)|\d+", "", msg.split(";")[0])[:80]
+
+
 def greedy(model, tgt, cfg, t=None, max_tokens=600):
     """-> (program or None, tokens, reason). Greedy over the conditional heads with legality masks."""
     from .samples import collate
@@ -132,7 +138,10 @@ def greedy(model, tgt, cfg, t=None, max_tokens=600):
     tokens = [dict(tgt.begin)]
     cache = {}
     while len(tokens) < max_tokens:
-        s = prefix_inputs(tokens, tgt, cfg, t, cache)
+        try:
+            s = prefix_inputs(tokens, tgt, cfg, t, cache)
+        except IRError as e:  # a legality gap (not masked yet): counted by reason, R13
+            return None, tokens, "ir:" + _reason(str(e))
         s.update(y=[("token", 0, None)], masks={"token": L.next_types(tokens, t)}, first=len(tokens) == 1, n_parts=1)
         b = collate([s], t)[0]
         rows = model.greedy_token(b, mask_fn_for(tokens, s, cfg, t, model.pmax))
