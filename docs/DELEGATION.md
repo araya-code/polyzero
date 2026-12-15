@@ -63,7 +63,8 @@ table, logs lose their repeated lines, JSON and Python become outlines. It is ex
   and file:line copied exactly, nothing left out silently, and a last line that lists what was dropped.
 - The senior always reads the original of: the diff it merges, the tests that guard a fix, and the numbers behind a gate,
   a freeze or a pre-registered rule.
-OpenCode models are allowed for small, clear tasks (Arjun, 15 Dec). No free-tier model gets unpublished project data
+OpenCode models are allowed for small, clear tasks (Arjun, 15 Dec). They need API balance: on 15 Dec
+21:20 IST the balance was empty, so `deepseek*` is OUT until Arjun adds some; use `hydrogen` for those tasks. No free-tier model gets unpublished project data
 beyond the task: free tiers may keep what they are sent.
 
 ## Fallback: delegate.sh (a senior outside T3)
