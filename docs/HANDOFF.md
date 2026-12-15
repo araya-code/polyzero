@@ -5,6 +5,11 @@
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
 ## RESUME HERE (15 Dec ~19:45, Claude Opus 5.5) — START HERE
+Start prompt (any model, any tool in T3 Code, folder /home/arjun/polyzero-m2):
+> Read AGENTS.md completely and follow it. Then read the top "RESUME HERE" block of docs/HANDOFF.md and
+> docs/MODEL_ROTATION.md, find your role, and continue the next task from HANDOFF that your role is allowed to do.
+> Before you stop or run out of usage: commit, and rewrite the RESUME HERE block.
+
 Multi-model from now on: read AGENTS.md and docs/MODEL_ROTATION.md first (tiers; queue decisions in
 docs/m2/ADVISOR_QUEUE.md). Nothing is running; the PC is idle.
 

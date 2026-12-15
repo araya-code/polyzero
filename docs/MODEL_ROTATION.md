@@ -1,41 +1,36 @@
-# Model rotation: who does what (written by Claude Opus 5.5, 15 Dec 2026)
+# Model rotation: who does what (Claude Opus 5.5, 15 Dec 2026)
 
-Arjun rotates between tools when a usage limit hits: Claude Code, Codex/ChatGPT, Gemini, OpenCode (DeepSeek and
-others), all driven from T3 Code on the Linux PC, folder `/home/arjun/polyzero-m2`. The repo is the only memory:
-`AGENTS.md` (rules) → `docs/HANDOFF.md` RESUME HERE (state) → this file (your tier).
+All work runs from T3 Code on the Linux PC, folder `/home/arjun/polyzero-m2`. The repo is the only shared memory:
+`AGENTS.md` (rules) → `docs/HANDOFF.md` RESUME HERE (state) → this file (your role). Accounts seen in T3 Code:
+Claude Pro (Claude Code), ChatGPT Business (Codex), Google (Antigravity), OpenCode.
 
-## Tiers
+## Roles
 
-| tier | models | may do | may not do |
+| role | model (where) | setting | does |
 |---|---|---|---|
-| **A: architect** | Claude Opus | everything: design, model code, pre-registration, gate rulings, advisor calls, writer launch/audit/merge | — |
-| **B: builder** | Claude Sonnet; GPT-5-family Codex/Thinking model at **High** (or Extra-high) reasoning; Gemini **Pro** (thinking on) | implement a task that HANDOFF or a plan already specifies; write tests; run jobs + watchdogs; fix failing tests; docs; act as **reviewer** of another model's work | decide a gate, freeze, pre-register a new rule, change a bar, merge writer code, add a dependency |
-| **C: helper** | DeepSeek, Muse, Flash/mini models, any model in fast/low reasoning | run commands already written in HANDOFF, watch logs, report numbers, write docs, small test-only fixes | edit `polyzero/model/`, `polyzero/kernel/`, `polyzero/ir/`, `polyzero/judge/`, legality/codec/decoder code, any decision |
+| **Architect / advisor** | Claude Opus 5.5 (Claude Code `advisor` agent, or `ask.sh advisor`) | effort xhigh | design, plan approval, gate rulings, freezes. Its answers are FINAL. |
+| **Main builder (Claude)** | Claude Sonnet 5.5 (Claude Code default for this repo) | default | step-7 code from HANDOFF, tests, runs, generator writers; calls the Opus advisor at every decision point |
+| **Main builder (when Claude is out)** | GPT-6.2-Sol (Codex) | reasoning **high** | the same build work; decisions through `ask.sh advisor` |
+| **Hard problems** | GPT-6.3-Astra (Codex) | reasoning **xhigh** | stuck bugs, design reviews when Opus is out (automatic fallback in `ask.sh`). It uses up quota fast: use it only for these. |
+| **Second builder / reviewer** | Gemini 4 Hydrogen (Antigravity in T3) | thinking **Extra** | build work in parallel, review another model's diff, read long docs. Has the most free quota now. Manual only (no headless CLI). |
+| **Last backup** | DeepSeek V4 Pro (OpenCode) | default | urgent work when everything else is out; last fallback in `ask.sh`. Runs commands already written in HANDOFF, docs, small test fixes. Leaves model/kernel/decoder/judge code and decisions to the others. |
 
-Use the strongest reasoning setting your plan allows; never a mini/flash/fast variant for tier B work.
+Generator writers (step 6) are Claude-only: `scripts/gen_writer_audit.py` reads a Claude Code transcript.
 
-## Decisions without the advisor (tier B and C)
-A decision point is: a plan approval, a gate PASS/FAIL, a freeze, a new or changed pre-registered rule, a result that
-misses a bar, or 2–3 failed attempts at one bug.
-1. Append to `docs/m2/ADVISOR_QUEUE.md`: date, model, the question, the options, the evidence (files, numbers,
-   commands), your recommended option. Commit it.
-2. **Cross-model review** when the work cannot wait: open a fresh chat with a *different* tier-B model, paste
-   `docs/m2/ADVISOR_PROMPT.md` plus the queue entry. Record its ruling under the entry as `PROVISIONAL (<model>)`.
-3. Continue with work that does not depend on the answer. Provisional rulings may unblock reversible work only
-   (code, tests, smoke runs). Irreversible steps wait for Claude Opus + the advisor: freezes, STOP C/D one-look runs,
-   dataset `final` / manifest freeze, writer merges, anything touching held-out data.
-4. The next Claude Opus session starts by ruling on every open queue entry (advisor at xhigh), then marks each
-   `FINAL`.
+## How the models call each other
+- `scripts/ops/ask.sh advisor Q.md SLUG`: Claude Opus xhigh → GPT-6.3-Astra xhigh → DeepSeek V4 Pro, moving on
+  automatically when one fails or is out of usage. Read-only review. Answer in `docs/m2/advice/`, marked FINAL (Opus)
+  or PROVISIONAL.
+- `scripts/ops/ask.sh second Q.md SLUG`: a second opinion, GPT-6.3-Astra high first.
+- `ASK_ORDER="tool:model:effort ..."` overrides the order (tools: claude, codex, opencode).
+- Inside Claude Code, Sonnet calls the `advisor` subagent (Opus) directly.
+- From Codex or OpenCode, the session must allow running commands with network (T3 "full access" mode), or the
+  nested CLI cannot reach its service.
 
-## Claude Code: Opus or Sonnet as default?
-- **Opus** for this stage (step 7 model code, codec freeze, STOP D, decoder/legality, any decision). These are the
-  places where one wrong design costs days.
-- **Sonnet** for runs, monitoring, docs, and the step-6 generator writers (a fixed prompt, a mechanical audit and the
-  merge gate catch their mistakes). Switch to Sonnet when the Opus limit is low; switch back for decisions.
-
-## Work split by track (what each tier can pick up now)
-- Step-6 writers (generators, waves 1–4): **Claude only.** `scripts/gen_writer_audit.py` reads a Claude Code
-  transcript (JSONL); other tools do not produce one. Writer dirs `/home/arjun/gen-writer-<family>-a`.
-- Step-7 code (beam decoder 9(v), R6 regression gate, shakedown script): tier A or B, from the task list in HANDOFF.
-- Runs of already-written scripts (p48 regression, raster_judge_equiv, codec field stats): tier B or C, one at a time,
-  exactly as written in HANDOFF, with watchdog.
+## Which one Arjun opens
+1. Claude Code (Sonnet) while the Claude 5-hour window has room.
+2. Claude out → Codex on GPT-6.2-Sol high, or Gemini 4 Hydrogen Extra (use Hydrogen first while its weekly quota is
+   low-used).
+3. Both out, or something urgent → DeepSeek V4 Pro in OpenCode.
+Same start prompt for all (in docs/HANDOFF.md, "Start prompt"). Two models never edit the same files at the same time:
+the second one works on a different HANDOFF task, or only reviews.

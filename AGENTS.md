@@ -38,10 +38,16 @@ Several models take turns on this repo. Each one continues from the last one's w
 - Tests that guard a fix must fail on the old code (mutation-check them).
 
 ## Decisions and the advisor
-Claude sessions have a read-only `advisor` agent (`.claude/agents/advisor.md`, effort xhigh). Other tools do not. The
-gate protocol in `docs/MODEL_ROTATION.md` ("Decisions without the advisor") replaces it: queue the question in
-`docs/m2/ADVISOR_QUEUE.md`, keep working on non-blocked tasks, and never take an irreversible step (a freeze, a STOP
-gate's one look, a pre-registration change, a merge of writer code) on a provisional ruling.
+A decision point is: a plan approval, a gate PASS/FAIL, a freeze, a new or changed pre-registered rule, a result that
+misses a bar, a design choice in model/kernel/decoder/legality/codec code, or 2 failed attempts at one bug.
+1. Write the question (options, evidence: files, numbers, commands; your recommendation) to a file, then run
+   `scripts/ops/ask.sh advisor QUESTION.md SLUG`. It asks Claude Opus first and falls back automatically to
+   GPT-6.3-Astra and then DeepSeek V4 Pro when one is out of usage. The answer lands in `docs/m2/advice/`; its first
+   line says FINAL (Opus) or PROVISIONAL (any other model). Claude sessions may use their `advisor` agent instead.
+2. A PROVISIONAL answer unblocks reversible work only (code, tests, smoke runs). Irreversible steps wait for a FINAL
+   answer: freezes, STOP C/D one-look runs, dataset `final` / manifest freeze, writer merges, held-out runs. Add those
+   to `docs/m2/ADVISOR_QUEUE.md` and keep working on something else.
+3. Commit the question and the answer.
 
 ## Map
 - `polyzero/` package (kernel, IR, judge, gen, model). `scripts/` tools. `tests/` pytest. `docs/m2/` milestone-2 work.

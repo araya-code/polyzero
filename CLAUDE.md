@@ -1,4 +1,8 @@
 # Claude Code reads this file; the shared rules live in AGENTS.md.
 @AGENTS.md
 
-Claude Opus: read docs/m2/ADVISOR_QUEUE.md at session start and rule on open entries (advisor, effort xhigh).
+Claude setup (docs/MODEL_ROTATION.md): the main session runs on **Sonnet** (project default). **Opus is the advisor**:
+call the `advisor` agent (effort xhigh) for every design choice in model/kernel/decoder/legality/codec code, every
+plan approval, gate ruling or freeze, and after 2 failed attempts at one bug. At session start, rule on open entries
+in docs/m2/ADVISOR_QUEUE.md with the advisor. If Opus is out of usage, use `scripts/ops/ask.sh advisor` (falls back to
+GPT-6.3-Astra; its answer is PROVISIONAL).
