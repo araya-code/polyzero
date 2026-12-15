@@ -4,16 +4,22 @@ Goal: work never stops and Claude tokens go to design and review, not typing. Th
 out, the next model in `ask.sh advisor` order, rulings PROVISIONAL) writes task specs, picks the worker, reviews,
 merges. Workers build.
 
-## Token order (Arjun, 15 Dec 22:50: strict)
-Claude Opus is the LAST model that may run out of tokens. It designs, advises, assigns work and judges reports; it does not
-type code, run long checks or read long files that another model can read for it.
-1. **Codex (`sol`, hard problems `astra`) and Gemini (`hydrogen`)** do all normal work: code, tests, reviews, generator
-   writers (Gemini; docs/MODEL_ROTATION.md), sheets, reports.
-2. **Free OpenCode models** do small, clear jobs, to save the tokens of the three big ones.
-3. **Sonnet** only when Codex and Gemini cannot do the job or both are at their limit. It uses the same Claude limit as
-   Opus, so every Sonnet worker shortens the senior's time. Never more than one at a time from 16 Dec on.
-4. **Opus** aims to stay under 50 % of a 5-hour window. Above 70 %: no new Sonnet worker, only reviews that unblock others.
-   90 % stays the hard stop, not the plan. If all other models are at their limit, wait for their reset; running jobs go on.
+## Token order (Arjun, 15 Dec 22:50 and 16 Dec 01:35: strict)
+Claude Opus is the LAST model that may run out of tokens; ChatGPT (Codex) is the second to last, because it is on the same level as
+Opus. Work starts at the top of this list:
+1. **Free OpenCode models**: small, clear jobs (docs/ops/free_models.md).
+2. **Gemini, two accounts** (`antigravity` and `antigravity_2`, same model, each with its own limits): all normal work: code, tests,
+   generator writers, sheets, reports, first reviews. Use the account with more room; switch when one is at its limit.
+3. **Codex**: what needs its level: decoder, gates, data and training code, hard bugs, the first review of Gemini's critical code. Not
+   for work that Gemini does as well. On 16 Dec it lost 49 % of a 5-hour window in half an hour: at most one `sol` high or `astra` at a
+   time, and no new Codex task above 70 % of the window unless it unblocks the main path.
+4. **Sonnet** only when Gemini and Codex cannot do the job or are at their limit, one at a time: it uses the same Claude limit as Opus.
+5. **Opus** designs, advises, assigns work and judges reports; it does not type code, run long checks or read long files that
+   another model can read for it. Under 50 % of a 5-hour window is the aim; above 70 % only reviews that unblock others; 90 % is
+   the hard stop, not the plan. If all others are at their limit, wait for their reset; running jobs go on.
+
+**Effort (Arjun: "use high effort when it is needed most").** Every target names its effort, chosen by the job and not by habit:
+start low, go up one step after a failed review. A good spec with named tests needs less effort, not more.
 
 **First review by another model.** A finished task first goes to a reviewer from a different provider than its author (new
 `delegate_task`, isolation "shared", the author's worktree path in the brief). The reviewer runs the Check, compares the
@@ -72,20 +78,22 @@ run alone. Quotas still hold.
 | `luna` | `codex`, `gpt-6-luna`, `reasoningEffort: medium` |
 | `terra` | `codex`, `gpt-6.1-terra`, `reasoningEffort: medium` |
 | `sol-medium` / `sol` | `codex`, `gpt-6.2-sol`, `reasoningEffort: medium` / `high` |
-| `astra` | `codex`, `gpt-6.3-astra`, `reasoningEffort: xhigh` |
+| `astra` | `codex`, `gpt-6.3-astra`, `reasoningEffort: high`, `xhigh` only after that failed |
 | `sonnet` / `sonnet-high` | `claudeAgent`, `claude-sonnet-5-5`, `effort: medium` / `high` |
 | `deepseek` / `deepseek-flash` | `opencode`, `opencode/deepseek-v4-pro` / `opencode/deepseek-v4.1-flash`, `variant: high` (small, clear tasks) |
 | `deepseek-free` / `hy4-free` | `opencode`, `opencode/deepseek-v4.1-flash-free` (`variant: high`) / `opencode/hy4-flash-free` (`variant: high`): no cost (Arjun, 15 Dec) |
-| `hydrogen` | `antigravity`, `gemini-4-hydrogen`, `thought_level: xhigh` (full access in T3 allowed by Arjun, 15 Dec evening) |
+| `hydrogen` | `antigravity`, `gemini-4-hydrogen`, `thought_level` from the table below (full access in T3 allowed by Arjun, 15 Dec evening) |
+| `hydrogen-2` | `antigravity_2`, the same model and options (second account, 16 Dec) |
 
-### Pick the smallest model that can do the job (Arjun, 16 Dec: strict)
-| job | Codex | Gemini (`thought_level`) |
+### Pick the smallest model and effort that can do the job (Arjun, 16 Dec: strict)
+| job | Gemini (`thought_level`), first choice | Codex, when its level is needed |
 |---|---|---|
-| run a command and report, tables, text fixes, renames (a free OpenCode model comes first) | `luna` | low |
-| small script or test with a complete spec, first review of a small tool | `terra` | medium |
-| normal code task, first review of normal code | `sol-medium` | high |
-| code near data, gates, audits, training or the decoder; generator kinds | `sol` (high) | xhigh |
-| hard bug after a failed try, bug hunt before a one-look run, design question when Opus is out | `astra` xhigh | xhigh |
+| run a command and report, tables, text fixes, renames (a free OpenCode model comes first) | low | `luna` low |
+| small script or test with a complete spec, first review of a small tool | medium | `terra` low / medium |
+| normal code task, generator kinds, first review of normal code | high | `sol` medium |
+| code near data, gates, audits or training, with a complete spec and named tests | high | `sol` medium |
+| decoder, kernel, Judge, legality, codec | xhigh | `sol` high |
+| hard bug after a failed try, bug hunt before a one-look run, design question when Opus is out | xhigh | `astra` high, then xhigh |
 
 - **Claude Haiku 5.5** (`claudeAgent`, `claude-haiku-5-5`, `effort` low/medium; Arjun's idea, 16 Dec): good for light work, but it uses the
   Claude account that Opus needs last. So: row 1-2 jobs that a free model failed and Codex / Gemini cannot take now.
@@ -93,11 +101,10 @@ run alone. Quotas still hold.
   until it exists use `deepseek-free`, then `hy4-free`. They never decide quality: no model, kernel, Judge, data or gate work.
 - **Long runs belong to the senior's shell** (Bash in the background: no tokens while it runs, one wake-up at the end). On 16 Dec a Gemini xhigh
   worker checked a 35-minute job every 9 seconds; three Gemini workers then hit the 5-hour limit together.
-- At most two `xhigh` Gemini workers at once, and no new one below 30 % of its 5-hour window.
+- At most two Gemini workers per account at once, and no new one on an account above 70 % of its 5-hour window.
 - A task that only waits for the network does not count towards the 6 workers.
 - Start at the lowest row that fits. A task that fails its review goes up one row, with the findings in the brief.
-- Never below the fourth row for kernel, decoder, Judge, legality, codec, gates, audits, data or training code: a hidden fault
-  there costs more than the tokens saved.
+- Less effort never means less checking: rows 4 to 6 get a first review by the other provider and Opus reads the whole diff.
 - Always set the effort in the target; never leave the default, never use `max`, `ultra` or the `priority` tier.
 - `luna` and `terra` are new here (their rows are an estimate): judge the first two results of each, then correct this table.
 
