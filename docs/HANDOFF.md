@@ -4,7 +4,21 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (15 Dec ~14:40) — START HERE
+## RESUME HERE (15 Dec ~15:40) — START HERE
+- Read docs/NEXT_SESSION_PROMPT.md (rules). Wave-1 writers (agents a38fd57f51457181e medieval, aab4203602bb4f8db
+  nature) are on their final gen.report runs in their dirs; they resume themselves when the jobs end. On each report:
+  audit -> review -> merge (see the 14:40 entry), then wave 2.
+- Step-7 code since 14:40 (all tested, committed): state.py (commit/fold canvas = THE leaf rule; fold = prefix build
+  on 214 seen programs, vs full raster 2 tie prefixes, out/step7/canvas_fold_check_s6.json), brain_v1.py (conditional
+  heads, open-part GRU, per-bin residuals, pointer, blueprint, per-token NLL; overfit + greedy test), samples.py,
+  precompute.py (+ test), scripts/precompute_step7.py (0.24 CPU-s, 5.7 KB per program), scripts/value_labels.py
+  (Q3; ~3 s per big program, measure on 2k), scripts/train_step7.py (Q5; CPU smoke OK), part features by Newell
+  (was 84-463 ms per part by triangulation).
+- Waiting for an idle box (both writers finished, load < 1): scripts/ops/p48_regression.sh (pre-registered,
+  docs/m2/p48_regression.md; nano15 v1 < 328 -> advisor). Then raster_judge_equiv full run, codec field stats on the
+  full pool -> size_lo -> codec_bakeoff -> D54 rules -> freeze before `final`.
+
+## RESUME HERE (15 Dec ~14:40) (superseded)
 - Read docs/NEXT_SESSION_PROMPT.md (rules). Since 09:25:
   - Wave-1 writers hit the usage limit ~10:00 and were RESUMED 14:33 (SendMessage to the same agents; their dirs
     keep their work). Next: audit -> review -> merge each (gen_writer_audit / gen_writer_merge FAMILY A --base 591cd80),
