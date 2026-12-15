@@ -305,3 +305,10 @@ views:                 # M2 step 6: multi-view image targets (target/views.py, D
   check_iou: 0.90                   # mirrored pair (front/back, left/right, top/bottom) IoU below this: warning
   check_profile: 0.10               # shared-axis profile mismatch above this: warning
   palette: {k: 8, erode_px: 2, merge: 0.08, iters: 10}
+
+model:                 # M2 step 7 (advisor review 15 Dec, change 1)
+  canvas:              # the STOP C setting: 4 views, res 64, grid 4 (16 tokens), fp32 CPU inference
+    views: [front, left, top, game]   # fixed list: D32 level front/left/top + the game camera (not rig[:4]: half an orbit)
+    res: 64
+    grid: 4
+    view_masks: false  # main runs see every view; the mask cond token stays wired and constant
