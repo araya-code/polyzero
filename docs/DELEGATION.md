@@ -10,7 +10,8 @@ merges. Workers build.
    A spec good enough that a mid-level engineer needs no questions. Design choices are made here, by the senior.
    **Commit it first**: a T3 worktree starts from this thread's last commit; uncommitted edits stay out.
 3. **Delegate:** T3 tool `delegate_task` with `isolation: "worktree"`, the target from the table below and the brief
-   from "T3 brief". At most 2 workers at once, on different files (CPU rule). End the turn: the result wakes this thread.
+   from "T3 brief". At most 3 workers at once, on different files. At most two of them run CPU-4 jobs; the third one's
+   brief says `OMP_NUM_THREADS=2` (AGENTS.md CPU rule). End the turn: the result wakes this thread.
    No watchdog, no polling, no `sleep` for a delegate. Put the task id and worktree path in HANDOFF.
 4. **Review** when it ends: the report, then `git -C WORKTREE diff` and `git -C WORKTREE status`. Review against the spec
    and AGENTS.md: tests guard the behaviour (mutation-check one), reuse instead of copies, no bar changed, no held-out
@@ -45,14 +46,14 @@ merges. Workers build.
 | `astra` | `codex`, `gpt-6.3-astra`, `reasoningEffort: xhigh` |
 | `sonnet` / `sonnet-high` | `claudeAgent`, `claude-sonnet-5-5`, `effort: medium` / `high` |
 | `deepseek` | `opencode`, `opencode/deepseek-v4-pro` |
-| `hydrogen` | not through T3 yet: a T3 child runs with this thread's full access, and our rule is sandbox + allow-list for Gemini. Use `delegate.sh hydrogen`. |
+| `hydrogen` | `antigravity`, `gemini-4-hydrogen`, `thought_level: xhigh` (full access in T3 allowed by Arjun, 15 Dec evening) |
 
-## Fallback: delegate.sh (a senior outside T3, and Gemini)
+## Fallback: delegate.sh (a senior outside T3)
 `scripts/ops/delegate.sh WORKER docs/m2/tasks/<slug>.md <slug>` in the background, plus
 `scripts/ops/watchdog.sh out/tasks/<slug>.log PID`. It makes `/home/arjun/pz-task-<slug>` on `wip/task/<slug>`, commits
 the result as [unreviewed], runs the Check and writes `out/tasks/<slug>.summary`. Review `git diff wip/m2...wip/task/<slug>`,
-then accept or reject as above. Hydrogen's headless runs failed on a denied command on 15 Dec; give the task to `sol`
-when that happens, do not loosen the permissions.
+then accept or reject as above. Hydrogen's headless runs failed on a denied command on 15 Dec; use it
+through T3 instead, do not loosen the permissions in this script.
 
 ## Worker choice
 | task | first worker | if rejected twice |

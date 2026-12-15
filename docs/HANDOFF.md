@@ -5,7 +5,7 @@
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
 ## RESUME HERE (15 Dec ~21:10, Claude Opus 5.5, senior thread in T3 Code) — START HERE
-Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md (T3 `delegate_task`; max 2 workers). wip/m2 is
+Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md (T3 `delegate_task`; max 3 workers). wip/m2 is
 pushed to origin after every merge (Arjun's standing permission).
 
 **Running (T3 child threads of the senior thread; their completion wakes it; find them in the T3 thread list):**
@@ -17,13 +17,16 @@ pushed to origin after every merge (Arjun's standing permission).
   90 %), merged report, tests. Then: audit its transcript (scripts/gen_writer_audit.py) -> review sheets + report ->
   gen_writer_merge.py medieval_fantasy ... --base 591cd80.
 
+- `identity_9v` (Gemini 4 Hydrogen xhigh, first T3 run; full access allowed by Arjun): new script + test only, worktree in
+  ~/.t3/worktrees/polyzero-m2/. Review extra carefully; if it fails, give it to sol.
+
 **Merged this evening:** shakedown, beam (+ two senior fixes), canary_corrupt, T3 environment (t3.json, sparse worker
 worktrees, preflight, guard test), exact prefix build in build_prefix (prefix inputs about 1.8x faster, byte-identical).
 
 **Queue (start the next one when a slot frees):**
-1. Writer nature-A: brief + state in docs/m2/step6/prompts/t3_brief_writer.md (short: merge report, sheets, tests).
+1. Writer nature-A, when medieval-A ends (both are CPU-4 and Claude): brief + state in docs/m2/step6/prompts/t3_brief_writer.md (short: merge report, sheets, tests).
    Then wave 2.
-2. `beam_value` (astra) after train_speed is merged. 3. `identity_9v` (sol) after beam_value.
+2. `beam_value` (astra) after train_speed is merged. 3. identity_9v rerun with value_weight after beam_value.
 4. Senior: the pre-registration row for the real step-7 runs (S from a GPU shakedown on real wave data; value_weight
    grid {0, 1, 3, 10} on val-A). 5. p48 regression again after beam_value (timing run, alone, load < 1).
 

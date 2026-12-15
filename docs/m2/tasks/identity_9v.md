@@ -1,4 +1,10 @@
-# Task identity_9v: the 9(v) identity script (step-7 review change 15). START ONLY AFTER `beam_value` IS MERGED.
+# Task identity_9v: the 9(v) identity script (step-7 review change 15). MAY START NOW (`beam` is merged).
+
+Until `beam_value` is merged, `decode_v1.beam` has no `value_weight` and no V / score. So: `--value-weight` defaults to 0 and is
+passed on only when it is non-zero; compare logp always, and V / score only when the finished rows carry them; a non-zero
+weight with a beam that does not take it -> a clear error. Do not edit decode_v1.py, brain_v1.py or the kernel (other
+workers have them).
+
 
 Goal: `scripts/identity_9v.py` proves, at the first usable checkpoint, that the search kernel (scalar arm) and the
 reference kernel give the same policy-builder outputs. PASS is required before any step-8 run; FAIL -> trunk nano5.
