@@ -20,6 +20,7 @@ from torch import nn
 
 from . import fields as F
 from .brain import PRESETS, Canvas, PartEncoder
+from .leaf import LeafHead
 from .legality import masked_log_softmax
 from .part_features import N_IN
 
@@ -65,6 +66,8 @@ class BrainV1(nn.Module):
         self.res_vec = nn.ParameterDict({hkey(ty, k): nn.Parameter(torch.zeros(d)) for ty, k, _, r, _ in self.specs if r})
         self.pointer = nn.Linear(d, d)
         self.blueprint = nn.Linear(d, self.pmax)  # part count 1 .. parts_max
+        self.value_q = nn.Parameter(torch.zeros(1, 1, d))
+        self.leaf = LeafHead(d, heads)  # Q3: trained in its own stage on the frozen trunk (scripts/train_value_step7)
 
     # ------------------------------------------------------------ open part (GRU over its emitted tokens)
     def token_embedding(self, rows):
@@ -81,12 +84,12 @@ class BrainV1(nn.Module):
     def open_step(self, state, rows):
         """One incremental GRU step (search: cached per node). PART resets the state first."""
         if F.TYPES[rows[0][1]] == "PART":
-            state = torch.zeros(self.d)
+            state = self.null.new_zeros(self.d)
         return self.gru(self.token_embedding(rows)[None], state[None])[0]
 
     def open_state_of(self, rows_list):
         """GRU state after the open part's tokens so far (PART first), full recompute; zeros when none."""
-        state = torch.zeros(self.d)
+        state = self.null.new_zeros(self.d)
         for rows in rows_list:
             state = self.open_step(state, rows)
         return state
@@ -94,14 +97,38 @@ class BrainV1(nn.Module):
     def open_states(self, token_rows):
         """Full recompute: GRU state BEFORE each token of a program (zeros when no part is open, i.e. at the first
         token and after POSE). token_rows: per token, its flatten() rows."""
-        out, state = [], torch.zeros(self.d)
+        out, state = [], self.null.new_zeros(self.d)
         for rows in token_rows:
             out.append(state)
             typ = F.TYPES[rows[0][1]]
-            state = torch.zeros(self.d) if typ in ("POSE", "BEGIN", "END") else self.open_step(state, rows)
+            state = self.null.new_zeros(self.d) if typ in ("POSE", "BEGIN", "END") else self.open_step(state, rows)
         return torch.stack(out)
 
     # ------------------------------------------------------------ trunk
+    def canvas_tokens(self, state, target, palette):
+        """(B, grid², d) canvas tokens of state + (target - state), palette colours (0 = background)."""
+        B = state.shape[0]
+        lut = torch.cat([palette.new_zeros(B, 1, 3), palette], 1)
+
+        def rgb(x):  # (B,V,R,R) -> (B,V,3,R,R)
+            idx = x.long().clamp(max=lut.shape[1] - 1).flatten(1)
+            img = torch.gather(lut, 1, idx[..., None].expand(-1, -1, 3)).view(B, self.views, self.res, self.res, 3)
+            return img.permute(0, 1, 4, 2, 3)
+        st, tg = rgb(state), rgb(target)
+        return self.canvas(torch.cat([st, tg - st], 2).flatten(1, 2))
+
+    def value(self, memory, pad, child):
+        """Q3 leaf value of children: LeafHead(query, parent memory DETACHED). memory/pad: the parent's forward()
+        h and pad, one row per child (expand a shared parent). child: open_feat (B,N_IN), open_state (B,d) (the open
+        part's GRU state after the child token), state (B,V,R,R) the child's committed canvas, target, palette.
+        Query = [value token, child open-part token, child canvas tokens] (STOP C leaf: summary + new part + canvas)."""
+        k = self.kind.weight
+        B = memory.shape[0]
+        op = self.open_mix(torch.cat([self.parts(child["open_feat"]), child["open_state"]], -1))[:, None] + k[5]
+        cv = self.canvas_tokens(child["state"], child["target"], child["palette"]) + k[2]
+        q = torch.cat([self.value_q.expand(B, -1, -1) + k[6], op, cv], 1)
+        return self.leaf(q, memory.detach(), pad)[:, 0]
+
     def forward(self, b):
         """b: parts (B,P,N_IN), part_pad (B,P) True = padding, parents (B,P) long (-1 = root), open_feat (B,N_IN),
         open_state (B,d), state (B,V,R,R) uint8, target (B,V,R,R) uint8, palette (B,8,3) in [0,1], pal_pad (B,8),
@@ -112,21 +139,14 @@ class BrainV1(nn.Module):
             b = dict(b, open_state=torch.stack([self.open_state_of(r) for r in b["open_rows"]]))
         par = b["parents"].clamp(min=-1)
         par = torch.where(par < 0, torch.full_like(par, self.pmax), par)
-        pt = self.parts(b["parts"]) + self.order(torch.arange(P).expand(B, P)) + self.parent(par) + k[1]
+        pt = self.parts(b["parts"]) + self.order(torch.arange(P, device=par.device).expand(B, P)) + self.parent(par) + k[1]
         op = self.open_mix(torch.cat([self.parts(b["open_feat"]), b["open_state"]], -1))[:, None] + k[5]
-        lut = torch.cat([torch.zeros(B, 1, 3), b["palette"]], 1)  # 0 = background
-        def rgb(x):  # (B,V,R,R) -> (B,V*3,R,R)
-            idx = x.long().clamp(max=lut.shape[1] - 1).flatten(1)
-            img = torch.gather(lut, 1, idx[..., None].expand(-1, -1, 3)).view(B, self.views, self.res, self.res, 3)
-            return img.permute(0, 1, 4, 2, 3).reshape(B, self.views * 3, self.res, self.res)
-        st, tg = rgb(b["state"]), rgb(b["target"])
-        cv = self.canvas(torch.cat([st.view(B, self.views, 3, self.res, self.res),
-                                    (tg - st).view(B, self.views, 3, self.res, self.res)], 2).flatten(1, 2)) + k[2]
+        cv = self.canvas_tokens(b["state"], b["target"], b["palette"]) + k[2]
         cond = torch.cat([self.budget(b["budget"])[:, None], self.viewmask.expand(B, -1, -1),
                           self.scale(b["logd"])[:, None]], 1) + k[3]
         x = torch.cat([self.summary.expand(B, -1, -1) + k[0], self.null.expand(B, -1, -1) + k[0], pt, op, cv, cond,
                        self.palette(b["palette"]) + k[4]], 1)
-        no = lambda n: torch.zeros(B, n, dtype=torch.bool)  # noqa: E731
+        no = lambda n: torch.zeros(B, n, dtype=torch.bool, device=par.device)  # noqa: E731
         pad = torch.cat([no(2), b["part_pad"], no(1 + cv.shape[1] + cond.shape[1]), b["pal_pad"]], 1)
         h = self.norm(self.trunk(x, src_key_padding_mask=pad))
         return h[:, 0], h[:, 1:2 + P], h, pad
@@ -160,7 +180,7 @@ class BrainV1(nn.Module):
         masks = masks or {}
         s, keys, _, _ = self(b)
         out = {}
-        tm = masks.get("token", torch.ones(len(s), len(F.TYPES), dtype=torch.bool))
+        tm = masks.get("token", torch.ones(len(s), len(F.TYPES), dtype=torch.bool, device=s.device))
         tok_nll = -masked_log_softmax(self.token_head(s), tm).gather(1, y["type"][:, None])[:, 0]
         out["token"] = tok_nll.mean()
         per = tok_nll.detach().clone()  # per-sample policy NLL summed over the token's fields (selection rule)

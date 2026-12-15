@@ -50,6 +50,8 @@ def load(store, split, limit=0):
 def param_groups(model, wd):
     decay, no = [], []
     for name, p in model.named_parameters():
+        if name.startswith("leaf.") or name == "value_q":  # the value stage (train_value_step7) trains these
+            continue
         leaf = name.rsplit(".", 1)[-1]
         if p.ndim < 2 or "norm" in name or leaf == "bias" or isinstance(_owner(model, name), torch.nn.Embedding) \
                 or name in ("summary", "null", "viewmask") or ".pos" in name or "res_vec" in name:

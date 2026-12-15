@@ -128,17 +128,18 @@ def scale_of(program, cfg):
     return float(np.linalg.norm(v.max(0) - v.min(0)))
 
 
-def encode(program, cfg, c=None):
-    """Tokens of a program, or raise ValueError when a part has no relaxed normal form."""
+def encode(program, cfg, c=None, d=None, order=None):
+    """Tokens of a program, or raise ValueError when a part has no relaxed normal form. d / order (value labels: a
+    perturbed program quantised like its expert) override the scale D and the part order; None = the program's own."""
     errors, program = analyse(program, cfg)
     if errors:
         raise ValueError("; ".join(errors))
     ref = build(program, cfg)
     v = np.concatenate([p.mesh.verts for p in ref])
-    q = Q(float(np.linalg.norm(v.max(0) - v.min(0))), c)
+    q = Q(float(np.linalg.norm(v.max(0) - v.min(0))) if d is None else d, c)
     taper_max = cfg["limits"]["taper_factor_max"]
     by_name = {p.name: p for p in program.parts}
-    order = part_order(program, cfg)
+    order = part_order(program, cfg) if order is None else list(order)
     index = {n: i for i, n in enumerate(order)}
     frames = {}
     tokens = [{"t": "BEGIN", "D": q.d, "palette": list(program.palette), "budget": program.budget}]
