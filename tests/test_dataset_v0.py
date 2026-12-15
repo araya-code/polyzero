@@ -123,3 +123,21 @@ def test_stream_with_the_probe_cache_equals_the_stream_without(monkeypatch):
     assert got == want
     assert not {j[3] for j in cached.jobs} & set(probe)  # probe seeds were not evaluated again
     assert all("reason" not in probe[s] or probe[s]["reason"] != "duplicate_in_cell" for s in probe)  # cache untouched
+
+
+def test_final_excludes_a_candidate_with_a_canary_nf_hash(tmp_path):
+    rows = [_row("a", 0), _row("a", 1, h="same"), _row("a", 2), _row("h", 0, h="same", role="held_out")]
+    (tmp_path / "candidates.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    good = dict(_row("a", B.CANARY_OFFSET + 5, h="same"), canary="good")
+    bad = dict(_row("a", 7, ok=False), canary="bad")
+    (tmp_path / "canaries.jsonl").write_text(json.dumps(good) + "\n" + json.dumps(bad) + "\n")
+    meta = {"quota": {"a/tiny/varied": 5}, "shortfall": {}, "plain_cap": {}}
+    (tmp_path / "candidates_meta.json").write_text(json.dumps(meta))
+
+    class A:
+        out, drop = str(tmp_path), None
+    B.final(A())
+    got = [json.loads(x) for x in (tmp_path / "programs.jsonl").read_text().splitlines()]
+    assert [(r["kind"], r["seed"]) for r in got] == [("a", 0), ("a", 2)]
+    man = json.loads((tmp_path / "manifest.json").read_text())
+    assert man["excluded_per_kind"]["a"]["canary_hash"] == 1 and man["excluded_per_kind"]["h"]["canary_hash"] == 1

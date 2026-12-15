@@ -212,8 +212,11 @@ def final(a):
                 drops.add((d["kind"], d["budget"], d["preset"], int(d["seed"])))
     q = {tuple(k.split("/")): n for k, n in meta["quota"].items()}
     rows = [json.loads(x) for x in (out / "candidates.jsonl").read_text().splitlines()]
-    canary = {(r["kind"], r["budget"], r["preset"], r["seed"]) for r in
-              (json.loads(x) for x in (out / "canaries.jsonl").read_text().splitlines())}
+    canaries = [json.loads(x) for x in (out / "canaries.jsonl").read_text().splitlines()]
+    canary = {(r["kind"], r["budget"], r["preset"], r["seed"]) for r in canaries}
+    # R5 (step-7 review item 11): canaries come from their own seed offset, so the key alone never matches a candidate;
+    # a candidate with a known-good canary's NF hash is the same program and is excluded too (train and held out)
+    canary_hash = {r["hash"] for r in canaries if r.get("hash")}
     rows.sort(key=lambda r: (r["kind"], r["budget"], r["preset"], r["seed"]))
     taken, hashes, out_rows = Counter(), set(), []
     reasons = defaultdict(Counter)
@@ -226,6 +229,9 @@ def final(a):
             reasons[r["kind"]]["contamination"] += 1
             continue
         if key in canary:
+            continue
+        if r["hash"] in canary_hash:
+            reasons[r["kind"]]["canary_hash"] += 1
             continue
         cell = key[:3]
         n = q.get(cell) if r["role"] == "train" else None
