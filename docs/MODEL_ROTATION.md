@@ -18,6 +18,8 @@ Claude Pro (Claude Code), ChatGPT Business (Codex), Google (Antigravity), OpenCo
 Generator writers (step 6) are Claude-only: `scripts/gen_writer_audit.py` reads a Claude Code transcript.
 
 ## How the models call each other
+- Build work: the senior thread uses T3's `delegate_task` (docs/DELEGATION.md, T3 targets). The scripts below stay for
+  advice and for sessions outside T3.
 - `scripts/ops/ask.sh advisor Q.md SLUG`: Claude Opus xhigh → Gemini 4 Hydrogen xhigh → GPT-6.3-Astra xhigh →
   DeepSeek V4 Pro, moving on
   automatically when one fails or is out of usage. Read-only review. Answer in `docs/m2/advice/`, marked FINAL (Opus)

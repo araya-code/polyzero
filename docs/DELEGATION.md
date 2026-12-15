@@ -4,27 +4,55 @@ Goal: work never stops and Claude tokens go to design and review, not typing. Th
 out, the next model in `ask.sh advisor` order, rulings PROVISIONAL) writes task specs, picks the worker, reviews,
 merges. Workers build.
 
-## Loop (senior)
-1. **Quota:** `get_usage` (in Claude Code) or `scripts/ops/quota.sh`. Pick workers from the account with room.
+## Loop (senior, in T3 Code: the standard way since 15 Dec evening)
+1. **Quota:** `scripts/ops/quota.sh` (or `get_usage`). Pick workers from the account with room.
 2. **Spec:** `docs/m2/tasks/<slug>.md`: goal, files, interface, tests, smoke, done criterion, one `Check:` line.
    A spec good enough that a mid-level engineer needs no questions. Design choices are made here, by the senior.
-3. **Delegate:** `scripts/ops/delegate.sh WORKER docs/m2/tasks/<slug>.md <slug>` in the background, plus
-   `scripts/ops/watchdog.sh out/tasks/<slug>.log PID`. Up to 2 workers at once on different files (CPU rule).
-4. **Review** when it ends: `out/tasks/<slug>.summary` (Check result, report), then
-   `git diff wip/m2...wip/task/<slug>`. Review against the spec and AGENTS.md: tests guard the behaviour (mutation-
-   check one), reuse instead of copies, no bar changed, no held-out access, exactness where R2 applies.
-5. **Accept:** `git merge --no-ff wip/task/<slug>` into wip/m2 with a senior commit message (the [unreviewed]
-   commit stays in history), `git worktree remove /home/arjun/pz-task-<slug>`, delete the branch.
-   **Reject:** append review notes to the spec and re-delegate (same worktree continues), or escalate.
+   **Commit it first**: a T3 worktree starts from this thread's last commit; uncommitted edits stay out.
+3. **Delegate:** T3 tool `delegate_task` with `isolation: "worktree"`, the target from the table below and the brief
+   from "T3 brief". At most 2 workers at once, on different files (CPU rule). End the turn: the result wakes this thread.
+   No watchdog, no polling, no `sleep` for a delegate. Put the task id and worktree path in HANDOFF.
+4. **Review** when it ends: the report, then `git -C WORKTREE diff` and `git -C WORKTREE status`. Review against the spec
+   and AGENTS.md: tests guard the behaviour (mutation-check one), reuse instead of copies, no bar changed, no held-out
+   access, exactness where R2 applies. Run the Check yourself.
+5. **Accept:** commit in the worktree on its branch (message `task <slug> by <worker>`, worker trailer), then
+   `git merge --no-ff` that branch into wip/m2 with a senior commit message, run the Check on the merge, push wip/m2,
+   remove the worktree and branch. **Small findings** (a few lines): the senior fixes them before the merge.
+   **Reject:** a NEW `delegate_task` whose brief holds the spec, the findings and the worktree path, or escalate.
 
-## Two ways to hand out a task (same spec file either way)
-- **Automatic** (`delegate.sh`): Codex workers (`sol`, `astra`) and Claude workers (`sonnet`, `opus`). Tested: Sol
-  delivered r6_gate first try.
-- **Automatic Gemini** (`delegate.sh hydrogen`): sandboxed, with a command allow-list and read access to the venv and
-  `out/` (the 3 failures on 15 Dec were the sandbox hiding the venv; fixed). If it fails, give the task to `sol`.
-- **T3 thread** (optional, Arjun opens it): Gemini Hydrogen by hand. Arjun opens a Hydrogen thread with a worktree and pastes:
-  `Read AGENTS.md, then do the task in docs/m2/tasks/<slug>.md completely and write .task_report.md.`
-  The senior reviews that branch the same way.
+### T3 setup (files in this repo; T3 reads them from the commit a worktree starts from)
+- `t3.json` + `.t3/sparse-checkout`: every T3 worktree is checked out WITHOUT `targets/h1` and `targets/h2`. If t3.json
+  does not parse, T3 checks out everything and only logs a warning; `tests/test_t3_env.py` guards both files.
+- `scripts/ops/t3_preflight.sh` runs when the worktree is created (the agent waits for it) and again as the worker's
+  first command: repairs the sparse checkout, refuses if held-out files are present, builds the native kernel.
+  A failed setup script does not stop the agent, so the brief makes the worker stop.
+- The main thread keeps working in `/home/arjun/polyzero-m2` (local mode). Only workers get worktrees.
+
+### T3 brief (fill in SLUG)
+> You are a worker engineer on PolyZero. Work only inside your current directory (a git worktree). First run
+> `bash scripts/ops/t3_preflight.sh`; if it does not print OK, stop and report it. Read AGENTS.md (all rules apply), then
+> do the task in docs/m2/tasks/SLUG.md completely. Edit files only: no git commit, merge, push, branch, stash or
+> worktree commands; the senior reviews and commits. Never open targets/h1 or targets/h2 in any checkout. Do not start
+> other agents. Every python or pytest run uses exactly this form:
+> `env CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= PYTHONHASHSEED=0 timeout 1200 /home/arjun/polyzero/.venv/bin/python ...`
+> Earlier run data is read-only in /home/arjun/polyzero-m2/out/. The task's Check must pass before you finish. Your last
+> message is the report: files changed, what you ran with results, mutation checks, anything unsure or not working.
+
+### T3 targets (`providerInstanceId`, `model`, `options`)
+| worker | target |
+|---|---|
+| `sol` | `codex`, `gpt-6.2-sol`, `reasoningEffort: high` |
+| `astra` | `codex`, `gpt-6.3-astra`, `reasoningEffort: xhigh` |
+| `sonnet` / `sonnet-high` | `claudeAgent`, `claude-sonnet-5-5`, `effort: medium` / `high` |
+| `deepseek` | `opencode`, `opencode/deepseek-v4-pro` |
+| `hydrogen` | not through T3 yet: a T3 child runs with this thread's full access, and our rule is sandbox + allow-list for Gemini. Use `delegate.sh hydrogen`. |
+
+## Fallback: delegate.sh (a senior outside T3, and Gemini)
+`scripts/ops/delegate.sh WORKER docs/m2/tasks/<slug>.md <slug>` in the background, plus
+`scripts/ops/watchdog.sh out/tasks/<slug>.log PID`. It makes `/home/arjun/pz-task-<slug>` on `wip/task/<slug>`, commits
+the result as [unreviewed], runs the Check and writes `out/tasks/<slug>.summary`. Review `git diff wip/m2...wip/task/<slug>`,
+then accept or reject as above. Hydrogen's headless runs failed on a denied command on 15 Dec; give the task to `sol`
+when that happens, do not loosen the permissions.
 
 ## Worker choice
 | task | first worker | if rejected twice |
@@ -42,5 +70,5 @@ merges. Workers build.
 - Weekly > 85 %: Opus only for gate rulings and reviews of subtle code; Sonnet reviews the rest.
 
 ## Rules that do not move
-Workers never merge, push, freeze, run STOP gates or held-out scripts, or change pre-registered rules. Worker
+Workers never commit, merge, push, freeze, run STOP gates or held-out scripts, or change pre-registered rules. Worker
 worktrees are sparse: `targets/h1` and `targets/h2` do not exist there.

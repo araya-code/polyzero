@@ -15,7 +15,7 @@ Several models take turns on this repo. Each one continues from the last one's w
 1. Commit all work, with a trailer naming your model: `Co-Authored-By: <model name> <noreply@...>`.
 2. Rewrite the top RESUME HERE block of `docs/HANDOFF.md`: time (IST), model, what is done, what is running (PID + log),
    the exact next command, open questions. Older blocks get "(superseded)".
-3. Commit that too. Do not push unless Arjun asked in this session.
+3. Commit that too and push `wip/m2` (see Git below).
 
 ## Hard rules (break none; if a task seems to need it, stop and write the question in docs/m2/ADVISOR_QUEUE.md)
 - **Held-out isolation.** `targets/h1/` and `targets/h2/` are never opened, printed, grepped or summarised by an agent.
@@ -24,8 +24,9 @@ Several models take turns on this repo. Each one continues from the last one's w
 - **Never lower a bar** or change a metric after seeing a result (R1). Pre-register rules in `docs/DECISIONS.md`
   before measuring. The exact verifier is final. Negative results go to `docs/APPROACHES.md`.
 - **Speed changes are exact** (same bytes) and keep the old path (R2).
-- **Git:** branches `wip/*` only. No force-push, no history rewrite, no `git stash pop` (shared stash). Push only when
-  Arjun asks. Never handle Arjun's credentials or tokens.
+- **Git:** branches `wip/*` only. No force-push, no history rewrite, no `git stash pop` (shared stash). The senior
+  pushes `wip/m2` to origin after each reviewed merge and at session end (standing permission from Arjun, 15 Dec);
+  workers never push, `main` is never pushed. Never handle Arjun's credentials or tokens.
 - **Python** `/home/arjun/polyzero/.venv/bin/python`. Always `PYTHONHASHSEED=0`.
 - **CPU jobs and pytest hide the GPU and carry a timeout:**
   `CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= PYTHONHASHSEED=0 timeout 1200 <python> -m pytest -q tests/...`
@@ -50,8 +51,9 @@ misses a bar, a design choice in model/kernel/decoder/legality/codec code, or 2 
 3. Commit the question and the answer.
 
 ## Delegation
-Claude Opus is the senior reviewer; other models work as delegated workers in their own worktrees
-(`docs/DELEGATION.md`). A worker edits files only, inside its worktree, and writes `.task_report.md`.
+Claude Opus is the senior reviewer; other models work as delegated workers in their own sparse worktrees
+(`docs/DELEGATION.md`: T3 Code's `delegate_task`, or `delegate.sh`). A worker edits files only, inside its worktree,
+and reports in its last message (T3) or in `.task_report.md` (`delegate.sh`).
 
 ## Map
 - `polyzero/` package (kernel, IR, judge, gen, model). `scripts/` tools. `tests/` pytest. `docs/m2/` milestone-2 work.

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "worktreeSubmodules": "none",
+  "worktreeSparsePatternsPath": ".t3/sparse-checkout",
+  "scripts": [
+    {
+      "name": "Worktree preflight",
+      "command": "bash scripts/ops/t3_preflight.sh",
+      "icon": "configure",
+      "runOnWorktreeCreate": true,
+      "async": false
+    },
+    {
+      "name": "Quota",
+      "command": "bash scripts/ops/quota.sh",
+      "icon": "play",
+      "runOnWorktreeCreate": false
+    }
+  ]
+}
