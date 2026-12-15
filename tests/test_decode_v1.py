@@ -64,3 +64,24 @@ def test_free_running_greedy_rebuilds_the_overfit_program():
     assert [x["t"] for x in toks] == [x["t"] for x in tokens]
     assert F.flatten(toks, CFG) and [(i, f, k) for i, f, k, _ in F.flatten(toks, CFG)] == \
         [(i, f, k) for i, f, k, _ in F.flatten(tokens, CFG)]
+
+
+def test_equal_lids_keep_the_order_of_the_decoded_parts():
+    from polyzero.ir.schema import Op, Part, Program
+
+    def lid(name, x, colour):
+        ops = [Op("prim", {"type": "box", "size": [0.3, 0.76, 0.04]})]
+        if x > 0:
+            ops.append(Op("xform", {"translate": [0.05, 0., 0.]}))
+        ops.append(Op("xform", {"translate": [x if x < 0 else 0.15, 0., 0.9]}))
+        return Part(name, ops, "body", colour, 0, "none")
+
+    crate = ir.load(ROOT / "examples" / "crate.yaml")
+    program = Program("two_lids", 1, crate.palette, "tiny",
+                      [crate.parts[0], lid("left", -0.2, 0), lid("right", 0.2, 0)])
+    samples, tokens = program_samples(program, CFG)
+    tgt = TargetInfo.of(program, CFG)
+    for sample in samples:
+        decoded = prefix_inputs(tokens[:sample["i"]], tgt, CFG)
+        assert np.array_equal(sample["parts"], decoded["parts"])
+        assert np.array_equal(sample["state"], decoded["state"])

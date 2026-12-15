@@ -11,8 +11,10 @@
 The open part's local ops = the last part of decode(prefix + [zero POSE, END]) in the parent pose frame (a zero
 xform is dropped, so no POSE op is added; the open part's ops never depend on its pose).
 """
+import json
 import math
 from dataclasses import dataclass
+from functools import cache as memoize
 from time import perf_counter
 
 import numpy as np
@@ -29,7 +31,7 @@ from . import fields as F
 from . import legality as L
 from . import width_mask as W
 from .part_features import N_IN, part_features
-from .samples import _rgb, collate
+from .samples import _rgb, collate, expert_tokens
 from .state import build_prefix, open_part_features, state_canvas
 
 
@@ -39,14 +41,15 @@ class TargetInfo:
 
     @classmethod
     def of(cls, program, cfg, t=None):
-        c = F.codec_options(t or F.table())
-        dec = A.decode(A.encode(program, cfg, c=c), cfg, c=c)
-        tokens = A.encode(dec, cfg, c=c)
-        built = build(dec, cfg)
+        tokens, dec = expert_tokens(program, cfg, F.codec_options(t or F.table()))
+        return cls.from_built(tokens[0], build(dec, cfg), cfg)
+
+    @classmethod
+    def from_built(cls, begin, built, cfg):
         v = np.concatenate([m.mesh.verts for m in built])
         lo, hi = v.min(0), v.max(0)
         sphere = frame(v)
-        return cls(tokens[0], (lo + hi) / 2, float(np.linalg.norm(hi - lo)), sphere,
+        return cls(begin, (lo + hi) / 2, float(np.linalg.norm(hi - lo)), sphere,
                    state_canvas(built, *sphere, cfg))
 
 
@@ -56,28 +59,27 @@ def _zero_pose(q):
 
 def prefix_inputs(tokens, tgt, cfg, t=None, cache=None, bc=None):
     """Sample dict (samples.program_samples' keys except y / masks / first / n_parts) after `tokens`, plus the open
-    part's local ops ("local_ops", or None). cache: dict for the committed canvas / features by committed count (one
-    token lineage: copy it per child). bc: a kernel BuildCache for every build (search; None = the reference build)."""
+    part's local ops ("local_ops", or None). cache: dict for committed canvases and features, keyed by the target
+    and committed token prefix. Use one cache per config and codec. bc: a kernel BuildCache for every build."""
     t = t or F.table()
     c = F.codec_options(t)
     cache = {} if cache is None else cache
     d = tokens[0]["D"]
-    q = A.Q(d, c)
-    poses = [j for j, x in enumerate(tokens) if x["t"] == "POSE"]
-    n_posed = len(poses)
-    if n_posed not in cache:
-        if n_posed:
-            done = A.decode(tokens[:poses[-1] + 1] + [{"t": "END"}], cfg, c=c)
+    posed = max((j for j, x in enumerate(tokens) if x["t"] == "POSE"), default=0)
+    committed = tokens[:posed + 1] if posed else []
+    key = tgt, json.dumps(committed, sort_keys=True, separators=(",", ":"))
+    if key not in cache:
+        if committed:
+            done = A.decode(committed + [{"t": "END"}], cfg, c=c)
             built = build_prefix(done, cfg, bc)
             feats, _, parents = part_features(done, built, centre=tgt.centre, d=tgt.d)
             canvas = state_canvas(built, *tgt.sphere, cfg)
         else:
             feats, parents = np.zeros((0, N_IN)), np.zeros(0, np.int64)
             canvas = state_canvas([], *tgt.sphere, cfg)
-        cache[n_posed] = (feats, parents, canvas)
-    feats, parents, canvas = cache[n_posed]
-    starts = [j for j, x in enumerate(tokens) if x["t"] == "PART"]
-    part_start = starts[-1] if starts and (not poses or starts[-1] > poses[-1]) else None
+        cache[key] = (feats, parents, canvas)
+    feats, parents, canvas = cache[key]
+    part_start = next((j for j in range(posed + 1, len(tokens)) if tokens[j]["t"] == "PART"), None)
     open_feat, open_rows, local_ops = np.zeros(N_IN), [], None
     if part_start is not None:
         rows = F.flatten(tokens, cfg)
@@ -99,11 +101,42 @@ def prefix_inputs(tokens, tgt, cfg, t=None, cache=None, bc=None):
             "budget": tokens[0]["budget"], "logd": math.log(d), "local_ops": local_ops}
 
 
-def mask_fn_for(tokens, s, cfg, t, pmax, bc=None):
+def width_limits_for(tokens, s, cfg, t, bc=None):
+    """Cache rule-B width limits for the selectors of one open part."""
+    c = F.codec_options(t)
+    d = tokens[0]["D"]
+
+    @memoize
+    def mesh():
+        part = Part("open", s["local_ops"], None, 0, 0, "none")
+        return _local(part, cfg, native=None if bc is None else bc.native)[0]
+
+    @memoize
+    def probes():
+        return W.top_width(d, c), W.edges(d, c)
+
+    @memoize
+    def limit(kind, selector):
+        return op_wmax(mesh(), kind, selector, cfg, *probes())[0]
+
+    return limit
+
+
+def mask_fn_for(tokens, s, cfg, t, pmax, bc=None, width_limit=None):
     """Legality for BrainV1.topk_tokens after `tokens` (s = prefix_inputs): token types, colour, pointer (model
     layout: root first), part mirror, rule-B widths (w_max on the open part's local mesh)."""
     c = F.codec_options(t)
     d = tokens[0]["D"]
+    width_limit = width_limit or width_limits_for(tokens, s, cfg, t, bc)
+    op_fields = t["tokens"]["OP"]["fields"]
+    width_only = {"inset": "faces", "bevel": "edges"}
+
+    @memoize
+    def bins(kind, selector):
+        return W.legal_bins(d, width_limit(kind, selector), c)
+
+    def selectors(kind, field):
+        return np.asarray([any(bins(kind, x)) for x in F.classes(t, op_fields[field])], bool)
 
     def fn(typ, key, rows):
         if typ is None:
@@ -117,17 +150,20 @@ def mask_fn_for(tokens, s, cfg, t, pmax, bc=None):
         if typ == "PART" and base == "mirror":
             parent = next(k for f, k, _ in rows if f == "parent")  # already in legality layout
             return L.field_mask(tokens, typ, key, t, parent=parent)
-        if typ == "OP" and "." not in key and s["local_ops"] and any(f == "kind" for f, _, _ in rows):
+        if typ == "OP" and s["local_ops"]:
+            if key == "kind":
+                return np.asarray([k not in width_only or any(any(bins(k, x)) for x in
+                                   F.classes(t, op_fields[width_only[k]]))
+                                   for k in F.classes(t, op_fields["kind"])], bool)
+            if not any(f == "kind" for f, _, _ in rows):
+                return None
             kind = _value(t, typ, rows, "kind")
+            if width_only.get(kind) == key:
+                return selectors(kind, key)
             if (typ, kind, base) in L.WIDTH_FIELDS:
                 sel = _value(t, typ, rows, "edges" if kind == "bevel" else "faces")
-                mesh, _ = _local(Part("open", s["local_ops"], None, 0, 0, "none"), cfg,
-                                 native=None if bc is None else bc.native)
-                wmax, info = op_wmax(mesh, kind, sel, cfg, W.top_width(d, c), W.edges(d, c))
-                if wmax is None and info.get("empty"):
-                    return None  # an empty selection is a kernel no-op: every width builds
-                # No bin fits, or the op raises: this variant drops out of the field beam.
-                return np.asarray(W.legal_bins(d, wmax, c), bool)
+                m = bins(kind, sel)
+                return np.asarray([True, any(m)] if key == "inset.present" else m, bool)
         return None
     return fn
 
@@ -135,6 +171,24 @@ def mask_fn_for(tokens, s, cfg, t, pmax, bc=None):
 def _value(t, typ, rows, name):
     k = next(k for f, k, _ in rows if f == name)
     return F.classes(t, t["tokens"][typ]["fields"][name])[k]
+
+
+def _cap_token(tok, d, c, width_limit):
+    if tok["t"] != "OP" or tok["kind"] not in ("inset", "bevel", "extrude"):
+        return tok
+    kind = tok["kind"]
+    field = "inset" if kind == "extrude" else "width"
+    width = tok[field]
+    if width is None:
+        return tok
+    k, r = width["bin"]
+    wmax = width_limit(kind, tok["edges" if kind == "bevel" else "faces"])
+    if not W.op_legal(wmax) or W.bottom4(d, k, c) > W.floor4(wmax):
+        return None
+    if W.top4(d, k, c) > W.floor4(wmax):
+        r = min(W.clip_residual(d, r, c), W.max_residual(d, k, wmax, c))
+        tok[field] = {**width, "bin": (k, r)}
+    return tok
 
 
 def _reason(msg):
@@ -219,9 +273,9 @@ def beam(model, tgt, cfg, B=8, K=16, t=None, max_tokens=600, native="scalar", va
             dead(tokens, f"decode:{type(e).__name__}")
             return None
 
-    def make_mask_fn(tokens, s):
+    def make_mask_fn(tokens, s, width_limit):
         t0 = perf_counter() if timing else 0.0
-        fn = mask_fn_for(tokens, s, cfg, t, model.pmax, bc)
+        fn = mask_fn_for(tokens, s, cfg, t, model.pmax, bc, width_limit)
         if not timing:
             return fn
         sec["mask"] += perf_counter() - t0
@@ -235,9 +289,13 @@ def beam(model, tgt, cfg, B=8, K=16, t=None, max_tokens=600, native="scalar", va
 
         return timed_fn
 
-    def expand_child(seen, tokens, cache, rows):
+    def expand_child(seen, tokens, cache, rows, width_limit):
         stats["children_tried"] += 1
-        tok = F.unflatten([(0, f, k, r) for f, k, r in rows], tokens[0]["D"], cfg)[0]
+        d = tokens[0]["D"]
+        tok = F.unflatten([(0, f, k, r) for f, k, r in rows], d, cfg)[0]
+        tok = _cap_token(tok, d, c, width_limit)
+        if tok is None:
+            return None
         if tok in seen:
             stats["deduped"] += 1
             return None
@@ -250,10 +308,11 @@ def beam(model, tgt, cfg, B=8, K=16, t=None, max_tokens=600, native="scalar", va
         child_s = build_state(child_tokens, child_cache)
         return None if child_s is None else (child_tokens, None, child_cache, child_s)
 
-    def score_children(rank, tokens, logp, cache, s, open_state, batch, choices, trunk):
+    def score_children(rank, tokens, logp, cache, s, open_state, batch, choices, trunk, width_limit):
         seen, surviving = [], []
-        for child_rank, (rows, lp) in enumerate(choices):
-            built = expand_child(seen, tokens, cache, rows)
+        # Equal capped tokens have equal value inputs. Keep the most likely spelling before valuing them.
+        for child_rank, (rows, lp) in sorted(enumerate(choices), key=lambda x: -x[1][1]):
+            built = expand_child(seen, tokens, cache, rows, width_limit)
             if built is None:
                 continue
             child_tokens, program, child_cache, child_s = built
@@ -301,7 +360,8 @@ def beam(model, tgt, cfg, B=8, K=16, t=None, max_tokens=600, native="scalar", va
         stats["steps"] += 1
         children = []
         for rank, (logp, tokens, cache, s, open_state) in enumerate(live):
-            fn = make_mask_fn(tokens, s)
+            width_limit = width_limits_for(tokens, s, cfg, t, bc)
+            fn = make_mask_fn(tokens, s, width_limit)
             s.update(y=[("token", 0, None)], masks={"token": fn(None, "token", [])},
                      first=len(tokens) == 1, n_parts=1)
             stats["expansions"] += 1
@@ -324,10 +384,11 @@ def beam(model, tgt, cfg, B=8, K=16, t=None, max_tokens=600, native="scalar", va
                 dead(tokens, "mask:no_legal_token")
                 continue
             if use_value:
-                children.extend(score_children(rank, tokens, logp, cache, s, open_state, batch, choices, trunk))
+                children.extend(score_children(rank, tokens, logp, cache, s, open_state, batch, choices, trunk,
+                                               width_limit))
             else:
                 for child_rank, (rows, lp) in enumerate(choices):
-                    children.append((logp + float(lp), rank, child_rank, rows))
+                    children.append((logp + float(lp), rank, child_rank, rows, width_limit))
 
         next_live = []
         if use_value:
@@ -343,9 +404,9 @@ def beam(model, tgt, cfg, B=8, K=16, t=None, max_tokens=600, native="scalar", va
         else:
             # Parent prefixes are distinct and equally long. Only siblings can yield identical token lists.
             seen = [[] for _ in live]
-            for lp, rank, _, rows in sorted(children, key=lambda x: (-x[0], x[1], x[2])):
+            for lp, rank, _, rows, width_limit in sorted(children, key=lambda x: (-x[0], x[1], x[2])):
                 _, parent, p_cache, _, _ = live[rank]
-                built = expand_child(seen[rank], parent, p_cache, rows)
+                built = expand_child(seen[rank], parent, p_cache, rows, width_limit)
                 if built is None:
                     continue
                 child_tokens, program, child_cache, child_s = built

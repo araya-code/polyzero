@@ -8,15 +8,17 @@ Per program (seen train rows only; never h1/h2), 8 positions drawn with a fixed 
   - structural siblings where the grammar allows them: early POSE (the open part closes with its own expert POSE,
     its remaining body tokens dropped) and early END (the program stops here).
 Each perturbed program is decoded, then re-encoded and decoded with the step-7 field-table codec: the label is on what
-is built (R13), and the stored child token is the table-codec token at that position. A decode / kernel error is
-label 0 (counted). The expert child is 1.0 by construction (not stored).
+is built (R13). A showable child whose suffix fails has label 0. Illegal or unshowable children have no sibling
+token and are counted. The expert child is 1.0 by construction (not stored).
 Rows: {name, t, class (same_op|next_op|new_part|pose|end, by the expert token at t), sibling, kind, label, error}.
 """
 import argparse
 import hashlib
 import json
+import os
 import random
 import sys
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -45,55 +47,136 @@ def _sub(tok):
     return tok.get("kind") or tok.get("mode") or tok.get("type")
 
 
-def siblings(tokens, t, emp, rng, cfg=None):
-    """[(kind, perturbed old-codec tokens)] at position t."""
-    from polyzero.config import load_config
+def _same_siblings(tokens, t, emp, rng, cfg):
+    """Draw unique old-codec siblings, with the original RNG state at the next position."""
     from polyzero.model.actions import Q
-    cfg = cfg or load_config()
     q, top = Q(tokens[0]["D"]), cfg["limits"]["torus_thickness"][1]
-    from leaf_sibling_build import _shape_of  # noqa: F401  (same module as the frozen rule)
     real = tokens[t]
-    out, seen = [], {json.dumps(real, sort_keys=True)}
-    n_parts = sum(1 for x in tokens[:t] if x["t"] == "PART")
-    if real["t"] not in ("BEGIN", "END"):
-        for _ in range(200):
-            if len([k for k, _ in out if k == "same"]) == SIBLINGS:
-                break
-            cand = emp.token(real["t"], rng, n_parts, tokens[0]["palette"])
-            if cand is None or _sub(cand) != _sub(real):
-                continue
-            if isinstance(cand.get("thickness"), float):  # the frozen histogram has it raw; the codec bins it now
-                cand["thickness"] = (q.unit(cand["thickness"], top)[0], 0.0)  # a bin centre, like every drawn field
-            key = json.dumps(cand, sort_keys=True)
-            if key in seen:
-                continue
-            seen.add(key)
-            out.append(("same", tokens[:t] + [cand] + tokens[t + 1:]))
+    if real["t"] in ("BEGIN", "END"):
+        return
+    seen = {json.dumps(real, sort_keys=True)}
+    n_parts = sum(x["t"] == "PART" for x in tokens[:t])
+    for _ in range(200):
+        cand = emp.token(real["t"], rng, n_parts, tokens[0]["palette"])
+        if cand is None or _sub(cand) != _sub(real):
+            continue
+        if isinstance(cand.get("thickness"), float):  # the frozen histogram has it raw; the codec bins it now
+            cand["thickness"] = (q.unit(cand["thickness"], top)[0], 0.0)
+        key = json.dumps(cand, sort_keys=True)
+        if key in seen:
+            continue
+        seen.add(key)
+        if len(seen) == SIBLINGS + 1:
+            # Extra tries can replace illegal draws without changing the draws at subsequent positions.
+            retries = random.Random(0)
+            retries.setstate(rng.getstate())
+            rng = retries
+        yield tokens[:t] + [cand] + tokens[t + 1:]
+
+
+def _structural_siblings(tokens, t):
+    real = tokens[t]
     open_part = real["t"] in ("OP", "ARRAY", "MIRROR_OP", "PRE") and any(x["t"] == "PART" for x in tokens[:t])
     if open_part:  # early POSE: close the open part with its own POSE now
         end = next(j for j in range(t, len(tokens)) if tokens[j]["t"] == "POSE")
         if end > t:
-            out.append(("early_pose", tokens[:t] + tokens[end:]))
+            yield "early_pose", end
     if real["t"] in ("PART", "OP", "ARRAY", "MIRROR_OP") and t > 1 and tokens[t - 1]["t"] == "POSE":
-        out.append(("early_end", tokens[:t] + [{"t": "END"}]))
-    return out
+        yield "early_end", None
+
+
+def _convert(toks, i, table, cfg, c, *, from_end=None):
+    from polyzero.model import actions as A
+
+    pert = A.decode(toks, cfg)
+    converted = A.encode(pert, cfg, c=c, d=table[0]["D"], order=[p.name for p in pert.parts])
+    expected = table[i]
+    j = i if from_end is None else len(converted) - from_end
+    if not 0 <= j < len(converted) or (converted[j]["t"], _sub(converted[j])) != (expected["t"], _sub(expected)):
+        raise ValueError("converted sibling moved or changed variant")
+    return converted[j]
+
+
+def _convert_child(toks, i, table, cfg, c):
+    """Close the old-codec prefix using only the tokens needed to encode the child."""
+    from polyzero.kernel.mesh import KernelError
+    from polyzero.kernel.ops import rotation
+    from polyzero.model import actions as A
+    from polyzero.model.normal_form import euler
+
+    prefix = toks[:i + 1]
+    j = next(j for j in range(i, len(toks)) if toks[j]["t"] == "POSE")
+    if j != i:
+        start = max(k for k, tok in enumerate(prefix) if tok["t"] == "PART")
+        if start == i:
+            prefix.append(toks[i + 1])  # PART needs a PRIM before a POSE.
+        body = {tok["t"] for tok in prefix[start + 1:]}
+        copies = {"ARRAY", "MIRROR_OP"}
+        if "PRE" in body and not body & copies:
+            prefix.append(next(tok for tok in toks[i + 1:j] if tok["t"] in copies))
+        prefix.append(toks[j])
+    end = [{"t": "END"}]
+    try:
+        return _convert(prefix + end, i, table, cfg, c, from_end=len(prefix) + 1 - i)
+    except (ValueError, ArithmeticError, KernelError):
+        if toks[i]["t"] != "PRE":
+            raise
+    # A shorter suffix may allow normal form to fold PRE into POSE. The open child still has the PRE.
+    old_q, q = A.Q(toks[0]["D"]), A.Q(table[0]["D"], c)
+    pose = toks[i]
+    x = A._xop(old_q.vunlin(pose["translate"], True), [old_q.unrot(k, r) for k, r in pose["rotate"]])
+    if x is None:
+        return {"t": "PRE", "translate": q.vlin([0.0] * 3), "rotate": [q.rot(0.0)] * 3}
+    angles = euler(rotation(x.params["rotate"]))
+    return {"t": "PRE", "translate": q.vlin(x.params["translate"]), "rotate": [q.rot(round(a, 4)) for a in angles]}
+
+
+def _legal_sibling(prefix, sib, cfg, t, mask, width_limit, *, raw=False):
+    from polyzero.model import fields as F, legality as L, width_mask as W
+
+    if sib["t"] not in F.TYPES or not mask(None, "token", [])[F.TYPES.index(sib["t"])]:
+        return False
+    try:
+        rows = [(f, k, r) for j, f, k, r in F.flatten(prefix + [sib], cfg) if j == len(prefix)]
+    except (KeyError, ValueError):
+        return False
+    typ = sib["t"]
+    for j, (f, k, _) in enumerate(rows[1:], 1):
+        base = f.split(".")[0].split("[")[0]
+        if raw and t["tokens"][typ]["fields"][base]["head"] == "bins":
+            continue  # The raw candidate's bins belong to the STOP C codec.
+        m = mask(typ, f, rows[:j])
+        if m is None:
+            m = L.field_mask(prefix, typ, f, t)
+        if f == "parent":  # The search pointer head puts the root first.
+            k = 0 if k == t["parts_max"] else k + 1
+        if not 0 <= k < len(m) or not m[k]:
+            return False
+    kind = sib.get("kind")
+    field = "inset" if kind == "extrude" else "width"
+    if not raw and typ == "OP" and (typ, kind, field) in L.WIDTH_FIELDS and sib[field] is not None:
+        d, c = prefix[0]["D"], F.codec_options(t)
+        wmax = width_limit(kind, sib["edges" if kind == "bevel" else "faces"])
+        return wmax is not None and W.decode_width(d, *sib[field]["bin"], c=c) <= W.floor4(wmax)
+    return True
 
 
 def label_program(name, prog, cfg, emp, c):
-    """Label rows of one program. The perturbation is built in the step-7 table codec: the frozen rule draws a
-    sibling in the STOP C codec space; it becomes a table-codec token by decoding the perturbed STOP C program and
-    re-encoding it with the expert's D and part order (the token at t; its type and variant must match the expert's,
-    else excluded and counted as `convert`); the
-    labelled program is then table[:t] + [sibling] + table[t+1:] (early POSE: table[:t] + table[pose:]; early END:
-    table[:t] + [END]), decoded with the table codec, built, scored. So the child the value head sees (the expert's
-    table prefix + the sibling) is exactly the labelled program's prefix (R13)."""
+    """Convert STOP C siblings to the expert's table codec, then label the resulting program."""
     from polyzero.judge.soft import Target, score
     from polyzero.kernel import build
-    from polyzero.model import actions as A
+    from polyzero.model import actions as A, fields as F
+    from polyzero.model.decode_v1 import TargetInfo, mask_fn_for, prefix_inputs, width_limits_for
+    from polyzero.model.samples import expert_tokens
+    from polyzero.model.value_data import child_inputs
+
     tokens = A.encode(prog, cfg)  # the STOP C codec space of the frozen rule
-    expert = A.decode(A.encode(prog, cfg, c=c), cfg, c=c)  # what is built in the table codec = the target
-    target = Target(build(expert, cfg), expert, cfg)
-    table = A.encode(expert, cfg, c=c)
+    table, expert = expert_tokens(prog, cfg, c)
+    built = build(expert, cfg)
+    target = Target(built, expert, cfg)
+    tt = F.table()
+    tgt = TargetInfo.from_built(table[0], built, cfg)
+    cache = {}
     struct = [x["t"] for x in tokens] == [x["t"] for x in table]
     rng = random.Random(int(hashlib.sha256(name.encode()).hexdigest()[:16], 16))
     cand = list(range(1, len(tokens) - 1))
@@ -101,34 +184,60 @@ def label_program(name, prog, cfg, emp, c):
     rows = []
     for t in positions:
         cls = classify(tokens, t)
-        for kind, toks in siblings(tokens, t, emp, rng, cfg):
-            row = {"name": name, "t": t, "class": cls, "kind": kind}
+        prefix = table[:t]
+        if struct:
+            state = prefix_inputs(prefix, tgt, cfg, tt, cache)
+            limit = width_limits_for(prefix, state, cfg, tt)
+            mask = mask_fn_for(prefix, state, cfg, tt, tt["parts_max"], width_limit=limit)
+
+        def check_child(kind, sib, suffix, old_tokens=None):
+            row = {"name": name, "t": t, "class": cls, "kind": kind, "label": 0.0, "sibling": None}
+            if not struct:
+                return dict(row, error="convert")
+            error = None
+            if old_tokens is not None:
+                try:
+                    if not _legal_sibling(prefix, sib, cfg, tt, mask, limit, raw=True):
+                        return dict(row, error="illegal")
+                    sib = _convert(old_tokens, t, table, cfg, c)
+                except Exception as e:
+                    error = type(e).__name__
+                    try:
+                        sib = _convert_child(old_tokens, t, table, cfg, c)
+                    except Exception:
+                        return dict(row, error="unshowable")
             try:
-                if not struct:
-                    raise ValueError("codecs differ in token structure")
-                if kind == "same":
-                    pert = A.decode(toks, cfg)  # parts p0.. in token order = the expert's order
-                    new = A.encode(pert, cfg, c=c, d=table[0]["D"], order=[x.name for x in pert.parts])
-                    sib = new[t]
-                    if sib["t"] != table[t]["t"] or _sub(sib) != _sub(table[t]):
-                        row.update(label=0.0, sibling=None, error="convert")
-                        rows.append(row)
-                        continue
-                    lab = table[:t] + [sib] + table[t + 1:]
-                elif kind == "early_pose":
-                    end = next(j for j in range(t, len(table)) if table[j]["t"] == "POSE")
-                    lab, sib = table[:t] + table[end:], table[end]
-                else:
-                    lab, sib = table[:t] + [{"t": "END"}], {"t": "END"}
-                row["sibling"] = sib  # kept on a kernel error too: label 0 with its child (Q3)
-                built_p = A.decode(lab, cfg, c=c)
-                parts = build(built_p, cfg)
-                row["label"] = round(float(score(parts, built_p, target, cfg, gates="none")["shape"]), 6)
-                row["sibling"] = sib
-                row["error"] = None
-            except Exception as e:  # counted, label 0
-                row.update(label=0.0, sibling=row.get("sibling"), error=type(e).__name__)
+                if not _legal_sibling(prefix, sib, cfg, tt, mask, limit):
+                    return dict(row, error="illegal")
+            except Exception as e:  # An unbuildable prefix has no width mask.
+                return dict(row, error=type(e).__name__)
+            if error is None:
+                try:
+                    built_p = A.decode(prefix + [sib] + suffix, cfg, c=c)
+                    parts = build(built_p, cfg)
+                    label = round(float(score(parts, built_p, target, cfg, gates="none")["shape"]), 6)
+                    return dict(row, label=label, sibling=sib, error=None)
+                except Exception as e:  # A full-program failure may still have a showable child.
+                    error = type(e).__name__
+            try:
+                if child_inputs(table, t, sib, tgt, cfg, tt, cache)["open"][49]:
+                    return dict(row, error="unshowable")
+            except Exception:  # The child's committed prefix cannot be built.
+                return dict(row, error="unshowable")
+            return dict(row, sibling=sib, error=error)
+
+        kept = 0
+        for toks in _same_siblings(tokens, t, emp, rng, cfg):
+            row = check_child("same", toks[t], table[t + 1:], old_tokens=toks)
             rows.append(row)
+            kept += row["error"] != "illegal"
+            if kept == SIBLINGS:
+                break
+        for kind, end in _structural_siblings(tokens, t):
+            if end is None:
+                rows.append(check_child(kind, {"t": "END"}, []))
+            else:
+                rows.append(check_child(kind, table[end] if struct else tokens[end], table[end + 1:]))
     return rows
 
 
@@ -171,13 +280,16 @@ def dataset_main(a):
     rows in input order; OUT and OUT.meta.json (counts, CPU s, the programs + hist sha256s)."""
     import multiprocessing as mp
     import time
+    from scripts import canary_check
+
     raw = (ROOT / HIST).read_bytes()
     if hashlib.sha256(raw).hexdigest() != HIST_SHA:
         raise SystemExit("token_field_hist.json sha256 differs from the frozen STOP C rule")
     splits = set(a.splits.split(","))
     if splits - {"train", "val_a"}:
         raise SystemExit("value labels: train and val_a only (R7)")
-    rows = [json.loads(x) for x in Path(a.programs).read_text().splitlines()]
+    programs = Path(a.programs)
+    rows = [json.loads(x) for x in programs.read_text().splitlines()]
     rows = [r for r in rows if r["split"] in splits]
     if a.limit:
         rows = rows[:a.limit]
@@ -186,34 +298,64 @@ def dataset_main(a):
         raise SystemExit(f"{out} exists")
     out.parent.mkdir(parents=True, exist_ok=True)
     counts, cpu, t0 = Counter(), 0.0, time.time()
-    with mp.get_context("spawn").Pool(a.workers, initializer=_init) as pool, out.open("w") as f:
-        for n, (rid, got, err, sec) in enumerate(pool.imap(_one, rows, chunksize=2)):
-            cpu += sec
-            if err:
-                counts[err] += 1
-                continue
-            counts["programs"] += 1
-            for r in got:
-                counts["labels"] += 1
-                counts["error:" + r["error"] if r["error"] else "ok"] += 1
-                f.write(json.dumps(r, sort_keys=True) + "\n")
-            if (n + 1) % 200 == 0:
-                f.flush()
-                print(f"{n + 1}/{len(rows)} {dict(counts)} {time.time() - t0:.0f}s", flush=True)
-    meta = {"rows": len(rows), "counts": dict(counts), "cpu_s": round(cpu, 1), "wall_s": round(time.time() - t0, 1),
-            "workers": a.workers, "programs_sha256": hashlib.sha256(Path(a.programs).read_bytes()).hexdigest(),
-            "hist_sha256": HIST_SHA, "splits": sorted(splits)}
-    Path(str(out) + ".meta.json").write_text(json.dumps(meta, indent=1))
-    print(json.dumps(meta))
+    manifest = programs.with_name("manifest.json")
+    canaries = programs.with_name("canaries.jsonl")
+    checks = {}
+    sha = None
+
+    def check(phase):
+        nonlocal sha
+        try:
+            if sha is None:
+                sha = json.loads(manifest.read_text())["canaries_sha256"]
+            checks[phase] = canary_check.check(canaries, sha, workers=a.workers, require_both=True)
+        except Exception as e:  # A missing or unreadable canary result is a miss.
+            checks[phase] = {"ok": False, "misses": [f"{type(e).__name__}: {e}"]}
+        return checks[phase]["ok"] is True
+
+    def write_meta(void):
+        meta = {"rows": len(rows), "counts": dict(counts), "cpu_s": round(cpu, 1),
+                "wall_s": round(time.time() - t0, 1), "workers": a.workers,
+                "programs_sha256": hashlib.sha256(programs.read_bytes()).hexdigest(),
+                "hist_sha256": HIST_SHA, "splits": sorted(splits), "smoke": bool(a.limit), "void": void,
+                "canaries_sha256": sha, "canary_checks": checks}
+        Path(str(out) + ".meta.json").write_text(json.dumps(meta, indent=1) + "\n")
+        print(json.dumps(meta))
+
+    if not check("before"):
+        write_meta(void=True)
+        raise SystemExit(4)
+    with tempfile.TemporaryDirectory(dir=out.parent, prefix=".value-labels-") as tmp:
+        pending = Path(tmp) / out.name
+        with mp.get_context("spawn").Pool(a.workers, initializer=_init) as pool, pending.open("w") as f:
+            for n, (_, got, err, sec) in enumerate(pool.imap(_one, rows, chunksize=2)):
+                cpu += sec
+                if err:
+                    counts[err] += 1
+                    continue
+                counts["programs"] += 1
+                for r in got:
+                    counts["labels"] += 1
+                    counts["error:" + r["error"] if r["error"] else "ok"] += 1
+                    f.write(json.dumps(r, sort_keys=True) + "\n")
+                if (n + 1) % 200 == 0:
+                    f.flush()
+                    print(f"{n + 1}/{len(rows)} {dict(counts)} {time.time() - t0:.0f}s", flush=True)
+        if not check("after"):
+            write_meta(void=True)
+            raise SystemExit(4)
+        os.link(pending, out)
+        write_meta(void=False)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--programs", required=True, help="jsonl rows with name + program (dataset v0 final) or 'seen'")
+    ap.add_argument("--programs", required=True,
+                    help="dataset programs.jsonl (--dataset), smoke JSONL with name + program, or 'seen' (smoke)")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--out", required=True)
     ap.add_argument("--dataset", action="store_true",
-                    help="--programs is a dataset programs.jsonl: rows regenerated + NF-hash checked (as precompute)")
+                    help="regenerate dataset rows and check NF hashes and the adjacent manifest's frozen canaries")
     ap.add_argument("--splits", default="train,val_a")
     ap.add_argument("--workers", type=int, default=1)
     a = ap.parse_args()
@@ -251,7 +393,9 @@ def main():
             for r in label_program(name, prog, cfg, emp, c):
                 counts[(r["kind"], r["error"] is not None)] += 1
                 f.write(json.dumps(r, sort_keys=True) + "\n")
-    print(json.dumps({f"{k}{' error' if e else ''}": v for (k, e), v in sorted(counts.items())}))
+    meta = {"smoke": True, "counts": {f"{k}{' error' if e else ''}": v for (k, e), v in sorted(counts.items())}}
+    Path(str(out) + ".meta.json").write_text(json.dumps(meta, indent=1) + "\n")
+    print(json.dumps(meta))
 
 
 if __name__ == "__main__":
