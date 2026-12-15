@@ -170,3 +170,31 @@ def test_rows_do_not_depend_on_the_worker_count():
         with mp.get_context("spawn").Pool(w, initializer=B._init) as pool:
             got.append(pool.map(B.evaluate, jobs, chunksize=1))
     assert json.dumps(got[0], sort_keys=True) == json.dumps(got[1], sort_keys=True)
+
+
+def test_canaries_spread_and_distinct():
+    train = {"a": ("f", ["tiny", "small"]), "b": ("f", ["small"])}
+    jobs = B.good_canary_jobs(["a", "b"], train)
+    assert len(jobs) == 32 and {j[:3] for j in jobs} == {(k, bb, p) for k in train for bb in train[k][1]
+                                                          for p in B.PRESET_SHARE}
+    assert [j[3] for j in jobs] == [B.CANARY_OFFSET + j for j in range(32)]
+    good_rows = [{"ok": True, "hash": f"g{i % 5}"} for i in range(20)] + [{"ok": False, "reason": "gate:x"}]
+    bad_rows = [{"ok": False, "reason": f"gate:{c}", "raw_hash": f"{c}{i % 3}"} for c in "xyz" for i in range(9)]
+    g, b = B.pick_canaries(good_rows, bad_rows, per_family=6)
+    assert [r["hash"] for r in g] == ["g0", "g1", "g2", "g3", "g4"]
+    assert [r["raw_hash"] for r in b] == ["x0", "y0", "z0", "x1", "y1", "z1"]
+
+
+def test_final_excludes_a_candidate_with_a_bad_canary_raw_hash(tmp_path):
+    rows = [_row("a", 0), _row("a", 1, h="rawbad")]
+    (tmp_path / "candidates.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    bad = dict(_row("a", 7, ok=False), canary="bad", raw_hash="rawbad")
+    (tmp_path / "canaries.jsonl").write_text(json.dumps(bad) + "\n")
+    (tmp_path / "candidates_meta.json").write_text(json.dumps({"quota": {"a/tiny/varied": 5}, "shortfall": {},
+                                                               "plain_cap": {}}))
+
+    class A:
+        out, drop = str(tmp_path), None
+    B.final(A())
+    got = [json.loads(x) for x in (tmp_path / "programs.jsonl").read_text().splitlines()]
+    assert [r["seed"] for r in got] == [0]

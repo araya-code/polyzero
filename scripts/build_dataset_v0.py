@@ -81,8 +81,8 @@ def evaluate(job):
     except Exception as e:  # noqa: BLE001 - a generator or kernel error is a yield miss, counted by type
         row.update(ok=False, reason=f"error:{type(e).__name__}")
         return row
-    if fails:
-        row.update(ok=False, reason="gate:" + ",".join(sorted(set(fails))))
+    if fails:  # raw canonical hash: a known-bad canary is excluded from the data by it too (advisor ruling Q4)
+        row.update(ok=False, reason="gate:" + ",".join(sorted(set(fails))), raw_hash=ir.canonical_hash(prog, _CFG))
         return row
     try:
         nf, _, counts = width_nf.normalise(prog, _CFG, check=False)
@@ -150,6 +150,34 @@ def stream(pool, cell, offset, want, cap, log, cache=None, workers=4, chunk=next
     return [r for r in rows if r["seed"] <= last], len(ok) < want
 
 
+def good_canary_jobs(kinds, train, n=32):
+    """The known-good canary jobs of one family: spread over its kinds x budgets x presets (advisor ruling Q4)."""
+    cells = [(k, b, p) for k in kinds for b in train[k][1] for p in PRESET_SHARE]
+    pick = [cells[j * len(cells) // n] if len(cells) >= n else cells[j % len(cells)] for j in range(n)]
+    return [c + (CANARY_OFFSET + j,) for j, c in enumerate(pick)]
+
+
+def pick_canaries(good_rows, bad_rows, per_family=16):
+    """good: the first `per_family` passing rows with distinct NF hashes; bad: round robin over the failure reasons
+    (sorted), distinct raw hashes, `per_family` at most. Both in a deterministic order."""
+    good, seen = [], set()
+    for r in good_rows:
+        if r["ok"] and r["hash"] not in seen and len(good) < per_family:
+            seen.add(r["hash"])
+            good.append(r)
+    by = defaultdict(list)
+    for r in bad_rows:
+        by[r["reason"]].append(r)
+    bad, i = [], 0
+    while len(bad) < per_family and any(i < len(v) for v in by.values()):
+        for reason in sorted(by):
+            if i < len(by[reason]) and len(bad) < per_family and by[reason][i]["raw_hash"] not in seen:
+                seen.add(by[reason][i]["raw_hash"])
+                bad.append(by[reason][i])
+        i += 1
+    return good, bad
+
+
 def candidates(a):
     from polyzero.gen import registry
     train, held = kinds_v1()
@@ -191,16 +219,15 @@ def candidates(a):
                 fh.write(json.dumps(r, sort_keys=True) + "\n")
                 if not r["ok"] and r["reason"].startswith("gate:"):
                     fam = (train.get(r["kind"]) or held[r["kind"]])[0]
-                    if len(bad[fam]) < 16:
+                    if sum(x["reason"] == r["reason"] for x in bad[fam]) < 16:
                         bad[fam].append(r)
             fh.flush()  # a killed / timed-out run keeps every finished cell (the 15 Dec smoke lost 17 min of rows)
             print(f"cells {i + 1}/{len(cells)} {time.time() - t0:.0f}s {'/'.join(cell)}", flush=True)
-        good = []
+        canaries = []
         for fam in sorted({f for f, _ in train.values()}):
             ks = sorted(k for k, (f, _) in train.items() if f == fam)
-            jobs = [(ks[j % len(ks)], train[ks[j % len(ks)]][1][0], "varied", CANARY_OFFSET + j) for j in range(32)]
-            good += [r for r in pool.map(evaluate, jobs) if r["ok"]][:16]
-    canaries = [dict(r, canary="good") for r in good] + [dict(r, canary="bad") for f in sorted(bad) for r in bad[f]]
+            g, b = pick_canaries(pool.map(evaluate, good_canary_jobs(ks, train)), bad.get(fam, []))
+            canaries += [dict(r, canary="good") for r in g] + [dict(r, canary="bad") for r in b]
     (out / "canaries.jsonl").write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in canaries))
     meta["canaries_sha256"] = hashlib.sha256((out / "canaries.jsonl").read_bytes()).hexdigest()
     meta["wall_s"] = time.time() - t0
@@ -227,7 +254,7 @@ def final(a):
     canary = {(r["kind"], r["budget"], r["preset"], r["seed"]) for r in canaries}
     # R5 (step-7 review item 11): canaries come from their own seed offset, so the key alone never matches a candidate;
     # a candidate with a known-good canary's NF hash is the same program and is excluded too (train and held out)
-    canary_hash = {r["hash"] for r in canaries if r.get("hash")}
+    canary_hash = {r["hash"] for r in canaries if r.get("hash")} | {r["raw_hash"] for r in canaries if r.get("raw_hash")}
     rows.sort(key=lambda r: (r["kind"], r["budget"], r["preset"], r["seed"]))
     taken, hashes, out_rows = Counter(), set(), []
     reasons = defaultdict(Counter)
