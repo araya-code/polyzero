@@ -21,8 +21,11 @@ Tests: `tests/test_shakedown_step7.py`: run main() on the smoke store with --pre
 --batch 8 --threads 1 into a tmp path; check the JSON keys, samples_s > 0, rel_diff finite; refused splits exit
 non-zero.
 
-Smoke (report the output): --store /tmp/claude-1000/s/971412359155/scratchpad/pre --presets nano5,nano10,nano15
+Smoke (report the output): --store /home/arjun/polyzero-m2/out/step7/smoke/pre --presets nano5,nano10,nano15
 --steps 10 --warmup 2 --batch 32 --threads 2 --out out/shakedown_smoke.json
 
 Done when: script + test exist, the Check passes, the smoke ran and its numbers are in your report.
 Check: /home/arjun/polyzero/.venv/bin/python -m pytest -q -W ignore tests/test_shakedown_step7.py
+
+Note (15 Dec): scripts/shakedown_step7.py exists from a partial attempt by Sol (stopped before test + smoke). Review it,
+keep what is good, fix what is wrong, then finish the test, the smoke and the report.

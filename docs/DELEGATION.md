@@ -20,15 +20,16 @@ merges. Workers build.
 ## Two ways to hand out a task (same spec file either way)
 - **Automatic** (`delegate.sh`): Codex workers (`sol`, `astra`) and Claude workers (`sonnet`, `opus`). Tested: Sol
   delivered r6_gate first try.
-- **T3 thread** (Arjun opens it): Gemini Hydrogen. Its headless mode blocks shell commands (3 failed runs, 15 Dec), but
-  inside T3 its permissions work. Arjun opens a Hydrogen thread with a worktree and pastes:
+- **Automatic Gemini** (`delegate.sh hydrogen`): sandboxed, with a command allow-list and read access to the venv and
+  `out/` (the 3 failures on 15 Dec were the sandbox hiding the venv; fixed). If it fails, give the task to `sol`.
+- **T3 thread** (optional, Arjun opens it): Gemini Hydrogen by hand. Arjun opens a Hydrogen thread with a worktree and pastes:
   `Read AGENTS.md, then do the task in docs/m2/tasks/<slug>.md completely and write .task_report.md.`
   The senior reviews that branch the same way.
 
 ## Worker choice
 | task | first worker | if rejected twice |
 |---|---|---|
-| docs, run written commands, small scripts, test additions | Hydrogen in a T3 thread, or `deepseek-free` | `sol` |
+| docs, run written commands, small scripts, test additions | `hydrogen` (Gemini 4 Hydrogen high) or `deepseek-free` | `sol` |
 | feature code with a clear spec (scripts, harnesses, tools) | `sol` (GPT-6.2-Sol high) or `sonnet` | `astra` / `sonnet-high` |
 | subtle code: decoder, legality, kernel exactness, training loop | `astra` (GPT-6.3-Astra xhigh) or `sonnet-high` | senior writes it (`opus`) |
 | generator writers (step 6) | Claude subagents only (the audit reads Claude transcripts) | — |

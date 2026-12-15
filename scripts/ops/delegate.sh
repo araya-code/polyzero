@@ -50,7 +50,7 @@ cd "$WT"
 case "$T" in
   codex)  timeout 10800 codex exec -m "$M" -c model_reasoning_effort="$E" -s workspace-write -C "$WT" \
             --skip-git-repo-check - < "$P" > "$LOG" 2>&1 ;;
-  gemini) timeout 10800 "$HOME/.gemini/bin/agy" --model "$M" --mode accept-edits --sandbox --add-dir "$WT" --settings "$GEM_ALLOW" \
+  gemini) timeout 10800 "$HOME/.gemini/bin/agy" --model "$M" --mode accept-edits --sandbox --add-dir "$WT" --add-dir /home/arjun/polyzero/.venv --add-dir "$ROOT/out" --settings "$GEM_ALLOW" \
             -p="$(cat "$P")" > "$LOG" 2>&1 ;;
   claude) timeout 10800 claude -p --model "$M" --effort "$E" --permission-mode acceptEdits \
             --allowedTools "Read,Edit,Write,Grep,Glob,Bash" < "$P" > "$LOG" 2>&1 ;;
