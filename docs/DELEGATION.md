@@ -85,6 +85,11 @@ run alone. Quotas still hold.
 | code near data, gates, audits, training or the decoder; generator kinds | `sol` (high) | xhigh |
 | hard bug after a failed try, bug hunt before a one-look run, design question when Opus is out | `astra` xhigh | xhigh |
 
+- **Claude Haiku 5.5** (`claudeAgent`, `claude-haiku-5-5`, `effort` low/medium; Arjun's idea, 16 Dec): good for light work, but it uses the
+  Claude account that Opus needs last. So: row 1-2 jobs that a free model failed and Codex / Gemini cannot take now.
+- **Free OpenCode models:** 11 are available. docs/ops/free_models.md (task free_model_bench) says which one fits which small job;
+  until it exists use `deepseek-free`, then `hy4-free`. They never decide quality: no model, kernel, Judge, data or gate work.
+- A task that only waits for the network does not count towards the 6 workers.
 - Start at the lowest row that fits. A task that fails its review goes up one row, with the findings in the brief.
 - Never below the fourth row for kernel, decoder, Judge, legality, codec, gates, audits, data or training code: a hidden fault
   there costs more than the tokens saved.

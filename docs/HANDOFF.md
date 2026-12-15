@@ -15,7 +15,10 @@ ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is 
 - `rehearse_step7` (Gemini xhigh), worktree t3-a81c10e1-d76a9eefcdba227b: its smoke run died with its last turn; restarted.
 - Writer scifi-A (Gemini xhigh, took over from Sonnet), /home/arjun/gen-writer-scifi-a, base c9f5752. At its end the senior
   merges its part reports with gen_report_merge and audits with `--format gemini` (and its older Claude log).
-- Bug hunt in the step-7 chain before any real run (astra, read-only): report in its last message.
+- `fix_samples_labels` (sol high), worktree: from the finished bug hunt. Findings + rulings: docs/m2/step7_bughunt.md.
+  **No real step-7 run and no dataset `final` before its three fix tasks are merged.**
+- NEXT when slots free, in this order: `fix_gate_data` (sol high), then `fix_trainers` (after fix_gate_data is merged), and
+  `free_model_bench` (terra medium; network only).
 - `gen_report_merge` (sol): report.py merges part runs, for every later wave.
 - Shape fixes in nature-A: rock_arch + palm_tree (Gemini xhigh), /home/arjun/gen-writer-nature-a.
 - NEXT when a slot frees: shape fix in medieval-A, shield: kite shields have no rim round the top and their side bars stop in
