@@ -24,7 +24,7 @@ effort by need. Gemini account 1 is at its 5-hour limit (back 05:50; wake-up at 
 - Shape fixes nature-A, rock_arch + palm_tree (Gemini account 2, high), /home/arjun/gen-writer-nature-a: audit its two Gemini logs.
 - In the senior's shell: practice run of rehearse_step7 (CPU), worktree t3-a81c10e1-d76a9eefcdba227b, out/rehearse_smoke_b.log.
 
-**Queue:** 1. shape fix in medieval-A, shield: kite shields have no rim round the top and their side bars stop in mid-air (Gemini high,
+**Queue:** 1. shape fix in medieval-A, shield: kite shields have no rim round the top and their side bars stop in mid-air (Gemini medium,
 same brief as the nature fix; merge rows with out/gen_medieval_a/tools/merge_report.py). 2. `fix_gate_data` (Gemini high, first
 review by Codex). 3. `fix_trainers` (the same way, after fix_gate_data is merged). 4. Review of rehearse_step7.
 

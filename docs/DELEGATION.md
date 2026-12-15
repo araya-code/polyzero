@@ -18,8 +18,24 @@ Opus. Work starts at the top of this list:
    another model can read for it. Under 50 % of a 5-hour window is the aim; above 70 % only reviews that unblock others; 90 % is
    the hard stop, not the plan. If all others are at their limit, wait for their reset; running jobs go on.
 
-**Effort (Arjun: "use high effort when it is needed most").** Every target names its effort, chosen by the job and not by habit:
-start low, go up one step after a failed review. A good spec with named tests needs less effort, not more.
+**Whose tokens matter most (Arjun, 16 Dec 01:40).** Save from the top, spend from the bottom, so that work never stops at a limit:
+| save | account | why it matters in the long run | spend it on | never on |
+|---|---|---|---|---|
+| 1 | Claude (Opus, and Sonnet / Haiku share it) | the only senior: without it nothing is approved or merged | design, rulings, reading critical diffs | typing code, long logs, waiting, routine checks |
+| 2 | ChatGPT (Codex) | same level as Opus: stands in for it, solves what others cannot | decoder, gates, training code, hard bugs, review of Gemini's critical code | anything Gemini does as well |
+| 3 | Gemini, accounts 1 and 2 | the daily work force; two limits, so one can rest | generators, normal code, tests, first reviews | commands and small text jobs |
+| 4 | Free OpenCode | costs nothing | small clear jobs, short reports, log tables | model, data, Judge, gate code; private data |
+| - | the PC itself | no tokens at all | every long run, started from the senior's shell | - |
+
+- **Weekly limits count more than 5-hour ones.** `scripts/ops/quota.sh` prints what is left per day. An account that uses more than its
+  share gives its next tasks to the account below it. No new Sonnet worker while Claude's week is above 70 %.
+- **Never all at once:** keep one Gemini account or Codex below 60 % of its 5-hour window, so that some worker is always free.
+
+**Effort (Arjun, 16 Dec): medium is the normal effort.** Every target names its effort. Low for commands, tables and text. High only where a
+hidden fault would reach the model and tests might not show it, and the brief says why in one line:
+1. decoder, kernel, Judge, legality, codec; 2. code of the final exam (STOP gates), dataset build and training maths; 3. the shapes
+of new generator kinds (the model learns them); 4. a task that failed its review at medium. `xhigh` only after high has failed, or for a bug hunt before a
+one-look run. `max` and `ultra` never. Part of a task that does not need high is cut off and given to a lower effort.
 
 **First review by another model.** A finished task first goes to a reviewer from a different provider than its author (new
 `delegate_task`, isolation "shared", the author's worktree path in the brief). The reviewer runs the Check, compares the
@@ -91,10 +107,10 @@ all jobs together may hold about 18 such processes. Give each brief its number (
 | job | Gemini (`thought_level`), first choice | Codex, when its level is needed |
 |---|---|---|
 | run a command and report, tables, text fixes, renames (a free OpenCode model comes first) | low | `luna` low |
-| small script or test with a complete spec, first review of a small tool | medium | `terra` low / medium |
-| normal code task, generator kinds, first review of normal code | high | `sol` medium |
-| code near data, gates, audits or training, with a complete spec and named tests | high | `sol` medium |
-| decoder, kernel, Judge, legality, codec | xhigh | `sol` high |
+| small script or test with a complete spec, first review of a small tool (free model first) | low | `terra` low |
+| normal code task, small fixes of a generator kind, first review of any code | medium | `sol` medium |
+| new generator kinds; code of data, gates, audits or training, with a complete spec and named tests | high | `sol` medium |
+| decoder, kernel, Judge, legality, codec | high | `sol` high |
 | hard bug after a failed try, bug hunt before a one-look run, design question when Opus is out | xhigh | `astra` high, then xhigh |
 
 - **Claude Haiku 5.5** (`claudeAgent`, `claude-haiku-5-5`, `effort` low/medium; Arjun's idea, 16 Dec): good for light work, but it uses the

@@ -39,7 +39,7 @@ Several models take turns on this repo. Each one continues from the last one's w
   first reviews. 3. Codex does what needs its level (decoder, gates, data, training code, hard bugs). 4. Sonnet only when Gemini and Codex
   cannot or are at their limit, one worker at a time. 5. Opus designs, advises, assigns, judges reports and merges; it writes code only when a worker
   failed twice or the fix is a few lines. Before any long job, Opus asks "can another model do this?" and delegates if yes. Use the
-  smallest model and effort that can do the job; high effort only where it is needed most. Table and limits: docs/DELEGATION.md.
+  smallest model and effort that can do the job; medium is the normal effort, high only for the four cases in docs/DELEGATION.md. Table and limits: docs/DELEGATION.md.
 - **Quality first:** never trade model quality for convenience. All 4 families. Colour is a structure hint only;
   cIoU is report-only.
 - Tests that guard a fix must fail on the old code (mutation-check them).

@@ -13,7 +13,9 @@ for name in ("claudeAgent", "codex", "antigravity", "antigravity_2"):
     def back(w):
         try:
             t = datetime.datetime.fromisoformat(w["resetsAt"].replace("Z", "+00:00")).astimezone()
-            return f" (back {t:%d %b %H:%M})"
+            days = (t - datetime.datetime.now().astimezone()).total_seconds() / 86400
+            pace = f", {(100 - w.get('usedPercent', 0)) / days:.0f}% a day left" if w.get("kind") == "weekly" and days > 1 else ""
+            return f" (back {t:%d %b %H:%M}{pace})"
         except Exception:
             return ""
     ws = ", ".join(f"{w.get('label')} {round(w.get('usedPercent', 0))}% used{back(w)}" for w in u.get("windows", []))
