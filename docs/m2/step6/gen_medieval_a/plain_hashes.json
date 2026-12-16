@@ -1,0 +1,74 @@
+{
+ "wooden_cart/small/plain": {
+  "seeds": 200,
+  "built": 200,
+  "distinct": 197,
+  "errors": 0
+ },
+ "wooden_cart/medium/plain": {
+  "seeds": 200,
+  "built": 200,
+  "distinct": 197,
+  "errors": 0
+ },
+ "weapon_rack/small/plain": {
+  "seeds": 200,
+  "built": 200,
+  "distinct": 200,
+  "errors": 0
+ },
+ "weapon_rack/medium/plain": {
+  "seeds": 200,
+  "built": 200,
+  "distinct": 200,
+  "errors": 0
+ },
+ "shield/tiny/plain": {
+  "seeds": 200,
+  "built": 200,
+  "distinct": 191,
+  "errors": 0
+ },
+ "shield/small/plain": {
+  "seeds": 200,
+  "built": 200,
+  "distinct": 191,
+  "errors": 0
+ },
+ "candelabra/tiny/plain": {
+  "seeds": 200,
+  "built": 200,
+  "distinct": 199,
+  "errors": 0
+ },
+ "candelabra/small/plain": {
+  "seeds": 200,
+  "built": 200,
+  "distinct": 199,
+  "errors": 0
+ },
+ "cauldron/tiny/plain": {
+  "seeds": 200,
+  "built": 200,
+  "distinct": 200,
+  "errors": 0
+ },
+ "cauldron/small/plain": {
+  "seeds": 200,
+  "built": 200,
+  "distinct": 200,
+  "errors": 0
+ },
+ "throne/small/plain": {
+  "seeds": 200,
+  "built": 200,
+  "distinct": 200,
+  "errors": 0
+ },
+ "throne/medium/plain": {
+  "seeds": 200,
+  "built": 200,
+  "distinct": 200,
+  "errors": 0
+ }
+}

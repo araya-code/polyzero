@@ -66,9 +66,9 @@ short, and never pretend progress.
    - Commit with the trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
    - Use wip/* branches only. **No force-push.**
    - **Never handle Arjun's credentials.**
-   - **Push only when Arjun asks.**
+   - **Push rules: AGENTS.md, Git.**
 5. **Waiting on jobs.**
-   - Wait for a background job by PID (`while kill -0 PID; do sleep 30; done`), **never `pgrep -f`**: the project hook
+   - Wait for a background job by PID (`while kill -0 PID; do sleep 60; done`), **never `pgrep -f`**: the project hook
      `.claude/hooks/no_pgrep_wait.py` blocks it, because a self-matching loop once wasted 3 h.
    - Track every detached job with a background watcher. Detached jobs do not show in the app's task panel.
 6. **STRICT RULE, a progress check every 30 min.** Arjun set this on 15 Dec, after 3.5 h were lost to a ROCm deadlock.
@@ -242,7 +242,7 @@ The binding rules are advisor items 6–15 in docs/m2/stop_c/advisor_stopc2_revi
 
 ### Step 7 (next): train nano5/10/15 under one protocol
 - The plan draft is `docs/m2/step7_plan_draft.md`.
-- **Its advisor review did not finish** (the usage limit hit at ~04:10). Re-run it (section 6).
+- **Its advisor review is done:** docs/m2/step7_advisor_review.md (APPROVE WITH CHANGES).
 - Key open item: **the actions_v1 codec numbers were never frozen.** The code still has translate = 64 bins; the STOP C
   proposal (coarse 64 + fine 32, size 128) exists only as `STOP_C_PROPOSAL` in brain.py.
 - Plan item (B): add "current part so far" tokens.

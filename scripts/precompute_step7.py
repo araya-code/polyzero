@@ -65,10 +65,23 @@ def main():
     ap.add_argument("--limit", type=int, default=0)
     a = ap.parse_args()
     from polyzero.data.store import Store
-    splits = set(a.splits.split(","))
+    from polyzero.model import inputs
+    try:
+        inputs.refuse_held_out(a.programs, a.manifest, a.out)
+    except ValueError as e:
+        raise SystemExit(f"refusing: {e}") from None
+    splits = {s.strip() for s in a.splits.split(",") if s.strip()}
     if "held_out" in splits:
         raise SystemExit("refusing held_out rows (R7)")
-    rows = [json.loads(x) for x in Path(a.programs).read_text().splitlines()]
+    if "test" in splits:
+        raise SystemExit("refusing test rows (R7)")
+    if not splits:
+        raise SystemExit("refusing empty --splits")
+    try:
+        inputs.check_programs_manifest(a.programs, a.manifest)
+    except ValueError as e:
+        raise SystemExit(f"refusing: {e}") from None
+    rows = [json.loads(x) for x in Path(a.programs).read_text().splitlines() if x.strip()]
     rows = [r for r in rows if r["split"] in splits]
     if a.limit:
         rows = rows[:a.limit]
@@ -97,8 +110,22 @@ def main():
     shard_bytes = sum(p.stat().st_size for p in (out / "shards").iterdir())
     meta = {"rows": len(rows), "counts": dict(counts), "cpu_s": round(cpu, 1), "wall_s": round(time.time() - t0, 1),
             "workers": a.workers, "shard_bytes": shard_bytes, "programs_sha256": sha(a.programs),
-            "manifest_sha256": sha(a.manifest), "splits": sorted(splits)}
+            "manifest_sha256": sha(a.manifest), "programs": str(Path(a.programs).resolve()),
+            "manifest": str(Path(a.manifest).resolve()), "splits": sorted(splits)}
+    if a.limit:
+        meta["limit"] = a.limit
     (out / "precompute_meta.json").write_text(json.dumps(meta, indent=1))
+    try:
+        inputs.check_store_manifest(
+            out,
+            manifest=a.manifest,
+            programs=a.programs,
+            splits=None if a.limit else sorted(splits),
+            require_complete=not a.limit,
+            allow_empty=True,
+        )
+    except ValueError as e:
+        raise SystemExit(f"refusing: {e}") from None
     print(json.dumps(meta))
 
 

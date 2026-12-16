@@ -55,12 +55,24 @@ def _body_ops(part, pre_token):
     return out + rest
 
 
+def expert_tokens(prog, cfg, c=None):
+    """The table tokens of the built expert, in the decoded program's part order."""
+    c = F.codec_options(F.table()) if c is None else c
+    dec = A.decode(A.encode(prog, cfg, c=c), cfg, c=c)
+    order = [p.name for p in dec.parts]
+    tokens = A.encode(dec, cfg, c=c, order=order)
+    indices = {name: i for i, name in enumerate(order)}
+    headers = (tok for tok in tokens if tok["t"] == "PART")
+    for tok, part in zip(headers, dec.parts, strict=True):
+        assert (tok["parent"], tok["colour"], tok["mirror"]) == (
+            indices.get(part.parent), part.color, part.mirror), part.name
+    return tokens, dec
+
+
 def program_samples(prog, cfg, t=None):
     t = t or F.table()
     c = F.codec_options(t)
-    tokens = A.encode(prog, cfg, c=c)
-    dec = A.decode(tokens, cfg, c=c)
-    tokens = A.encode(dec, cfg, c=c)  # the tokens of what is built
+    tokens, dec = expert_tokens(prog, cfg, c)
     d = tokens[0]["D"]
     built = build(dec, cfg)
     allv = np.concatenate([m.mesh.verts for m in built])

@@ -131,7 +131,7 @@ def test_mirror_follows_chosen_parent_through_store_and_loss():
 def test_no_legal_width_drops_only_that_variant(monkeypatch):
     model = BrainV1(CFG, d=32, layers=1, heads=4).eval()
     tgt = D.TargetInfo.of(ir.load(ROOT / "examples/crate.yaml"), CFG)
-    # Force OP inset first, taper second. Keep both variants in the field beam until width.
+    # Force OP inset first, taper second. The inset kind has no legal selector.
     for p in model.parameters():
         p.zero_()
     for head in model.heads.values():
@@ -153,10 +153,6 @@ def test_no_legal_width_drops_only_that_variant(monkeypatch):
     assert got is None and why == "max_tokens"  # inset has no legal width: the best legal token (taper) wins
     assert [x["t"] for x in tokens] == ["BEGIN", "PART", "PRIM", "OP", "OP", "OP"]
     assert all(x["kind"] == "taper" for x in tokens[3:])
-    with monkeypatch.context() as m:
-        m.setattr(D, "FALLBACK_K", 1)
-        got, tokens, why = D.greedy(model, tgt, CFG, max_tokens=6)
-    assert got is None and why == "mask:no_legal_token"
     tokens = tokens[:3]
     assert [x["t"] for x in tokens] == ["BEGIN", "PART", "PRIM"]
     s = D.prefix_inputs(tokens, tgt, CFG)
@@ -164,14 +160,13 @@ def test_no_legal_width_drops_only_that_variant(monkeypatch):
     b = collate([dict(s, y=[("token", 0, None)], masks={"token": fn(None, "token", [])},
                       first=False, n_parts=1)])[0]
     choices, trunk = model.topk_tokens(b, fn, 1)
-    assert choices == [] and len(trunk) == 4
-    with pytest.raises(ValueError, match="no legal token"):
-        model.greedy_token(b, fn)
+    assert choices and len(trunk) == 4
+    rows = model.greedy_token(b, fn)
+    assert ("kind", kinds.index("taper"), None) in rows
     other, _ = model.topk_tokens(b, fn, 2, trunk)
-    assert other and all(np.isfinite(lp) and ("kind", kinds.index("taper"), None) in rows for rows, lp in other)
-    monkeypatch.setattr(D, "op_wmax", lambda *args: (None, {"raise": "bad_op"}))
-    assert model.topk_tokens(b, fn, 1, trunk)[0] == []
-    # An empty selection is a kernel no-op, so its widths stay open.
-    monkeypatch.setattr(D, "op_wmax", lambda *args: (None, {"empty": 1}))
-    rows = model.topk_tokens(b, fn, 1, trunk)[0][0][0]
-    assert ("kind", kinds.index("inset"), None) in rows
+    assert other and all(np.isfinite(lp) and ("kind", kinds.index("inset"), None) not in rows for rows, lp in other)
+    for info in ({"raise": "bad_op"}, {"empty": 1}):
+        monkeypatch.setattr(D, "op_wmax", lambda *args: (None, info))
+        fn = D.mask_fn_for(tokens, s, CFG, T, model.pmax)
+        rows = model.topk_tokens(b, fn, 1, trunk)[0][0][0]
+        assert ("kind", kinds.index("taper"), None) in rows

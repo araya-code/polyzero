@@ -745,6 +745,206 @@ def _format_python(text: str) -> list[str]:
     return lines
 
 
+def _tr_time(row: dict) -> str:
+    """HH:MM:SS from an ISO timestamp, plus a space; empty when absent."""
+    ts = row.get("timestamp")
+    if isinstance(ts, str):
+        m = re.search(r"(\d{2}):(\d{2}):(\d{2})", ts)
+        if m:
+            return f"{m.group(1)}:{m.group(2)}:{m.group(3)} "
+    return ""
+
+
+def _tr_text(content) -> str:
+    """Text of a message content value: the string itself, or compact JSON for anything else."""
+    if isinstance(content, str):
+        return content
+    return "" if content is None else json.dumps(content, ensure_ascii=False)
+
+
+def _tr_content(content) -> tuple[str, list[str], int]:
+    """Text of a tool_result content plus one marker per non-text part; returns (text, markers, chars left out)."""
+    if not isinstance(content, list):
+        return _tr_text(content), [], 0
+    parts: list[str] = []
+    markers: list[str] = []
+    lost = 0
+    for b in content:
+        if isinstance(b, str):
+            parts.append(b)
+        elif isinstance(b, dict) and b.get("type") == "text":
+            parts.append(str(b.get("text", "")))
+        else:
+            n = len(json.dumps(b, ensure_ascii=False, separators=(",", ":")))
+            btype = b.get("type") if isinstance(b, dict) else "not a block"
+            markers.append(f"[{btype}, {n} chars left out]")
+            lost += n
+    return "\n".join(parts), markers, lost
+
+
+def _tr_cut(s: str, full: bool) -> tuple[str, int]:
+    """A string input value as JSON; over 200 characters cut to the first 160; returns (shown, chars left out)."""
+    if full or len(s) <= 200:
+        return json.dumps(s, ensure_ascii=False), 0
+    return json.dumps(s[:160], ensure_ascii=False) + f"...(+{len(s) - 160} chars)", len(s) - 160
+
+
+def _tr_input(inp: dict, full: bool) -> tuple[str, int]:
+    """Tool input as key=value pairs; command strings in full; returns (text, chars left out)."""
+    parts: list[str] = []
+    lost = 0
+    for k, v in inp.items():
+        if isinstance(v, str) and k == "command":
+            parts.append(f"{k}={json.dumps(v, ensure_ascii=False)}")
+        elif isinstance(v, str):
+            shown, n = _tr_cut(v, full)
+            lost += n
+            parts.append(f"{k}={shown}")
+        else:
+            parts.append(f"{k}={json.dumps(v, ensure_ascii=False, separators=(',', ':'))}")
+    return " ".join(parts), lost
+
+
+def _tr_result(text: str, is_error: bool, full: bool) -> tuple[list[str], int]:
+    """Body of a tool result: first 3 and last 3 lines, an ERROR in full up to 40 lines; returns (lines, chars left out)."""
+    rl = _lines(text)
+    n = len(rl)
+    if full:
+        return rl, 0
+    if is_error:
+        if n <= 40:
+            return rl, 0
+        dropped = sum(len(x) + 1 for x in rl[40:]) - (0 if text.endswith("\n") else 1)
+        return rl[:40] + [f"... {n - 40} more lines"], dropped
+    if n <= 6:
+        return rl, 0
+    return rl[:3] + [f"... {n - 6} lines ..."] + rl[-3:], sum(len(x) + 1 for x in rl[3:-3])
+
+
+def _format_transcript(text: str, full_line: int, max_lines: int) -> list[str]:
+    """One entry per content block, in file order; results printed right after their tool_use."""
+    entries: list[dict] = []
+    by_id: dict[str, list[dict]] = {}
+    other: Counter = Counter()
+    broken = 0
+    lost = 0
+
+    for idx, raw in enumerate(_lines(text), 1):
+        if not raw.strip():
+            continue
+        try:
+            row = json.loads(raw)
+        except json.JSONDecodeError:
+            broken += 1
+            entries.append({"line": idx, "time": "", "kind": "broken", "chars": len(raw)})
+            lost += len(raw)
+            continue
+        if not isinstance(row, dict) or row.get("type") not in ("user", "assistant"):
+            other[str(row.get("type")) if isinstance(row, dict) else "not an object"] += 1
+            lost += len(raw)
+            continue
+        msg = row.get("message")
+        content = msg.get("content") if isinstance(msg, dict) else None
+        blocks = content if isinstance(content, list) else [{"type": "text", "text": _tr_text(content)}]
+        base = {"line": idx, "time": _tr_time(row)}
+        for b in blocks:
+            if isinstance(b, str):
+                b = {"type": "text", "text": b}
+            btype = b.get("type") if isinstance(b, dict) else None
+            if btype == "text":
+                entries.append({**base, "kind": "text", "role": row["type"], "text": str(b.get("text", ""))})
+            elif btype == "thinking":
+                entries.append({**base, "kind": "thinking", "text": str(b.get("thinking", ""))})
+            elif btype == "tool_use":
+                inp = b.get("input")
+                entry = {
+                    **base,
+                    "kind": "tool_use",
+                    "name": str(b.get("name", "")),
+                    "input": inp if isinstance(inp, dict) else {},
+                    "results": [],
+                }
+                entries.append(entry)
+                if b.get("id") is not None:
+                    by_id.setdefault(str(b["id"]), []).append(entry)
+            elif btype == "tool_result":
+                result = {**base, "kind": "tool_result", "is_error": bool(b.get("is_error")), "matched": True}
+                result["text"], result["markers"], result["lost"] = _tr_content(b.get("content"))
+                tid = b.get("tool_use_id")
+                owners = by_id.get(str(tid)) if tid is not None else None
+                if owners:
+                    owners.pop(0)["results"].append(result)
+                else:
+                    result["matched"] = False
+                    entries.append(result)
+            else:
+                n = len(json.dumps(b, ensure_ascii=False, separators=(",", ":")))
+                label = str(btype) if isinstance(b, dict) else "not a block"
+                entries.append({**base, "kind": "unknown", "type": label, "chars": n})
+
+    out: list[str] = []
+    if other:
+        out.append("other rows: " + " ".join(f"{k}={v}" for k, v in other.items()))
+    if broken:
+        out.append(f"broken lines: {broken}")
+    tools: Counter = Counter()
+    errors = 0
+
+    def render_result(r: dict) -> None:
+        nonlocal lost, errors
+        pre = f"#{r['line']} {r['time']}"
+        if r["is_error"]:
+            errors += 1
+        status = "ERROR" if r["is_error"] else "ok"
+        unmatched = "" if r["matched"] else "(unmatched) "
+        out.append(f"{pre}tool_result {unmatched}{status} {len(r['text'].encode('utf-8'))} bytes")
+        lost += r["lost"]
+        out.extend(r["markers"])
+        body, n = _tr_result(r["text"], r["is_error"], r["line"] == full_line)
+        lost += n
+        out.extend(body)
+
+    for e in entries:
+        pre = f"#{e['line']} {e['time']}"
+        full = e["line"] == full_line
+        if e["kind"] == "broken":
+            out.append(f"{pre}(not JSON, {e['chars']} chars skipped)")
+        elif e["kind"] == "text":
+            out.append(f"{pre}{e['role']}: {e['text']}")
+        elif e["kind"] == "thinking":
+            if full:
+                out.append(f"{pre}thinking: {e['text']}")
+            else:
+                out.append(f"{pre}thinking: {len(e['text'])} chars")
+                lost += len(e["text"])
+        elif e["kind"] == "tool_use":
+            tools[e["name"]] += 1
+            args, n = _tr_input(e["input"], full)
+            lost += n
+            out.append(f"{pre}tool_use {e['name']}" + (f": {args}" if args else ""))
+            for r in e["results"]:
+                render_result(r)
+        elif e["kind"] == "tool_result":
+            render_result(e)
+        else:
+            out.append(f"{pre}{e['type']}: [{e['chars']} chars left out]")
+            lost += e["chars"]
+
+    footer: list[str] = []
+    if tools:
+        footer.append("tools: " + " ".join(f"{k}={v}" for k, v in tools.items()))
+    footer.append(f"errors: {errors}")
+    footer.append(f"left out: {lost} chars")
+
+    lines = [ln for chunk in out for ln in _lines(chunk)]
+    if max_lines > 0:
+        limit = max(0, max_lines - len(footer))
+        if len(lines) > limit:
+            omitted = len(lines) - limit
+            lines = lines[:limit] + [f"# ... {omitted} more lines omitted (use --max-lines 0 to see all)"]
+    return lines + footer
+
+
 def _detect_and_convert(
     path: Path,
     raw_bytes: bytes,
@@ -752,6 +952,9 @@ def _detect_and_convert(
     where_opt: list[tuple[str, str]],
     by_opt: list[str],
     rows_mode: bool,
+    transcript: bool = False,
+    full_line: int = 0,
+    max_lines: int = 0,
 ) -> tuple[str, list[str], bool]:
     ext = path.suffix.lower()
     if b"\x00" in raw_bytes:
@@ -760,6 +963,9 @@ def _detect_and_convert(
         text = raw_bytes.decode("utf-8")
     except UnicodeDecodeError:
         return "other", ["[non-utf8 file unchanged]"], True
+
+    if transcript:
+        return "transcript", _format_transcript(text, full_line, max_lines), False
 
     if ext == ".jsonl":
         rows = [json.loads(ln) for ln in _lines(text) if ln.strip()]
@@ -810,13 +1016,17 @@ def _render_file(
     by_opt: list[str],
     rows_mode: bool,
     max_lines: int,
+    transcript: bool = False,
+    full_line: int = 0,
 ) -> str:
     p = Path(file_arg)
     raw_bytes = p.read_bytes()
     in_bytes = len(raw_bytes)
-    kind, body_lines, unchanged = _detect_and_convert(p, raw_bytes, cols_opt, where_opt, by_opt, rows_mode)
+    kind, body_lines, unchanged = _detect_and_convert(
+        p, raw_bytes, cols_opt, where_opt, by_opt, rows_mode, transcript, full_line, max_lines
+    )
 
-    if max_lines > 0 and len(body_lines) > max_lines:
+    if not transcript and max_lines > 0 and len(body_lines) > max_lines:
         omitted = len(body_lines) - max_lines
         body_lines = body_lines[:max_lines] + [
             f"# ... {omitted} more lines omitted (use --max-lines 0 to see all)"
@@ -846,8 +1056,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--where", action="append", default=[], help="Filter rows by key=value")
     parser.add_argument("--by", action="append", default=[], help="Group rows by comma-separated columns")
     parser.add_argument("--restore", action="store_true", help="Restore --rows output back to JSONL")
+    parser.add_argument("--transcript", action="store_true", help="Convert a JSONL transcript into one entry per block")
+    parser.add_argument("--full", type=int, default=0, metavar="N", help="With --transcript: print the entry of file line N uncut")
     parser.add_argument("--max-lines", type=int, default=200, help="Max body lines per file (0 = unlimited)")
     args = parser.parse_args(argv)
+
+    if args.full and not args.transcript:
+        parser.error("--full needs --transcript")
 
     for f in args.files:
         if is_refused_path(f):
@@ -872,7 +1087,7 @@ def main(argv: list[str] | None = None) -> int:
         where_opt.append((k, v))
 
     outputs = [
-        _render_file(f, cols_opt, where_opt, by_opt, args.rows, args.max_lines)
+        _render_file(f, cols_opt, where_opt, by_opt, args.rows, args.max_lines, args.transcript, args.full)
         for f in args.files
     ]
     sys.stdout.write("\n".join(outputs))

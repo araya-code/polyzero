@@ -99,7 +99,7 @@ def _same_inputs(a, b):
 
 def test_scalar_and_reference_at_every_expert_prefix(seven):
     bc = BuildCache(CFG, prefix=True, native="scalar")
-    widths = empty = 0
+    widths = blocked = 0
     fields = T["tokens"]["OP"]["fields"]
     for prog, tgt in seven.values():
         _, tokens = program_samples(prog, CFG)
@@ -120,13 +120,10 @@ def test_scalar_and_reference_at_every_expert_prefix(seven):
                 for j, _ in enumerate(F.classes(T, fields[sel])):
                     rows = [("kind", F.classes(T, fields["kind"]).index(kind), None), (sel, j, None)]
                     x, y = scalar("OP", key, rows), ref("OP", key, rows)
-                    if x is None or y is None:  # an empty selection leaves the widths open, in both kernels
-                        assert x is None and y is None
-                        empty += 1
-                        continue
                     assert x.dtype == y.dtype == bool and x.tobytes() == y.tobytes()
-                    widths += 1
-    assert widths > 0 and empty > 0 and bc.native.counts["native_ops"] > 0 and bc.prefix.replayed > 0
+                    widths += bool(x.any())
+                    blocked += not x.any()
+    assert widths > 0 and blocked > 0 and bc.native.counts["native_ops"] > 0 and bc.prefix.replayed > 0
 
 
 class Script:
@@ -299,3 +296,47 @@ def test_eval_verifies_all_and_picks_best_iou(monkeypatch, seven):
     row = E.beam_score(None, "crate", prog, CFG)
     assert row["iou"] == 0 and row["tokens"] == 1 and row["error"] == result.reason
     assert row["best_rank"] is None and row["n_finished"] == 0 and row["dead"] == result.dead
+
+
+def test_rule_b_caps_greedy_width_and_deduplicates_beam_siblings(monkeypatch, example):
+    from polyzero.model import fields as F, width_mask as W
+
+    tgt, part, prim, pose, end = example
+    c, d, cap = F.codec_options(T), tgt.begin["D"], 0.1
+    k = next(k for k, legal in enumerate(W.legal_bins(d, cap, c)) if legal and W.top4(d, k, c) > cap)
+    klass = F.classes(T, T["tokens"]["OP"]["fields"]["kind"]).index("inset")
+    faces = F.classes(T, T["tokens"]["OP"]["fields"]["faces"]).index("top")
+
+    def inset(r):
+        return [("token", F.TYPES.index("OP"), None), ("kind", klass, None), ("faces", faces, None),
+                ("width", k, r)]
+
+    monkeypatch.setattr(D, "op_wmax", lambda *args: (cap, {}))
+    greedy = Script([(part, 0.)], [(prim, 0.)], [(inset(0.9), -1.)], [(pose, 0.)], [(end, 0.)])
+    program, tokens, error = D.greedy(greedy, tgt, CFG, max_tokens=6)
+    assert error is None
+    assert tokens[3]["width"]["bin"] == (k, W.max_residual(d, k, cap, c))
+    assert program.parts[0].ops[1].params["width"] == cap
+    model = Script([(part, 0.)], [(prim, 0.)], [(inset(0.9), -2.), (inset(0.8), -1.)],
+                   [(pose, 0.)], [(end, 0.)])
+    result = D.beam(model, tgt, CFG, B=2, K=2, max_tokens=6, native=None)
+    assert result.stats["deduped"] == 1
+    assert [(lp, ts) for lp, ts, _ in result.finished] == [(-1., tokens)]
+
+
+def test_rule_b_masks_unavailable_selectors_and_keeps_extrude_without_inset(monkeypatch, seven):
+    prog, tgt = seven["crate"]
+    _, tokens = program_samples(prog, CFG)
+    prefix = tokens[:3]
+    state = D.prefix_inputs(prefix, tgt, CFG)
+    fields = T["tokens"]["OP"]["fields"]
+    kinds = F.classes(T, fields["kind"])
+    faces = F.classes(T, fields["faces"])
+    monkeypatch.setattr(D, "op_wmax", lambda mesh, kind, selector, *args:
+                        (0.1, {}) if kind == "bevel" and selector == "all" else (None, {"empty": 1}))
+    mask = D.mask_fn_for(prefix, state, CFG, T, T["parts_max"])
+    assert mask("OP", "kind", []).tolist() == [True, True, False, True, True]
+    assert mask("OP", "edges", [("kind", kinds.index("bevel"), None)]).tolist() == [
+        edge == "all" for edge in F.classes(T, fields["edges"])]
+    rows = [("kind", kinds.index("extrude"), None), ("faces", faces.index("all"), None)]
+    assert mask("OP", "inset.present", rows).tolist() == [True, False]

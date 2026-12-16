@@ -38,7 +38,7 @@ def overfit_ckpt(tmp_path_factory):
         opt.step()
     model.eval()
     ckpt = tmp_path_factory.mktemp("ckpt") / "overfit.pt"
-    torch.save({"model": model.state_dict(), "step": 180, "preset": "tiny64"}, ckpt)
+    torch.save({"model": model.state_dict(), "step": 180, "preset": "tiny64", "usable": True}, ckpt)
     return ckpt, sha256(ckpt)
 
 
@@ -48,7 +48,7 @@ def real_nano5_ckpt(tmp_path_factory):
     torch.manual_seed(0)
     model = make("nano5", CFG)
     ckpt = tmp_path_factory.mktemp("nano5") / "best.pt"
-    torch.save({"model": model.state_dict(), "step": 1, "preset": "nano5"}, ckpt)
+    torch.save({"model": model.state_dict(), "step": 1, "preset": "nano5", "usable": True}, ckpt)
     return ckpt, sha256(ckpt)
 
 
@@ -180,6 +180,9 @@ def test_planted_scalar_arm_1ulp_difference_fails(tmp_path, monkeypatch, overfit
 def test_planted_logp_1ulp_and_value_weight_checks(tmp_path, monkeypatch, overfit_ckpt):
     ckpt, _ = overfit_ckpt
     _patch_overfit_make(monkeypatch)
+    val_ckpt = tmp_path / "overfit_value.pt"
+    z = torch.load(ckpt, map_location="cpu", weights_only=False)
+    torch.save({**z, "stage": "value"}, val_ckpt)
 
     # A beam stub without value_weight -> non-zero weight must fail clearly.
     monkeypatch.setattr(
@@ -188,7 +191,7 @@ def test_planted_logp_1ulp_and_value_weight_checks(tmp_path, monkeypatch, overfi
     )
     with pytest.raises(SystemExit, match="value_weight"):
         identity_9v.main([
-            "--ckpt", str(ckpt), "--out", str(tmp_path / "vw_err"),
+            "--ckpt", str(val_ckpt), "--out", str(tmp_path / "vw_err"),
             "--set", "seven", "--limit", "1", "--value-weight", "1.0", "--smoke",
         ])
 
@@ -209,7 +212,7 @@ def test_planted_logp_1ulp_and_value_weight_checks(tmp_path, monkeypatch, overfi
     monkeypatch.setattr(decode_v1, "beam", fake_beam)
     out = tmp_path / "vw_diff"
     rc = identity_9v.main([
-        "--ckpt", str(ckpt), "--out", str(out), "--set", "seven", "--limit", "1",
+        "--ckpt", str(val_ckpt), "--out", str(out), "--set", "seven", "--limit", "1",
         "--b", "2", "--k", "2", "--value-weight", "1.0", "--threads", "2", "--smoke",
     ])
     assert rc == 6
@@ -315,10 +318,12 @@ def test_smoke_with_not_usable_eval_rows_still_runs_and_prefixes_smoke(
 def test_smoke_with_real_value_weight_passes(tmp_path, monkeypatch, overfit_ckpt):
     ckpt, _ = overfit_ckpt
     _patch_overfit_make(monkeypatch)
+    val_ckpt = tmp_path / "overfit_value.pt"
+    torch.save({**torch.load(ckpt, map_location="cpu", weights_only=False), "stage": "value"}, val_ckpt)
     out = tmp_path / "smoke_vw"
 
     rc = identity_9v.main([
-        "--ckpt", str(ckpt), "--out", str(out), "--set", "seven", "--limit", "1",
+        "--ckpt", str(val_ckpt), "--out", str(out), "--set", "seven", "--limit", "1",
         "--b", "2", "--k", "2", "--value-weight", "1.0", "--threads", "2", "--smoke",
     ])
     assert rc == 0
@@ -399,3 +404,16 @@ def test_partial_set_never_gives_a_counting_verdict(tmp_path, monkeypatch, real_
     eval_val = _write_eval_jsonl(tmp_path / "val.jsonl", ckpt_sha, [{"name": "v0", "set": "val_a512", "iou": 0.8}])
     with pytest.raises(SystemExit, match="verdict that counts"):
         identity_9v.main(["--ckpt", str(ckpt), "--out", str(tmp_path / "o"), "--eval-rows", str(eval_val), *partial])
+
+
+def test_real_run_refuses_a_checkpoint_without_a_passed_end_check(tmp_path, monkeypatch, real_nano5_ckpt):
+    monkeypatch.setattr(identity_9v, "require_clean", lambda: None)
+    z = torch.load(real_nano5_ckpt[0], map_location="cpu", weights_only=False)
+    ckpt = tmp_path / "best.pt"
+    torch.save({**z, "usable": False}, ckpt)
+    sha = identity_9v.inputs.sha256(ckpt)
+    val = _write_eval_jsonl(tmp_path / "val.jsonl", sha, [{"name": "v0", "set": "val_a512", "iou": 0.8}])
+    m1v2 = _write_eval_jsonl(tmp_path / "m1v2.jsonl", sha, _m1v2_rows(45))
+    with pytest.raises(SystemExit, match="not marked usable"):
+        identity_9v.main(["--ckpt", str(ckpt), "--out", str(tmp_path / "out"), "--eval-rows", str(val),
+                          "--eval-m1v2", str(m1v2)])
