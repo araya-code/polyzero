@@ -72,7 +72,7 @@ def _setup_stop_d_env(tmp_path, monkeypatch, test_ious=(0.9, 0.9)):
         "per_kind": per_kind,
     }))
     ckpt_path = data / "best.pt"
-    torch.save({"model": {}, "preset": "nano15", "step": 100, "stage": "policy"}, ckpt_path)
+    torch.save({"model": {}, "preset": "nano15", "step": 100, "stage": "policy", "usable": True}, ckpt_path)
 
     reg = {
         "look_id": "look_001",
@@ -497,3 +497,19 @@ def test_parallel_regeneration_equals_serial_and_catches_a_bad_hash():
     items[-1] = (items[-1][0], dict(items[-1][1], hash="deadbeef" * 8))
     with pytest.raises(SD._HashMismatch, match="hash mismatch in test"):
         list(SD._regenerate_all(items, CFG, workers=2, pool_from=1))
+
+
+def test_stop_d_refuses_a_checkpoint_without_a_passed_end_check(tmp_path, monkeypatch):
+    env = _setup_stop_d_env(tmp_path, monkeypatch)
+    for usable in (None, False):
+        z = torch.load(env.ckpt, map_location="cpu", weights_only=False)
+        z.pop("usable", None)
+        if usable is not None:
+            z["usable"] = usable
+        torch.save(z, env.ckpt)
+        env.reg_path.write_text(json.dumps({**env.reg, "ckpt_sha256": inputs.sha256(env.ckpt)}))
+        _git(env.repo, "add", "reg.json")
+        _git(env.repo, "commit", "-m", f"usable {usable}")
+        with pytest.raises(SystemExit, match="not marked usable"):
+            _run_stop_d(monkeypatch, env, tmp_path / f"out_{usable}")
+        assert not list(SD._looks_dir().glob("*.json"))  # refused before the look is reserved

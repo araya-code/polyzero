@@ -141,6 +141,10 @@ def _load_and_verify_registration(a, root=None):
     z = torch.load(a.ckpt, map_location="cpu", weights_only=False)
     if z.get("preset") != reg["preset"]:
         raise SystemExit(f"refusing: checkpoint preset {z.get('preset')!r} != registered {reg['preset']!r}")
+    try:
+        inputs.check_certified(z)
+    except ValueError as e:
+        raise SystemExit(f"refusing: {e}") from None
     return reg, reg_path, hashlib.sha256(reg_bytes).hexdigest(), actual, z
 
 

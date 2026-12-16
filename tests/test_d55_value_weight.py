@@ -24,7 +24,7 @@ def ckpt_with_value(tmp_path_factory):
     torch.manual_seed(0)
     model = make("nano5", CFG)
     ckpt = tmp_path_factory.mktemp("ckpt_val") / "best.pt"
-    torch.save({"model": model.state_dict(), "step": 10, "preset": "nano5", "stage": "value"}, ckpt)
+    torch.save({"model": model.state_dict(), "step": 10, "preset": "nano5", "stage": "value", "usable": True}, ckpt)
     return ckpt, sha256(ckpt)
 
 
@@ -397,7 +397,7 @@ def test_resume_continues_without_second_scoring(tmp_path, monkeypatch, ckpt_wit
         D55.main(["--ckpt", str(ckpt), "--store", str(store), "--out", str(out_res),
                   "--workers", "1", "--threads", "2", "--smoke", "6"])
     other_ckpt = tmp_path / "other.pt"
-    torch.save({"model": make("nano5", CFG).state_dict(), "step": 11, "preset": "nano5"}, other_ckpt)
+    torch.save({"model": make("nano5", CFG).state_dict(), "step": 11, "preset": "nano5", "usable": True}, other_ckpt)
     with pytest.raises(SystemExit):
         D55.main(["--ckpt", str(other_ckpt), "--store", str(store), "--out", str(out_res),
                   "--workers", "1", "--threads", "4", "--smoke", "6"])
@@ -562,3 +562,15 @@ def test_one_worker_equals_three_workers_and_smoke_prefix(tmp_path, monkeypatch,
     assert D55.main(["--ckpt", str(ckpt), "--store", str(store), "--out", str(out3),
                      "--workers", "3", "--threads", "2", "--smoke", "4"]) == 0
     assert json.loads((out3 / "summary.json").read_text()) == s3
+
+
+def test_real_run_refuses_a_checkpoint_without_a_passed_end_check(tmp_path, monkeypatch, ckpt_with_value):
+    _patch_clean_and_progs(monkeypatch, 384)
+    ckpt = tmp_path / "best.pt"
+    torch.save({**torch.load(ckpt_with_value[0], map_location="cpu", weights_only=False), "usable": False}, ckpt)
+    store = tmp_path / "store"
+    Store(store, create=True)
+    ident = _write_identity(tmp_path / "id.json", sha256(ckpt))
+    with pytest.raises(SystemExit, match="not marked usable"):
+        D55.main(["--ckpt", str(ckpt), "--store", str(store), "--workers", "1", "--threads", "4",
+                  "--out", str(tmp_path / "out"), "--identity", str(ident)])

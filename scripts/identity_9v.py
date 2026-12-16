@@ -434,6 +434,8 @@ def main(argv=None):
         raise SystemExit(f"refusing: --value-weight != 0 but checkpoint lacks value weights ({missing[:3]})")
     try:
         inputs.check_value_stage(z, a.value_weight)
+        if not a.smoke:
+            inputs.check_certified(z)
     except ValueError as e:
         raise SystemExit(f"refusing: {e}") from None
     model.eval()

@@ -38,7 +38,7 @@ def overfit_ckpt(tmp_path_factory):
         opt.step()
     model.eval()
     ckpt = tmp_path_factory.mktemp("ckpt") / "overfit.pt"
-    torch.save({"model": model.state_dict(), "step": 180, "preset": "tiny64"}, ckpt)
+    torch.save({"model": model.state_dict(), "step": 180, "preset": "tiny64", "usable": True}, ckpt)
     return ckpt, sha256(ckpt)
 
 
@@ -48,7 +48,7 @@ def real_nano5_ckpt(tmp_path_factory):
     torch.manual_seed(0)
     model = make("nano5", CFG)
     ckpt = tmp_path_factory.mktemp("nano5") / "best.pt"
-    torch.save({"model": model.state_dict(), "step": 1, "preset": "nano5"}, ckpt)
+    torch.save({"model": model.state_dict(), "step": 1, "preset": "nano5", "usable": True}, ckpt)
     return ckpt, sha256(ckpt)
 
 
@@ -404,3 +404,16 @@ def test_partial_set_never_gives_a_counting_verdict(tmp_path, monkeypatch, real_
     eval_val = _write_eval_jsonl(tmp_path / "val.jsonl", ckpt_sha, [{"name": "v0", "set": "val_a512", "iou": 0.8}])
     with pytest.raises(SystemExit, match="verdict that counts"):
         identity_9v.main(["--ckpt", str(ckpt), "--out", str(tmp_path / "o"), "--eval-rows", str(eval_val), *partial])
+
+
+def test_real_run_refuses_a_checkpoint_without_a_passed_end_check(tmp_path, monkeypatch, real_nano5_ckpt):
+    monkeypatch.setattr(identity_9v, "require_clean", lambda: None)
+    z = torch.load(real_nano5_ckpt[0], map_location="cpu", weights_only=False)
+    ckpt = tmp_path / "best.pt"
+    torch.save({**z, "usable": False}, ckpt)
+    sha = identity_9v.inputs.sha256(ckpt)
+    val = _write_eval_jsonl(tmp_path / "val.jsonl", sha, [{"name": "v0", "set": "val_a512", "iou": 0.8}])
+    m1v2 = _write_eval_jsonl(tmp_path / "m1v2.jsonl", sha, _m1v2_rows(45))
+    with pytest.raises(SystemExit, match="not marked usable"):
+        identity_9v.main(["--ckpt", str(ckpt), "--out", str(tmp_path / "out"), "--eval-rows", str(val),
+                          "--eval-m1v2", str(m1v2)])

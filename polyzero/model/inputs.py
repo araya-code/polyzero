@@ -171,3 +171,9 @@ def check_value_stage(ckpt_dict, value_weight):
         stage = ckpt_dict.get("stage", "policy")
         if stage != "value":
             raise ValueError(f"value_weight > 0 requires checkpoint stage == 'value', got {stage!r}")
+
+
+def check_certified(ckpt_dict):
+    """Refuse a checkpoint whose run did not pass its end canary check (the trainers then publish usable = True)."""
+    if ckpt_dict.get("usable") is not True:
+        raise ValueError("checkpoint is not marked usable: its training run did not finish with a passed canary check")

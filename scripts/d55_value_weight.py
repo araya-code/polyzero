@@ -368,6 +368,8 @@ def main(argv=None):
         raise SystemExit(f"refusing: checkpoint lacks value weights ({missing[:3]})")
     try:
         inputs.check_value_stage(z, 1.0)
+        if not is_smoke:
+            inputs.check_certified(z)
     except ValueError as e:
         raise SystemExit(f"refusing: {e}") from None
     model.eval()
