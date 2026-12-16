@@ -1,0 +1,50 @@
+{
+ "broadleaf_tree/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "broadleaf_tree/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "palm_tree/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "palm_tree/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "dead_tree/tiny": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "dead_tree/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "rock_cluster/tiny": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "rock_cluster/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "rock_arch/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "rock_arch/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "bush/tiny": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "bush/small": {
+  "programs": 200,
+  "distinct": 200
+ }
+}
