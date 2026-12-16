@@ -22,7 +22,8 @@ ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is 
 - Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752; it runs its 200-seed reports itself.
 
 **scifi-A** (worker ended; /home/arjun/gen-writer-scifi-a, base c9f5752): sheets accepted by Opus, isolation audit PASS (two Gemini logs, one Claude log). 200-seed reports
-run from the senior's shell: hover_bike, mech_walker, planetary_rover pass; hover_car, starfighter run, cargo_freighter follows. Then out/gen_scifi_a/dev/summary_check.py, the
+run from the senior's shell: hover_bike, mech_walker, hover_car pass; starfighter, cargo_freighter run. planetary_rover FAILED flush (4 of 1179 rows, plus 21 flush
+generation errors: pivot end on the strut's outer face); Opus fixed it (pivot ends inside the strut, 25 of 25 bad seeds pass), full report runs again after starfighter. Then out/gen_scifi_a/dev/summary_check.py, the
 full pytest with Blender, a first review by Codex (terra medium: numbers and code), merge. Small known thing: starfighter with two guns per wing offsets the second along
 world x, not along the wing.
 
