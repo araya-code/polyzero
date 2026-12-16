@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use std::sync::atomic::Ordering;
 
 /// Bumped on any change of a signature or of the status / packing contract.
-pub const ABI_VERSION: i64 = 1;
+pub const ABI_VERSION: i64 = 2;
 
 #[no_mangle]
 pub extern "C" fn pz_abi_version() -> i64 {
