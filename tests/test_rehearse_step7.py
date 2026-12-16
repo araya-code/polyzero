@@ -112,6 +112,7 @@ elif script == "value_precompute_step7.py":
     (out / "index.jsonl").write_text('{"id": "v0"}\n')
     (out / "value_meta.json").write_text(json.dumps({
         "counts": {"label_rows": 180, "programs": 90, "children": 175, "no_child:Zero": 5},
+        "skipped": {"p1": {"split": "train", "reason": "error:Test"}},
     }))
 elif script == "train_value_step7.py":
     out = Path(arg("--out"))
@@ -169,8 +170,8 @@ def _base_args(out_dir: Path, *extra: str) -> list[str]:
         "--out", str(out_dir),
         "--train", "90",
         "--preset", "nano5",
-        "--samples", "200",
-        "--value-samples", "100",
+        "--samples", "256",
+        "--value-samples", "256",
         "--workers", "4",
         "--threads", "2",
         "--device", "cuda",
@@ -216,7 +217,8 @@ def test_full_order_gpu_isolation_and_summary(tmp_path, monkeypatch):
     # GPU visible ONLY for train_step7.py and train_value_step7.py; all get PYTHONHASHSEED=0 and OMP_NUM_THREADS=2.
     for c in calls:
         assert c["env"]["PYTHONHASHSEED"] == "0"
-        assert c["env"]["OMP_NUM_THREADS"] == "2"
+        pool = {"build_dataset_v0.py", "precompute_step7.py", "value_labels.py", "value_precompute_step7.py"}
+        assert c["env"]["OMP_NUM_THREADS"] == ("1" if c["script"] in pool else "2")
         if c["script"] in ("train_step7.py", "train_value_step7.py"):
             assert c["env"]["CUDA_VISIBLE_DEVICES"] == "0"
             assert c["env"]["HIP_VISIBLE_DEVICES"] == "0"
@@ -242,6 +244,10 @@ def test_full_order_gpu_isolation_and_summary(tmp_path, monkeypatch):
     assert summary["counts"]["programs"] == 90
     assert summary["counts"]["positions"] == 450
     assert summary["counts"]["value_label_rows"] == 180
+    assert summary["counts"]["value_skipped"] == 1
+    assert summary["issues"]["value_pre_skipped"] == 1
+    assert summary["clean_tree_stages"] == ["train", "value_train"]
+    assert "--from STAGE" in summary["from_behavior"]
     assert summary["training_throughput"]["policy"]["samples_per_s"] == 80.0
     assert summary["issues"]["identity_fallbacks_and_diffs"]["w0"]["scalar_fallbacks"] == 1
     assert summary["stages"][0]["est_80k_wall_s"] == pytest.approx(summary["stages"][0]["wall_s"] * 80000 / 90, abs=0.2)
@@ -386,3 +392,66 @@ def test_timeout_kills_stage(tmp_path, monkeypatch, capsys):
         rehearse_step7.main(_base_args(out_dir, "--timeout", "precompute=0.2"))
     assert exc.value.code == 124
     assert "TIMEOUT" in capsys.readouterr().err
+
+
+def test_non_multiple_of_batch_refused(tmp_path, monkeypatch):
+    _, calls_path = _install_fake_scripts(tmp_path, monkeypatch)
+    for flag in ("--samples", "--value-samples"):
+        args = _base_args(tmp_path / "out")
+        args[args.index(flag) + 1] = "200"
+        with pytest.raises(SystemExit) as exc:
+            rehearse_step7.main(args)
+        assert exc.value.code != 0
+    assert not calls_path.exists()
+
+
+def test_generated_commands_match_real_parsers(tmp_path, monkeypatch):
+    import argparse
+    import importlib
+
+    out_dir = tmp_path / "out"
+    ds = out_dir / "dataset"
+    ds.mkdir(parents=True)
+    (ds / "canaries.jsonl").write_text('{"canary": "good"}\n')
+    sha = hashlib.sha256((ds / "canaries.jsonl").read_bytes()).hexdigest()
+    (ds / "manifest.json").write_text(json.dumps({"canaries_sha256": sha}))
+
+    ns = argparse.Namespace(
+        train=90, preset="nano5", samples=2048, value_samples=1024,
+        workers=3, threads=2, device="cpu", eval_limit=3,
+    )
+
+    class _Parsed(BaseException):
+        pass
+
+    orig_parse = argparse.ArgumentParser.parse_args
+
+    def _capture_parse(self, args=None, namespace=None):
+        orig_parse(self, args=args, namespace=namespace)
+        raise _Parsed()
+
+    monkeypatch.setattr(argparse.ArgumentParser, "parse_args", _capture_parse)
+    module_map = {
+        "build_dataset_v0.py": "scripts.build_dataset_v0",
+        "precompute_step7.py": "scripts.precompute_step7",
+        "train_step7.py": "scripts.train_step7",
+        "eval_step7.py": "scripts.eval_step7",
+        "value_labels.py": "scripts.value_labels",
+        "value_precompute_step7.py": "scripts.value_precompute_step7",
+        "train_value_step7.py": "scripts.train_value_step7",
+        "identity_9v.py": "scripts.identity_9v",
+        "r6_gate.py": "scripts.r6_gate",
+    }
+
+    checked = 0
+    for stage in rehearse_step7.STAGES:
+        if stage == "summary":
+            continue
+        for cmd in rehearse_step7._stage_commands(stage, out_dir, ns):
+            script_name = Path(cmd[1]).name
+            mod = importlib.import_module(module_map[script_name])
+            monkeypatch.setattr(sys, "argv", cmd[1:])
+            with pytest.raises(_Parsed):
+                mod.main()
+            checked += 1
+    assert checked == 14
