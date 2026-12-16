@@ -27,8 +27,9 @@ gen_writer_merge.py --check then merge, kind hash compare, dependent tests, push
 **Fast reports are MERGED** (c433319, D56): 3.3x faster, same bytes (167 tests). Run them with `scripts/ops/fast_reports.sh DEST SLUG KIND...` (nohup). After a change in native/src:
 `cd native && ~/.cargo/bin/cargo build --release --offline`.
 
-**Practice run of step 7** (/home/arjun/pz-rehearsal, GPU, out/rehearsal/gpu1; kinds shield and rock_cluster): never a result, weights deleted. Still needed before a real
-step-7 run: this practice run clean, dataset `final`, registration row in DECISIONS.
+**Practice run of step 7 is CLEAN** (16 Dec 11:24, GPU, 300 programs of 2 kinds, weights deleted, never a result; /home/arjun/pz-rehearsal/out/rehearsal/gpu1/summary.md): every stage exit 0,
+canaries 0 misses, identity 0 differences. It shows that candidates and value labels are the slow steps: task data_speed (docs/m2/tasks/data_speed.md, D57) to Codex. Still needed before a real
+step-7 run: more generator sets, dataset `final`, registration row in DECISIONS.
 
 ## RESUME HERE (15 Dec ~19:45, Claude Opus 5.5) (superseded; details still valid)
 Start prompt (any model, any tool in T3 Code, folder /home/arjun/polyzero-m2):
