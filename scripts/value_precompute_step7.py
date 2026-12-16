@@ -6,7 +6,8 @@
 Per program (label rows grouped by id): regenerated + width-normalised + NF-hash checked (as precompute_step7), the
 table-codec tokens and target (decode_v1.TargetInfo), the policy samples (parent canvases), value_data.pack. Record:
 {"type": "value", "id", "split", "step7v": pack's record}. Only train and val_a rows (R7). Kernel-error rows (label 0,
-no sibling) carry no child and are counted, not stored. OUT/value_meta.json: counts, CPU s, input sha256s.
+no sibling) carry no child and are counted, not stored. OUT/value_meta.json records counts, CPU s, input sha256s,
+and the split and reason for each program skipped by precompute.
 """
 import argparse
 import hashlib
@@ -93,14 +94,16 @@ def main():
         raise SystemExit(f"{out} exists")
     store = Store(out, create=True)
     w = store.writer("v0")
+    skipped = {}
     cpu, t0 = 0.0, time.time()
     with mp.get_context("spawn").Pool(a.workers, initializer=_init) as pool:
         for n, (row, rec, arrays, err, sec) in enumerate(pool.imap(one, jobs, chunksize=2)):
             cpu += sec
+            rid = f"{row['kind']}/{row['budget']}/{row['preset']}/{row['seed']}"
             if err:
                 counts[err] += 1
+                skipped[rid] = {"split": row["split"], "reason": err}
                 continue
-            rid = f"{row['kind']}/{row['budget']}/{row['preset']}/{row['seed']}"
             w.add({"type": "value", "id": rid, "split": row["split"], "step7v": rec}, arrays)
             counts["programs"] += 1
             counts["children"] += rec["n_children"]
@@ -112,9 +115,9 @@ def main():
     store.merge()
     meta = {"counts": dict(counts), "cpu_s": round(cpu, 1), "wall_s": round(time.time() - t0, 1),
             "workers": a.workers, "labels_sha256": sha(a.labels), "programs_sha256": sha(a.programs),
-            "shard_bytes": sum(p.stat().st_size for p in (out / "shards").iterdir())}
+            "shard_bytes": sum(p.stat().st_size for p in (out / "shards").iterdir()), "skipped": skipped}
     (out / "value_meta.json").write_text(json.dumps(meta, indent=1))
-    print(json.dumps(meta))
+    print(json.dumps({**meta, "skipped": len(skipped)}))
 
 
 if __name__ == "__main__":

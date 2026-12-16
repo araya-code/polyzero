@@ -9,16 +9,16 @@ the trunk and every encoder are frozen and the memory is detached (BrainV1.value
 policy that STOP D measures (checked: the policy weights are compared at the end). Selection: lowest val-A MSE, eval
 every 2 % of S, early stop at 15 % of S, cosine + warmup, AdamW (no decay on the query token, norms, biases).
 Reported on val-A at the best checkpoint (D53 calibration, no bar): MSE, MAE, 10-bin reliability, within-sibling
-Spearman, top-1 sibling accuracy per position class. Canaries (R5) as train_step7 (launch, background per 30 min,
-end). Only train and val_a are read.
+Spearman, top-1 sibling accuracy per position class. Canaries (R5) run as in train_step7. Only train and val_a are read.
 """
 import argparse
+import hashlib
 import json
 import math
-import random
 import sys
 import time
 from collections import defaultdict
+from contextlib import ExitStack
 from pathlib import Path
 
 import numpy as np
@@ -29,22 +29,23 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from polyzero.config import load_config  # noqa: E402
-from polyzero.data.store import Store  # noqa: E402
 from polyzero.model import value_data as VD  # noqa: E402
 from polyzero.model.brain_v1 import load_weights, make  # noqa: E402
+from polyzero.model.ckpt import (Checkpoints, SampleStream, add_input_args, checked_store, program_subset,
+                               resume_identity, seed_rng, split_records, train_summary, validate_inputs)  # noqa: E402
+from polyzero.model.inputs import refuse_held_out, sha256  # noqa: E402
 from polyzero.model.precompute import unpack  # noqa: E402
 from polyzero.model.provenance import provenance, require_clean  # noqa: E402
 from polyzero.model.samples import collate  # noqa: E402
-from train_step7 import Canaries, to  # noqa: E402
+from scripts.train_step7 import Canaries, to  # noqa: E402
 
 
 def load(store, vstore, split, limit=0):
     """[(program id, children)] of one split; children = stored siblings + expert children (class from the rows)."""
-    pol = {r["id"]: r for r in store.records("program") if r["split"] == split}
+    pol = {r["id"]: r for r in split_records(store, "program", split)}
     out = []
-    for r in vstore.records("value"):
-        if r["split"] != split or r["id"] not in pol:
-            continue
+    records = [r for r in split_records(vstore, "value", split) if r["id"] in pol]
+    for r in program_subset(records, limit):
         p = pol[r["id"]]
         parents = unpack(p["step7"], store.arrays(p))
         kids = VD.unpack(r["step7v"], vstore.arrays(r), parents)
@@ -56,8 +57,6 @@ def load(store, vstore, split, limit=0):
             e["class"] = cls[t]
             kids.append(e)
         out.append((r["id"], kids))
-        if limit and len(out) >= limit:
-            break
     return out
 
 
@@ -74,23 +73,55 @@ def batch_inputs(model, kids, dev):
     return b, child, y
 
 
+@torch.no_grad()
 def predict(model, kids, dev, batch):
+    if not kids:
+        raise ValueError("validation split has no children")
     out = []
-    for i in range(0, len(kids), batch):
-        b, child, _ = batch_inputs(model, kids[i:i + batch], dev)
-        with torch.no_grad():
+    with torch.autocast(dev.type, enabled=False):
+        for i in range(0, len(kids), batch):
+            b, child, _ = batch_inputs(model, kids[i:i + batch], dev)
             _, _, h, pad = model(b)
             out.append(model.value(h, pad, child).float().cpu())
-    return torch.cat(out).numpy()
+    pred = torch.cat(out).numpy()
+    if not np.isfinite(pred).all():
+        raise ValueError("non-finite validation prediction")
+    return pred
+
+
+def _average_ranks(values):
+    _, inverse, counts = np.unique(values, return_inverse=True, return_counts=True)
+    return (np.cumsum(counts) - (counts + 1) / 2)[inverse]
 
 
 def _spearman(a, b):
-    if len(a) < 2:
+    if len(a) < 2 or np.ptp(a) == 0 or np.ptp(b) == 0:
         return None
-    ra, rb = np.argsort(np.argsort(a)), np.argsort(np.argsort(b))
-    if ra.std() == 0 or rb.std() == 0:
-        return None
-    return float(np.corrcoef(ra, rb)[0, 1])
+    return float(np.corrcoef(_average_ranks(a), _average_ranks(b))[0, 1])
+
+
+def sibling_groups(kids):
+    groups = defaultdict(list)
+    for j, k in enumerate(kids):
+        groups[(k["pid"], k["t"])].append(j)
+    return list(groups.values())
+
+
+def value_selection(pred, y, groups):
+    mse = float(((pred - y) ** 2).mean())
+    if not math.isfinite(mse):
+        raise ValueError("non-finite validation MSE")
+    selectable = any(len(js) >= 2 and np.ptp(pred[js]) > 0 and np.ptp(y[js]) > 0 for js in groups)
+    return mse, selectable
+
+
+def value_param_groups(model, wd):
+    decay, no = [], []
+    for name, p in model.named_parameters():
+        if p.requires_grad:
+            group = no if name == "value_q" or p.ndim < 2 or "norm" in name else decay
+            group.append(p)
+    return [{"params": decay, "weight_decay": wd}, {"params": no, "weight_decay": 0.0}]
 
 
 def report(kids, pred):
@@ -101,11 +132,8 @@ def report(kids, pred):
                            "pred": round(float(pred[bins == j].mean()), 4) if (bins == j).any() else None,
                            "label": round(float(y[bins == j].mean()), 4) if (bins == j).any() else None}
                           for j in range(10)]
-    groups = defaultdict(list)
-    for j, k in enumerate(kids):
-        groups[(k["pid"], k["t"])].append(j)
     rhos, top = [], defaultdict(lambda: [0, 0])
-    for (pid, t), js in groups.items():
+    for js in sibling_groups(kids):
         if len(js) < 2:
             continue
         r = _spearman(pred[js], y[js])
@@ -121,7 +149,7 @@ def report(kids, pred):
     return rep
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--policy", required=True)
     ap.add_argument("--store", required=True)
@@ -143,110 +171,135 @@ def main():
     ap.add_argument("--canary-workers", type=int, default=4)
     ap.add_argument("--ck-every-s", type=float, default=1800.0)
     ap.add_argument("--no-canaries", action="store_true", help="smoke only: needs --val-split train")
-    a = ap.parse_args()
-    if a.no_canaries and a.val_split != "train":
-        raise SystemExit("--no-canaries is for smoke runs only (--val-split train)")
-    if not a.no_canaries and not (a.canaries and a.canaries_sha):
-        raise SystemExit("R5: give --canaries and --canaries-sha")
+    ap.add_argument("--resume", action="store_true")
+    add_input_args(ap)
+    a = ap.parse_args(argv)
+    refuse_held_out(a.store, a.value_store, a.policy, a.out, a.canaries, a.manifest, a.programs)
+    policy_sha = sha256(a.policy)
     out = Path(a.out)
-    if out.exists():
-        raise SystemExit(f"{out} exists")
-    out.mkdir(parents=True)
-    log = (out / "log.jsonl").open("a")
+    with Checkpoints(out, a.resume, "value", policy_sha256=policy_sha) as ckpt, \
+            (out / "log.jsonl").open("a") as log, ExitStack() as stack:
+        train_run(a, ckpt, log, stack)
 
+
+def train_run(a, ckpt, log, stack):
     def emit(**row):
         row["time"] = time.strftime("%Y-%m-%dT%H:%M:%S")
-        log.write(json.dumps(row) + "\n")
+        log.write(json.dumps(row, allow_nan=False) + "\n")
         log.flush()
-        print(json.dumps(row), flush=True)
+        print(json.dumps(row, allow_nan=False), flush=True)
 
-    if a.val_split == "val_a":
-        require_clean()  # a real run (R11)
-    prov = dict(provenance(policy=a.policy, value_meta=Path(a.value_store) / "value_meta.json",
-                           store_meta=Path(a.store) / "precompute_meta.json", canaries=a.canaries),
+    store = checked_store(a.store, "precompute_meta.json")
+    vstore = checked_store(a.value_store, "value_meta.json")
+    skipped_val_a = validate_inputs(a, store, vstore)
+    real = a.val_split == "val_a"
+    if real:
+        require_clean()
+    value_meta = vstore.root / "value_meta.json"
+    prov = dict(provenance(value_meta=value_meta, store_meta=store.root / "precompute_meta.json",
+                           canaries=a.canaries), policy_sha256=ckpt.stage["policy_sha256"],
                 seed=a.seed, device=a.device, dtype="fp32")
-    canary = Canaries(a, out, emit)
-    canary.blocking("launch")
-    torch.manual_seed(a.seed)
+    train_progs = load(store, vstore, "train", a.train_limit)
+    train = [dict(k, pid=pid) for pid, ks in train_progs for k in ks]
+    val_progs = load(store, vstore, a.val_split, a.val_limit)
+    if not val_progs or any(not ks for _, ks in val_progs):
+        raise ValueError("validation split has programs without children or is empty")
+    val = [dict(k, pid=pid) for pid, ks in val_progs for k in ks]
+    val_y = np.array([k["label"] for k in val], dtype=np.float32)
+    groups = sibling_groups(val)
+    stream = SampleStream(train, a.seed)
+    train_info = train_summary([pid for pid, _ in train_progs])
+    identity = resume_identity(a, prov, train_info, ROOT, store_index=store.root / "index.jsonl",
+                               value_index=vstore.root / "index.jsonl")
+    canary = stack.enter_context(Canaries(a, ckpt.path, emit))
+    canary.blocking("resume" if a.resume else "launch")
+    seed_rng(a.seed)
     dev = torch.device(a.device)
-    cfg = load_config()
-    z = torch.load(a.policy, map_location="cpu", weights_only=False)
-    model = make(z["preset"], cfg)
+    with open(a.policy, "rb") as f:
+        z = torch.load(f, map_location="cpu", weights_only=False)
+        f.seek(0)
+        if hashlib.file_digest(f, "sha256").hexdigest() != ckpt.stage["policy_sha256"]:
+            raise ValueError("policy checkpoint changed during launch")
+    if z.get("stage", "policy") != "policy" or (real and z.get("usable") is not True):
+        raise ValueError("value stage requires a policy checkpoint usable for this run")
+    model = make(z["preset"], load_config())
     load_weights(model, z["model"])
-    model.to(dev).eval()  # eval(): no dropout anywhere; the trunk is frozen
-    train_names = [n for n, _ in model.named_parameters() if n.startswith("leaf.") or n == "value_q"]
-    frozen = {n: p.detach().clone() for n, p in model.named_parameters() if n not in train_names}
-    for n, p in model.named_parameters():
-        p.requires_grad_(n in train_names)
-    decay = [p for n, p in model.named_parameters() if n in train_names and p.ndim >= 2 and "norm" not in n]
-    no = [p for n, p in model.named_parameters() if n in train_names and (p.ndim < 2 or "norm" in n)]
-    opt = torch.optim.AdamW([{"params": decay, "weight_decay": a.wd}, {"params": no, "weight_decay": 0.0}],
-                            lr=a.lr, betas=(0.9, 0.95))
-    store, vstore = Store(a.store), Store(a.value_store)
-    train = [dict(k, pid=pid) for pid, ks in load(store, vstore, "train", a.train_limit) for k in ks]
-    val = [dict(k, pid=pid) for pid, ks in load(store, vstore, a.val_split, a.val_limit) for k in ks]
+    model.to(dev).eval()  # no dropout anywhere; the trunk is frozen
+    frozen = {}
+    for name, p in model.named_parameters():
+        trainable = name.startswith("leaf.") or name == "value_q"
+        p.requires_grad_(trainable)
+        if not trainable:
+            frozen[name] = p.detach().clone()
+    opt = torch.optim.AdamW(value_param_groups(model, a.wd), lr=a.lr, betas=(0.9, 0.95))
     steps = a.samples // a.batch
     warm = max(1, int(a.warmup * steps))
     sched = torch.optim.lr_scheduler.LambdaLR(
         opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / steps))))
-    emit(event="start", policy=a.policy, policy_step=z.get("step"), preset=z["preset"], samples=a.samples,
-         batch=a.batch, lr=a.lr, train_children=len(train), val_children=len(val), argv=sys.argv,
-         value_meta=json.loads((Path(a.value_store) / "value_meta.json").read_text()), provenance=prov)
+    state = ckpt.restore(identity, model, opt, sched, stream)
+    if state is None:
+        state = {"step": 0, "best": None, "best_step": 0, "wall": 0.0, "done": False}
+        emit(event="start", policy=a.policy, policy_step=z.get("step"), preset=z["preset"], samples=a.samples,
+             batch=a.batch, lr=a.lr, train_children=len(train), val_children=len(val), argv=sys.argv,
+             val_a_skipped=skipped_val_a, **train_info, value_meta=json.loads(value_meta.read_text()), provenance=prov)
+    else:
+        emit(event="resume", provenance=prov, samples=state["step"] * a.batch, **state, **stream.state_dict())
     every, patience = max(1, steps // 50), max(1, int(0.15 * steps))
-    best, best_step, st, t0, last_ck = math.inf, 0, 0, time.time(), time.time()
-    rng = random.Random(a.seed)
-    done = False
-    while not done:
-        order = list(range(len(train)))
-        rng.shuffle(order)
-        for i in range(0, len(order) - a.batch + 1 if len(order) >= a.batch else 1, a.batch):
-            if st >= steps:
-                done = True
-                break
-            kids = [train[j] for j in order[i:i + a.batch]]
-            b, child, y = batch_inputs(model, kids, dev)
-            with torch.no_grad():
-                _, _, h, pad = model(b)
-            v = model.value(h, pad, child)
-            loss = ((v - y) ** 2).mean()
-            if not torch.isfinite(loss):
-                emit(event="nan", step=st)
-                raise SystemExit(3)
-            opt.zero_grad(set_to_none=True)
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], 1.0)
-            opt.step()
-            sched.step()
-            st += 1
-            if st % every == 0 or st == steps:
-                mse = float(((predict(model, val, dev, a.batch) - np.array([k["label"] for k in val])) ** 2).mean())
-                better = mse < best
-                if better:
-                    best, best_step = mse, st
-                    torch.save({"model": model.state_dict(), "step": st, "val_mse": mse, "preset": z["preset"],
-                                "policy": a.policy, "provenance": prov}, out / "best.pt")
-                emit(event="eval", step=st, val_mse=round(mse, 6), best=better, train_mse=round(float(loss), 6),
-                     lr=sched.get_last_lr()[0], wall_s=round(time.time() - t0, 1))
-                if st - best_step >= patience:
-                    emit(event="early_stop", step=st, best_step=best_step)
-                    done = True
-                    break
-            if time.time() - last_ck > a.ck_every_s:
-                last_ck = time.time()
-                canary.collect(wait=False)
-                canary.start(f"step{st}")
+    t0, last_ck = time.monotonic() - state["wall"], time.monotonic()
+    while not state["done"]:
+        b, child, y = batch_inputs(model, stream.take(a.batch), dev)
+        with torch.no_grad():
+            _, _, h, pad = model(b)
+        v = model.value(h, pad, child)
+        loss = ((v - y) ** 2).mean()
+        if not torch.isfinite(loss):
+            emit(event="nan", step=state["step"])
+            raise SystemExit(3)
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], 1.0)
+        opt.step()
+        sched.step()
+        state["step"] += 1
+        st = state["step"]
+        best = None
+        state["done"] = st == steps
+        if st % every == 0 or state["done"]:
+            canary.collect()
+            mse, selectable = value_selection(predict(model, val, dev, a.batch), val_y, groups)
+            better = selectable and (state["best"] is None or mse < state["best"])
+            if better:
+                state["best"], state["best_step"] = mse, st
+                best = {"val_mse": mse, "preset": z["preset"], "policy": a.policy, "provenance": prov}
+            emit(event="eval", step=st, samples=st * a.batch, val_mse=round(mse, 6), best=better,
+                 selectable=selectable, train_mse=round(float(loss.detach()), 6),
+                 lr=sched.get_last_lr()[0], wall_s=round(time.monotonic() - t0, 1))
+            if st - state["best_step"] >= patience:
+                emit(event="early_stop", step=st, best_step=state["best_step"])
+                state["done"] = True
+        timed = not state["done"] and time.monotonic() - last_ck > a.ck_every_s
+        if timed:
+            canary.collect()
+        if best is not None or timed:
+            state["wall"] = time.monotonic() - t0
+            ckpt.save(identity, model, opt, sched, stream, state, dev, best)
+        if timed:
+            canary.start(f"step{st}")
+            last_ck = time.monotonic()
     drift = [n for n, p in model.named_parameters() if n in frozen and not torch.equal(p.detach(), frozen[n])]
     if drift:
         emit(event="policy_changed", params=drift[:5])
         raise SystemExit(5)
-    zb = torch.load(out / "best.pt", map_location="cpu", weights_only=False)
-    model.load_state_dict(zb["model"])
-    model.to(dev)
-    rep = report(val, predict(model, val, dev, a.batch))
-    (out / "report_val.json").write_text(json.dumps(rep, indent=1))
-    canary.collect(wait=True)
+    state["wall"] = time.monotonic() - t0
     canary.blocking("end")
-    emit(event="end", step=st, best=best, best_step=best_step, mse=rep["mse"], mae=rep["mae"],
+    ckpt.save(identity, model, opt, sched, stream, state, dev, certify=real)
+    if ckpt.best_ref is None:
+        raise ValueError("no selectable value checkpoint: all validation sibling ranks were undefined")
+    zb = torch.load(ckpt.best, map_location="cpu", weights_only=False)
+    model.load_state_dict(zb["model"])
+    rep = report(val, predict(model, val, dev, a.batch))
+    (ckpt.path / "report_val.json").write_text(json.dumps(rep, indent=1, allow_nan=False))
+    emit(event="end", samples=state["step"] * a.batch, **state, **stream.state_dict(), mse=rep["mse"], mae=rep["mae"],
          spearman=rep["within_sibling_spearman"], top1=rep["top1_by_class"])
 
 
