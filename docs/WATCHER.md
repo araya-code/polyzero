@@ -21,6 +21,10 @@ You never work on a task yourself. One check = the steps below, then stop. Keep 
    A model that has been thinking for less than 30 minutes is GOOD. A folder with no running thread is idle, not stuck,
    unless the top RESUME HERE block of docs/HANDOFF.md lists its task under **Running**: then it ended early = STUCK
    (say why: usage limit, or it ended its turn while its job still ran).
+   **The senior's own shell jobs, every time:** read `out/ops/senior_jobs.txt` (name | pid | log | note). For each line: `kill -0 PID` and the
+   time and last 3 lines of the log (a folder: its newest file). PID alive and the log grew in the last 30 minutes = GOOD. Alive, but the log
+   is missing, empty or has not grown for 30 minutes = STUCK. PID gone: the log must end with a normal result; a Traceback, "exit 1", "Killed" or
+   no result = WRONG. Every job gets its own line in step 3, also when it is GOOD, and so does the PC (RAM available, disk free).
 3. Write `out/ops/progress.md` (replace it): the time; one line per task: name, GOOD / WASTING / STUCK / WRONG, what it did in the
    last 30 minutes, what it does now; then one line with the usage from `bash scripts/ops/quota.sh` (Gemini
    shows "not signed in" from inside your thread: leave it out).
