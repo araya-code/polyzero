@@ -11,32 +11,23 @@ ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is 
 
 **Work never stops until Arjun says stop (16 Dec 01:15).** A slot that frees gets the next queue entry.
 
-**State 16 Dec ~01:45 IST.** New order (Arjun): free models, Gemini (TWO accounts: `antigravity`, `antigravity_2`), Codex, Sonnet, Opus;
-effort by need. Gemini account 1 is at its 5-hour limit (back 05:50; wake-up at 05:56). Account 2 is fresh.
+**State 16 Dec 06:00 IST.** Limits: scripts/ops/quota.sh. Wave 1 is MERGED (medieval-A, nature-A): registry 16 kinds. fix_samples_labels and gen_report_merge MERGED.
+**No real step-7 run and no dataset `final` before fix_gate_data and fix_trainers are merged (docs/m2/step7_bughunt.md).**
 
 **Running (T3 child threads of the senior thread; their completion wakes it):**
-- `fix_samples_labels`: MERGED 02:10. `fix_gate_data` runs, `fix_trainers` waits for it (docs/m2/step7_bughunt.md).
-  **No real step-7 run and no dataset `final` before its three fix tasks are merged.**
-- `gen_report_merge`: MERGED. It refuses part runs without stored code hashes, so wave 2 (older report.py) gets its 200-seed report in the repo
-  after the merge; from wave 3 on the writers' parts can be merged.
-- Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752.
-- **medieval-A MERGED 16 Dec 05:04** (registry 10 kinds; its full tests 120 passed with Blender, old kinds' hashes unchanged). **nature-A MERGED 05:56** (16 kinds, 113 tests with Blender, old hashes unchanged).
-- **Workers of scifi-A, nature-A and medieval-A have ended (02:45).** Opus looked at all eight sheets: shapes ACCEPTED (shield, rock_arch, palm_tree, six
-  sci-fi kinds). Isolation audit PASS for the five Gemini logs and the old Claude log (flags: a division sign, a sed pattern, two logs cut by the limit).
-  Their 200-seed reports run from the senior's shell since 02:41: shield (gen-writer-medieval-a/out/gen_medieval_a/dev/part_1_shield_v2), palm_tree then
-  rock_arch (gen-writer-nature-a/out/gen_nature_a/parts), mech_walker, planetary_rover, hover_car, cargo_freighter, starfighter (gen-writer-scifi-a/out/gen_scifi_a/parts).
-  Then per set: merge the parts (medieval out/gen_medieval_a/tools/merge_report.py, nature out/gen_nature_a/dev/merge_report.py, scifi
-  out/gen_scifi_a/dev/summary_check.py), full pytest of the set with POLYZERO_REQUIRE_BLENDER=1, merge into the repo. scifi-A also needs a first
-  review by Codex (after 05:55). Known small thing: starfighter with two guns per wing offsets the second along world x, not along the wing.
-- Practice run of rehearse_step7: stopped 02:06 (old training code, PC overloaded). Run it again after the three fixes are merged: `--workers 8` at most.
+- Review of fix_gate_data (Codex sol medium, docs/m2/tasks/review_fix_gate_data.md). The worktree ~/.t3/worktrees/polyzero-m2/t3-77f599e8-79b23dac5f784f2e holds
+  the finished code; Opus has read the whole diff (good), all 60 tests pass. ACCEPT -> merge_task.sh, then `fix_trainers` (docs/m2/tasks/fix_trainers.md).
+- Wave 3 writers nature-B and medieval-B (Gemini account 1, high), /home/arjun/gen-writer-nature-b and -medieval-b, **base 0d030ce**; brief DEST/docs/TASK.md. Before their
+  merge delete docs/TASK.md, docs/WRITER_PROMPT.md and .pytest_cache. The senior runs their 200-seed reports and slow tests.
+- Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752; it runs its 200-seed reports itself.
 
-The watcher runs on Gemini account 2, low (moved 01:40; when that account is at its limit move it with t3_thread_configure).
+**scifi-A** (worker ended; /home/arjun/gen-writer-scifi-a, base c9f5752): sheets accepted by Opus, isolation audit PASS (two Gemini logs, one Claude log). 200-seed reports
+run from the senior's shell: hover_bike, mech_walker, planetary_rover pass; hover_car, starfighter run, cargo_freighter follows. Then out/gen_scifi_a/dev/summary_check.py, the
+full pytest with Blender, a first review by Codex (terra medium: numbers and code), merge. Small known thing: starfighter with two guns per wing offsets the second along
+world x, not along the wing.
 
-**fix_gate_data** (worktree ~/.t3/worktrees/polyzero-m2/t3-77f599e8-79b23dac5f784f2e): code written, worker cut off by the limit at 04:03 before its
-mutation checks and the before/after yield. Opus has read the WHOLE diff (good) and fixed one test; all 60 tests of the changed files pass.
-Open: Codex sol medium with docs/m2/tasks/review_fix_gate_data.md (shared checkout), then merge_task.sh. Measure the speed of
-one candidate job on the native raster afterwards (fence_section took 16 s a program on the full PC, torch raster).
-**Next burst (05:56):** `fix_trainers` (after fix_gate_data is merged), everything that was cut off, reviews of finished tasks, then wave 3.
+The watcher runs on Gemini account 1, low (moved 05:58; when that account is at its limit move it with t3_thread_configure).
+**After that:** practice run of rehearse_step7 (after the three fixes; `--workers 8` at most), wave 4 (buildings-B, scifi-B) from a base that holds wave 2.
 
 **Wave 1 isolation ruling (Opus, FINAL, 16 Dec):** all six writer logs of nature-A and medieval-A (two earlier sessions and
 the last one each, 560 calls) were audited. Every flag was read; none is a read outside DEST: division signs and sed patterns
