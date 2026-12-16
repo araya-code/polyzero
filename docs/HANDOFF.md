@@ -26,7 +26,11 @@ gen_writer_merge.py --check then merge, kind hash compare, dependent tests, push
 1. Codec bake-off D54 runs: out/bakeoff/run1 (PID in out/ops/senior_jobs.txt, 14 workers, ends about 19:00); size_lo 0.0009 from out/bakeoff/field_stats.json (3,082 programs, parts_max 32).
    Then Opus applies the D54 rule, writes default.yaml model.actions_v1 + actions_v1_fields.yaml + sha row, commits: codec freeze.
 2. raster_judge_equiv full run; p48 regression alone at load < 1; then `build_dataset_v0.py candidates` (native raster + hidden, 8+ workers, about half a day) → `--refs seen` → Arjun's held run → `final`.
-3. Codex terra writes real_step7 + check_manifest (docs/m2/tasks/real_step7.md), review, merge.
+3. real_step7 + check_manifest MERGED 9469254 (reviewed). Run every stage from ONE separate worktree that gets no commits while a
+   training stage is unfinished (the resume checks HEAD); the plan sha line is committed between `plan` and `policy_full`.
+4. Dead-parameter scan of all 52 kinds done (16 Dec 17:10): no generator change needed. Only dead_tree `twigs` (too thin to ever be
+   built) and pine_tree `orn_count` (the detail level decides) do nothing; left as they are, since removing them shifts the random
+   draws and would cost new reports for no new variety. The other hits are conditional or already used inside _params().
 Gemini 1 is at 96 % of its week: no new work there before 19 Dec 23:33; the watcher runs on Gemini 2 (back 16:31).
 
 **Merged 16 Dec afternoon:** data_speed 5916d84 (D57; labels identical on 28 kinds; 245 tests), near_copy_table 51fa559. **D58** = docs/m2/step7_registration.md: all rules of the real step-7 runs;
