@@ -28,3 +28,15 @@ batch, old and new code, equal bytes. Keep existing command lines working (scrip
 - Put shared code (stream, checkpoint write/read, resume checks, subset rule) in ckpt.py once; both trainers use it. Keep it small.
 - No real training and no GPU; tests use tiny synthetic stores. No job over 20 minutes; OMP_NUM_THREADS=2; nothing left running when you end.
 - Last message, at most 30 lines: per item file:line, the test and that it failed on the old code, the one-step equal-bytes proof, test totals, open points.
+
+## Ruling on item 7 (Opus, FINAL, 16 Dec 06:20): no blocking canary per checkpoint
+The first version checks all canaries, blocking, at every new best (up to 50 times). 128 canaries on the torch Judge cost minutes each time: hours of idle GPU that
+also eat the 12 h box, so a run could end by the clock instead of by S. The canaries test Judge + kernel + generators + codec, never the weights: a check covers
+every checkpoint written since the one before. So:
+- Blocking check at launch and resume, and at the end. Between them one background check at a time, started at the timed checkpoint (30 min) as in the old code; its
+  verdict is collected at the next eval or timed checkpoint. A miss stops the run (exit 4) and the child process never outlives the trainer.
+- `best.pt` is written with `usable: false` during the run. Only after the end check passed does a real run publish the same weights with `usable: true` (atomic, `last.pt`
+  holds the new sha, crash-safe like any other best). A miss, crash or stop leaves it unusable. The value trainer, eval_step7, precompute and STOP D refuse an unusable policy
+  in a real run (trainer side here; the other scripts in a follow-up if they are not covered).
+- The box clock does not count blocking checks (launch, end). Resume bit-equality must hold with background checks on.
+Tests: number of checks for a run with several new bests; best unusable before the end check and after a miss; crash between end check and publication, then resume.
