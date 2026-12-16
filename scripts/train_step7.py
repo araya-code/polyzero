@@ -6,26 +6,21 @@
 Q5 rules built in: S samples (identical for every trunk and subset: pass the same --samples); eval every 2 % of S on
 val-A, keep the best checkpoint by the selection rule (lowest val-A policy NLL per token, summed over the fields the
 token uses); early stop after 15 % of S with no improvement; AdamW with no weight decay on norms, biases or
-embeddings; checkpoint every 30 min (resume logged); hard stop at box + 10 %. --train-limit takes the first N train
-programs in store order (the 10k/20k/40k subsets: the same order for every trunk). Data: every (program, position)
-once per epoch, shuffled (seeded). Never test, val-B, held-out or H sets: only splits train and val_a are read.
-Value (LeafHead) training is a separate stage (Q3); this trains the policy + residuals + blueprint.
+embeddings; checkpoint every 30 min (resume logged); hard stop at box + 10 %. --train-limit selects nested,
+cell-balanced subsets. Batches span seeded epochs. Only train and val-A are read; --val-split train is for smoke runs.
 
-Canaries (R5, review item 11): scripts/canary_check.py with --canaries / --canaries-sha (the dataset meta's sha):
-blocking at launch (and at resume) and at the end; at every 30-min checkpoint a check starts in a background process
-(GPU hidden, 4 workers), collected at the next checkpoint or the end, so the trainer never waits on it. A miss exits 4.
-The end check runs after the last checkpoint, so every saved checkpoint lies between two passing checks.
---no-canaries is for smoke runs only (it requires --val-split train: such a run never counts).
+Value (LeafHead) training is a separate stage (Q3); this trains the policy + residuals + blueprint.
+R5 canaries block at launch or resume and at the end, with background checks at timed checkpoints.
 """
 import argparse
-import hashlib
 import json
 import math
 import os
-import random
+import signal
 import subprocess
 import sys
 import time
+from contextlib import ExitStack
 from pathlib import Path
 
 import torch
@@ -34,17 +29,17 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from polyzero.config import load_config  # noqa: E402
-from polyzero.data.store import Store  # noqa: E402
 from polyzero.model.brain_v1 import make  # noqa: E402
+from polyzero.model.ckpt import (Checkpoints, SampleStream, add_input_args, checked_store, program_subset,
+                               resume_identity, seed_rng, split_records, train_summary, validate_inputs)  # noqa: E402
+from polyzero.model.inputs import refuse_held_out  # noqa: E402
 from polyzero.model.precompute import unpack  # noqa: E402
 from polyzero.model.provenance import provenance, require_clean  # noqa: E402
 from polyzero.model.samples import collate  # noqa: E402
 
 
 def load(store, split, limit=0):
-    recs = [r for r in store.records("program") if r["split"] == split]
-    if limit:
-        recs = recs[:limit]
+    recs = program_subset(split_records(store, "program", split), limit)
     return [unpack(r["step7"], store.arrays(r)) for r in recs], [r["id"] for r in recs]
 
 
@@ -86,6 +81,8 @@ def batches(programs, batch, rng):
 
 @torch.no_grad()
 def evaluate(model, val, dev, batch, bf16):
+    if not val:
+        raise ValueError("validation split has no positions")
     model.eval()
     tot, n = 0.0, 0
     for k in range(0, len(val), batch):
@@ -96,33 +93,93 @@ def evaluate(model, val, dev, batch, bf16):
         tot += float(out["per_token_nll"].sum())
         n += len(out["per_token_nll"])
     model.train()
-    return tot / max(n, 1)
+    score = tot / n
+    if not math.isfinite(score):
+        raise ValueError("non-finite validation NLL")
+    return score
 
 
 class Canaries:
     """R5 checks through scripts/canary_check.py (a subprocess: the GPU hidden, its own CPU workers)."""
     ENV = {"CUDA_VISIBLE_DEVICES": "", "HIP_VISIBLE_DEVICES": "", "ROCR_VISIBLE_DEVICES": "", "PYTHONHASHSEED": "0"}
+    # The group also exits if the trainer is killed before Python cleanup can run.
+    CHILD = """
+import ctypes
+import os
+import runpy
+import signal
+import sys
+
+def stop(signum, frame):
+    os.killpg(os.getpgrp(), signal.SIGKILL)
+
+signal.signal(signal.SIGTERM, stop)
+parent = int(sys.argv.pop(1))
+PR_SET_PDEATHSIG = 1
+if ctypes.CDLL(None, use_errno=True).prctl(PR_SET_PDEATHSIG, signal.SIGTERM, 0, 0, 0) != 0:
+    raise OSError(ctypes.get_errno(), "could not set the canary parent-death signal")
+if os.getppid() != parent:
+    stop(None, None)
+sys.argv.pop(0)
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
 
     def __init__(self, a, out, emit):
-        self.a, self.out, self.emit, self.proc, self.tag, self.n = a, out, emit, None, None, 0
+        self.a, self.out, self.emit = a, out, emit
+        self.n = len(list(out.glob("canary_*.json")))
+        self.proc = None
 
-    def _cmd(self):
-        c = [sys.executable, "-W", "ignore", str(ROOT / "scripts" / "canary_check.py"), "--canaries", self.a.canaries,
-             "--sha", self.a.canaries_sha, "--workers", str(self.a.canary_workers)]
-        return c + (["--smoke-good-only"] if self.a.canaries_smoke_good_only else [])
+    def __enter__(self):
+        self.previous_term = signal.signal(signal.SIGTERM, self._interrupt)
+        return self
+
+    @staticmethod
+    def _interrupt(signum, frame):
+        raise SystemExit(128 + signum)
+
+    def __exit__(self, *exc):
+        try:
+            if self.proc is not None:
+                self._stop(self.proc)
+        finally:
+            signal.signal(signal.SIGTERM, self.previous_term)
+
+    @staticmethod
+    def _stop(proc):
+        # Stop the canary and its worker pool, including after an interrupted wait.
+        def send(sig):
+            try:
+                os.killpg(proc.pid, sig)
+            except ProcessLookupError:
+                pass
+
+        send(signal.SIGTERM)
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            send(signal.SIGKILL)
+            proc.wait()
 
     def start(self, tag):
         if self.a.no_canaries or self.proc is not None:
             return
+        cmd = [sys.executable, "-W", "ignore", "-c", self.CHILD, str(os.getpid()),
+               str(ROOT / "scripts" / "canary_check.py"),
+               "--canaries", self.a.canaries, "--sha", self.a.canaries_sha, "--workers", str(self.a.canary_workers)]
+        if self.a.canaries_smoke_good_only:
+            cmd.append("--smoke-good-only")
         self.n += 1
-        self.tag, self.file = tag, self.out / f"canary_{self.n:03d}_{tag}.json"
-        self.proc = subprocess.Popen(self._cmd(), stdout=self.file.open("w"), stderr=subprocess.DEVNULL,
-                                     env={**os.environ, **self.ENV})
+        self.file, self.tag = self.out / f"canary_{self.n:03d}_{tag}.json", tag
+        with self.file.open("x") as output:
+            self.proc = subprocess.Popen(cmd, stdout=output, env={**os.environ, **self.ENV}, start_new_session=True)
+        self.emit(event="canary_start", tag=tag)
 
-    def collect(self, wait):
+    def collect(self, wait=False):
         if self.proc is None or (not wait and self.proc.poll() is None):
             return
         rc = self.proc.wait()
+        if rc:
+            self._stop(self.proc)
         self.proc = None
         self._verdict(rc, self.file, self.tag)
 
@@ -130,6 +187,7 @@ class Canaries:
         if self.a.no_canaries:
             self.emit(event="canary", tag=tag, ok=None, note="no canaries: smoke run")
             return
+        self.collect(wait=True)
         self.start(tag)
         self.collect(wait=True)
 
@@ -146,7 +204,7 @@ class Canaries:
             raise SystemExit(4)
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--store", required=True)
     ap.add_argument("--preset", required=True)
@@ -170,114 +228,105 @@ def main():
     ap.add_argument("--canary-workers", type=int, default=4)
     ap.add_argument("--ck-every-s", type=float, default=1800.0, help="checkpoint interval (smoke tests shorten it)")
     ap.add_argument("--no-canaries", action="store_true", help="smoke only: needs --val-split train")
-    a = ap.parse_args()
-    if a.no_canaries and a.val_split != "train":
-        raise SystemExit("--no-canaries is for smoke runs only (--val-split train)")
-    if not a.no_canaries and not (a.canaries and a.canaries_sha):
-        raise SystemExit("R5: give --canaries and --canaries-sha")
+    add_input_args(ap)
+    a = ap.parse_args(argv)
+    refuse_held_out(a.store, a.out, a.canaries, a.manifest, a.programs)
     out = Path(a.out)
-    log_path = out / "log.jsonl"
-    if out.exists() and not a.resume:
-        raise SystemExit(f"{out} exists (use --resume to continue that run)")
-    out.mkdir(parents=True, exist_ok=True)
-    log = log_path.open("a")
+    with Checkpoints(out, a.resume, "policy") as ckpt, (out / "log.jsonl").open("a") as log, ExitStack() as stack:
+        train_run(a, ckpt, log, stack)
 
+
+def train_run(a, ckpt, log, stack):
     def emit(**row):
         row["time"] = time.strftime("%Y-%m-%dT%H:%M:%S")
-        log.write(json.dumps(row) + "\n")
+        log.write(json.dumps(row, allow_nan=False) + "\n")
         log.flush()
-        print(json.dumps(row), flush=True)
+        print(json.dumps(row, allow_nan=False), flush=True)
 
+    store = checked_store(a.store, "precompute_meta.json")
+    validate_inputs(a, store)
     if a.val_split == "val_a":
-        require_clean()  # a real run (R11); --val-split train runs are smoke only
-    prov = dict(provenance(store_meta=Path(a.store) / "precompute_meta.json", canaries=a.canaries), seed=a.seed,
+        require_clean()
+    meta_path = store.root / "precompute_meta.json"
+    prov = dict(provenance(store_meta=meta_path, canaries=a.canaries), seed=a.seed,
                 device=a.device, dtype="bf16" if a.bf16 else "fp32")
-    canary = Canaries(a, out, emit)
-    canary.blocking("launch")
-    torch.manual_seed(a.seed)
-    dev = torch.device(a.device)
-    cfg = load_config()
-    store = Store(a.store)
-    meta = json.loads((Path(a.store) / "precompute_meta.json").read_text())
     train, train_ids = load(store, "train", a.train_limit)
-    val, _ = load(store, a.val_split, a.val_limit)
-    val = [s for prog in val for s in prog]
-    model = make(a.preset, cfg).to(dev)
+    val_progs, _ = load(store, a.val_split, a.val_limit)
+    if not val_progs or any(not prog for prog in val_progs):
+        raise ValueError("validation split is empty or has programs without positions")
+    val = [sample for prog in val_progs for sample in prog]
+    stream = SampleStream([sample for prog in train for sample in prog], a.seed * 1000)
+    train_info = train_summary(train_ids)
+    identity = resume_identity(a, prov, train_info, ROOT, store_index=store.root / "index.jsonl")
+    canary = stack.enter_context(Canaries(a, ckpt.path, emit))
+    canary.blocking("resume" if a.resume else "launch")
+    seed_rng(a.seed)
+    dev = torch.device(a.device)
+    model = make(a.preset, load_config()).to(dev)
     opt = torch.optim.AdamW(param_groups(model, a.wd), lr=a.lr, betas=(0.9, 0.95))
     steps = a.samples // a.batch
     warm = max(1, int(a.warmup * steps))
     sched = torch.optim.lr_scheduler.LambdaLR(
         opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / steps))))
-    state = {"step": 0, "epoch": 0, "best": math.inf, "best_step": 0, "wall": 0.0}
-    ck = out / "last.pt"
-    if a.resume and ck.exists():
-        z = torch.load(ck, map_location=dev, weights_only=False)
-        model.load_state_dict(z["model"]), opt.load_state_dict(z["opt"]), sched.load_state_dict(z["sched"])
-        state = z["state"]
-        emit(event="resume", provenance=prov, **state)
-    else:
-        ids_sha = hashlib.sha256("\n".join(train_ids).encode()).hexdigest()
+    state = ckpt.restore(identity, model, opt, sched, stream)
+    if state is None:
+        state = {"step": 0, "best": None, "best_step": 0, "wall": 0.0, "done": False}
         emit(event="start", preset=a.preset, samples=a.samples, batch=a.batch, lr=a.lr, wd=a.wd, bf16=a.bf16,
-             device=str(dev), train_programs=len(train), train_positions=sum(map(len, train)),
-             val_positions=len(val), train_ids_sha256=ids_sha, store_meta=meta, params=sum(p.numel() for p in
-             model.parameters()), argv=sys.argv, provenance=prov)
-    every = max(1, steps // 50)        # 2 % of S
-    patience = max(1, int(0.15 * steps))
+             device=str(dev), train_positions=len(stream.samples), val_positions=len(val), **train_info,
+             store_meta=json.loads(meta_path.read_text()), params=sum(p.numel() for p in model.parameters()),
+             argv=sys.argv, provenance=prov)
+    else:
+        emit(event="resume", provenance=prov, samples=state["step"] * a.batch, **state, **stream.state_dict())
+    every, patience = max(1, steps // 50), max(1, int(0.15 * steps))
     box = a.box_h * 3600 * 1.1
-    t0, last_ck = time.time() - state["wall"], time.time()
-    rng = random.Random(a.seed * 1000 + state["epoch"])
-    done = False
-    while not done:
-        for batch in batches(train, a.batch, rng):
-            if state["step"] >= steps:
-                done = True
-                break
-            b, y, m = collate(batch)
-            b, y, m = to(b, dev), to(y, dev), to(m, dev)
-            with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=a.bf16):
-                o = model.loss(b, y, m)
-            if not torch.isfinite(o["total"]):
-                emit(event="nan", step=state["step"])
-                raise SystemExit(3)
-            opt.zero_grad(set_to_none=True)
-            o["total"].backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            opt.step()
-            sched.step()
-            state["step"] += 1
-            st = state["step"]
-            if st % every == 0 or st == steps:
-                v = evaluate(model, val, dev, a.batch, a.bf16)
-                better = v < state["best"]
-                if better:
-                    state["best"], state["best_step"] = v, st
-                    torch.save({"model": model.state_dict(), "step": st, "val_nll": v, "preset": a.preset, "provenance": prov},
-                               out / "best.pt")
-                emit(event="eval", step=st, samples=st * a.batch, val_nll_per_token=round(v, 5), best=better,
-                     train_total=round(float(o["total"]), 5), lr=sched.get_last_lr()[0],
-                     wall_s=round(time.time() - t0, 1))
-                if st - state["best_step"] >= patience:
-                    emit(event="early_stop", step=st, best_step=state["best_step"])
-                    done = True
-                    break
-            if time.time() - last_ck > a.ck_every_s:
-                state["wall"] = time.time() - t0
-                torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
-                            "state": state}, ck)
-                last_ck = time.time()
-                canary.collect(wait=False)
-                canary.start(f"step{st}")
-            if time.time() - t0 > box:
-                emit(event="box_overrun", step=st)
-                done = True
-                break
-        state["epoch"] += 1
-        rng = random.Random(a.seed * 1000 + state["epoch"])
-    state["wall"] = time.time() - t0
-    torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(), "state": state}, ck)
-    canary.collect(wait=True)
+    t0, last_ck = time.monotonic() - state["wall"], time.monotonic()
+    while not state["done"]:
+        if time.monotonic() - t0 > box:
+            emit(event="box_overrun", step=state["step"])
+            state["done"] = True
+            break
+        b, y, m = collate(stream.take(a.batch))
+        b, y, m = to(b, dev), to(y, dev), to(m, dev)
+        with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=a.bf16):
+            o = model.loss(b, y, m)
+        if not torch.isfinite(o["total"]):
+            emit(event="nan", step=state["step"])
+            raise SystemExit(3)
+        opt.zero_grad(set_to_none=True)
+        o["total"].backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        opt.step()
+        sched.step()
+        state["step"] += 1
+        st = state["step"]
+        best = None
+        state["done"] = st == steps
+        if st % every == 0 or state["done"]:
+            canary.collect()
+            v = evaluate(model, val, dev, a.batch, bf16=False)
+            better = state["best"] is None or v < state["best"]
+            if better:
+                state["best"], state["best_step"] = v, st
+                best = {"val_nll": v, "preset": a.preset, "provenance": prov}
+            emit(event="eval", step=st, samples=st * a.batch, val_nll_per_token=round(v, 5), best=better,
+                 train_total=round(float(o["total"].detach()), 5), lr=sched.get_last_lr()[0],
+                 wall_s=round(time.monotonic() - t0, 1))
+            if st - state["best_step"] >= patience:
+                emit(event="early_stop", step=st, best_step=state["best_step"])
+                state["done"] = True
+        timed = not state["done"] and time.monotonic() - last_ck > a.ck_every_s
+        if timed:
+            canary.collect()
+        if best is not None or timed:
+            state["wall"] = time.monotonic() - t0
+            ckpt.save(identity, model, opt, sched, stream, state, dev, best)
+        if timed:
+            canary.start(f"step{st}")
+            last_ck = time.monotonic()
+    state["wall"] = time.monotonic() - t0
     canary.blocking("end")
-    emit(event="end", **state)
+    ckpt.save(identity, model, opt, sched, stream, state, dev, certify=a.val_split == "val_a")
+    emit(event="end", samples=state["step"] * a.batch, **state, **stream.state_dict())
 
 
 if __name__ == "__main__":
