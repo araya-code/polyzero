@@ -173,11 +173,13 @@ def test_candidates_summarizes_and_rechecks_synthetic_canaries(tmp_path, monkeyp
 
     monkeypatch.setattr(B, "kinds_v1", lambda: (train, {}))
     monkeypatch.setattr(B, "evaluate", evaluate)
-    monkeypatch.setattr(B, "_init", lambda _: None)
+    monkeypatch.setattr(B, "_init", lambda *_: None)
     monkeypatch.setattr(B.mp, "get_context", lambda _: SimpleNamespace(Pool=_InlinePool))
+    monkeypatch.setattr(native, "lib", lambda: object())
     monkeypatch.setattr(native, "provenance", lambda: {})
     B.candidates(SimpleNamespace(out=tmp_path, train=100, held=0, over=1, plain_probe=1,
-                                 allow_missing=False, kinds=None, judge_raster="native", workers=1))
+                                 allow_missing=False, kinds=None, judge_raster="native", judge_hidden="numpy",
+                                 workers=1))
     meta = json.loads((tmp_path / "candidates_meta.json").read_text())
     path = tmp_path / "canaries.jsonl"
     frozen = [json.loads(line) for line in path.read_text().splitlines()]

@@ -418,7 +418,7 @@ def test_generated_commands_match_real_parsers(tmp_path, monkeypatch):
 
     ns = argparse.Namespace(
         train=90, held=24, plain_probe=16, kinds=["shield", "rock_cluster"], preset="nano5", samples=2048, value_samples=1024,
-        workers=3, threads=2, device="cpu", eval_limit=3,
+        workers=3, threads=2, device="cpu", eval_limit=3, judge_hidden="native",
     )
 
     class _Parsed(BaseException):
@@ -448,6 +448,8 @@ def test_generated_commands_match_real_parsers(tmp_path, monkeypatch):
         if stage == "summary":
             continue
         for cmd in rehearse_step7._stage_commands(stage, out_dir, ns):
+            if stage == "candidates":
+                assert cmd[cmd.index("--judge-hidden") + 1] == "native"
             script_name = Path(cmd[1]).name
             mod = importlib.import_module(module_map[script_name])
             monkeypatch.setattr(sys, "argv", cmd[1:])

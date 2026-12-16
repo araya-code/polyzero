@@ -96,10 +96,10 @@ def program_with(program, name, ops):
     return Program(program.object, program.polyir_version, program.palette, program.budget, parts)
 
 
-def normal_ops(program, part, cfg, ref=None):
+def normal_ops(program, part, cfg, ref=None, *, op_prefix=None):
     """(status, ops): the ONE spelling of a part (strict if it builds the same, else relaxed), as `check` rates it;
     ops is None when the part has none ('scale' or 'differs')."""
-    ref = build(program, cfg) if ref is None else ref
+    ref = build(program, cfg, prefix=op_prefix) if ref is None else ref
     for relaxed in (False, True):
         ops = rewrite(part, relaxed)
         if ops is None:
@@ -107,7 +107,7 @@ def normal_ops(program, part, cfg, ref=None):
         if [(o.kind, o.params) for o in ops] == [(o.kind, o.params) for o in part.ops]:
             return ("relaxed" if relaxed else "already"), ops
         try:
-            same = _same(ref, build(program_with(program, part.name, ops), cfg))
+            same = _same(ref, build(program_with(program, part.name, ops), cfg, prefix=op_prefix))
         except Exception:  # noqa: BLE001  (a rewrite that no longer validates or builds is a failed rewrite)
             same = False
         if same:
@@ -129,12 +129,12 @@ def _content_hash(part):
     return hashlib.sha256(json.dumps(body, sort_keys=True, default=float).encode()).hexdigest()
 
 
-def part_order(program, cfg):
+def part_order(program, cfg, *, built=None):
     """Emission order of the parts (actions_v1): topological; among the ready parts the largest posed-AABB
     diagonal first, quantised to 0.01 D (D = the whole model's AABB diagonal); ties to the lower z_min, then the
     content hash. Mirror copies are not parts (each part is emitted once, with its part_mirror flag)."""
     import heapq
-    meshes = {p.name: p.mesh.verts for p in build(program, cfg)}
+    meshes = {p.name: p.mesh.verts for p in (build(program, cfg) if built is None else built)}
     allv = np.concatenate(list(meshes.values()))
     d = float(np.linalg.norm(allv.max(0) - allv.min(0))) or 1.0
     key = {}

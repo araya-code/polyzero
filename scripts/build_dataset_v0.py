@@ -40,7 +40,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from polyzero.gen.judge_fast import (
-    CANARY_OFFSET, collect_measures, evaluate as crosscheck, near_limit, with_job as _with_job, xcheck_by_job,
+    CANARY_OFFSET, candidates_caller, collect_measures, evaluate as crosscheck, near_limit,
+    set_backend as set_hidden_backend, with_job as _with_job, xcheck_by_job,
 )
 
 PRESET_SHARE = {"plain": 0.20, "varied": 0.50, "hard": 0.30}
@@ -66,7 +67,7 @@ def kinds_v1():
 _CFG = None
 
 
-def _init(judge_raster="torch"):
+def _init(judge_raster="torch", judge_hidden="numpy"):
     global _CFG
     import torch
     torch.set_num_threads(1)  # advisor ruling Q2: one thread per worker (rows must not depend on the worker count)
@@ -74,6 +75,7 @@ def _init(judge_raster="torch"):
     from polyzero.render import raster
     _CFG = config()  # the generators' own config (as polyzero.gen.report)
     raster.set_backend(judge_raster)  # refused unless this script; native refuses a stale / absent library
+    set_hidden_backend(judge_hidden)
 
 
 def evaluate(job):
@@ -409,6 +411,11 @@ def family_canaries(pool, kinds, train, natural):
 
 
 def candidates(a):
+    if a.judge_hidden == "native":
+        if a.judge_raster != "native":
+            raise SystemExit("--judge-hidden native requires --judge-raster native")
+        if not candidates_caller():
+            raise SystemExit("native hidden geometry requires scripts/build_dataset_v0.py as the main script")
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "candidates_meta.json").unlink(missing_ok=True)
@@ -432,10 +439,14 @@ def candidates(a):
     meta = {"train": a.train, "total": total, "over": a.over, "kinds": sorted(train), "held_kinds": sorted(held),
             "missing_kinds": missing, "shortfall": {}, "plain_cap": {}}
     meta["judge_raster"] = a.judge_raster
+    meta["judge_hidden"] = a.judge_hidden
     if a.judge_raster != "torch":
         from polyzero import native
+        if native.lib() is None:
+            raise SystemExit(f"native Judge unavailable: {native.why_not()}")
         meta["native"] = native.provenance()
-    with ctx.Pool(a.workers, initializer=_init, initargs=(a.judge_raster,)) as pool, open(out / "candidates.jsonl", "w") as fh:
+    with ctx.Pool(a.workers, initializer=_init, initargs=(a.judge_raster, a.judge_hidden)) as pool, \
+            open(out / "candidates.jsonl", "w") as fh:
         plain_cap, probe = {}, {}
         for k, (_, budgets) in sorted(train.items()):
             for b in budgets:
@@ -696,7 +707,8 @@ def final(a):
         "programs_sha256": sha(out / "programs.jsonl"), "canaries_sha256": sha(out / "canaries.jsonl"),
         "candidates_sha256": sha(out / "candidates.jsonl"),
         "topup_sha256": sha(out / "topup.jsonl") if (out / "topup.jsonl").exists() else None,
-        "judge_raster": meta.get("judge_raster", "torch"), "native": meta.get("native"),
+        "judge_raster": meta.get("judge_raster", "torch"), "judge_hidden": meta.get("judge_hidden", "numpy"),
+        "native": meta.get("native"),
         "xcheck_counts": meta.get("xcheck_counts"),
         "drop_files_sha256": {Path(f).name: sha(f) for f in a.drop or []},
         "fields_sha256": sha(ROOT / "docs/m2/actions_v1_fields.yaml"),
@@ -715,7 +727,7 @@ def final(a):
 STAGES = {"candidates": candidates, "topup": topup, "final": final}
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("stage", choices=sorted(STAGES))
     ap.add_argument("--out", default="out/dataset_v0")
@@ -725,11 +737,18 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--judge-raster", choices=["torch", "native"], default="torch",
                     help="candidates only (D52 9(i) exception): native raster with the torch cross-check rule")
+    ap.add_argument("--judge-hidden", choices=["numpy", "native"], default="numpy",
+                    help="candidates only (D57): native hidden geometry with the NumPy cross-check rule")
     ap.add_argument("--drop", action="append")
     ap.add_argument("--plain-probe", type=int, default=200)
     ap.add_argument("--kinds", nargs="+", help="test runs only (with --allow-missing): these train kinds only")
     ap.add_argument("--allow-missing", action="store_true", help="test runs only: kinds not yet written are skipped")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
+    if a.judge_hidden == "native":
+        if a.stage != "candidates":
+            ap.error("--judge-hidden native is only allowed for candidates")
+        if a.judge_raster != "native":
+            ap.error("--judge-hidden native requires --judge-raster native")
     if a.workers > 8:  # advisor ruling Q2 (15 Dec): 8 only with no writer and no timing run; 4 with one writer
         sys.exit("at most 8 workers")
     if os.environ.get("PYTHONHASHSEED") != "0":

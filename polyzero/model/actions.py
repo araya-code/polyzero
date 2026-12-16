@@ -128,24 +128,28 @@ def scale_of(program, cfg):
     return float(np.linalg.norm(v.max(0) - v.min(0)))
 
 
-def encode(program, cfg, c=None, d=None, order=None):
+def encode(program, cfg, c=None, d=None, order=None, *, op_prefix=None):
     """Tokens of a program, or raise ValueError when a part has no relaxed normal form. d / order (value labels: a
-    perturbed program quantised like its expert) override the scale D and the part order; None = the program's own."""
+    perturbed program quantised like its expert) override the scale D and the part order; None = the program's own.
+    op_prefix optionally reuses NumPy op states with transforms applied in reference order."""
     errors, program = analyse(program, cfg)
     if errors:
         raise ValueError("; ".join(errors))
-    ref = build(program, cfg)
+    ref = build(program, cfg, prefix=op_prefix)
     v = np.concatenate([p.mesh.verts for p in ref])
     q = Q(float(np.linalg.norm(v.max(0) - v.min(0))) if d is None else d, c)
     taper_max = cfg["limits"]["taper_factor_max"]
     by_name = {p.name: p for p in program.parts}
-    order = part_order(program, cfg) if order is None else list(order)
+    if order is None:
+        order = part_order(program, cfg, built=ref if op_prefix is not None else None)
+    else:
+        order = list(order)
     index = {n: i for i, n in enumerate(order)}
     frames = {}
     tokens = [{"t": "BEGIN", "D": q.d, "palette": list(program.palette), "budget": program.budget}]
     for name in order:
         part = by_name[name]
-        status, ops = normal_ops(program, part, cfg, ref)
+        status, ops = normal_ops(program, part, cfg, ref, op_prefix=op_prefix)
         if ops is None:
             raise ValueError(f"{name}: no normal form ({status})")
         tokens.append({"t": "PART", "parent": index[part.parent] if part.parent else None, "colour": part.color,
