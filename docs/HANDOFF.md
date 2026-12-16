@@ -16,8 +16,8 @@ ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is 
 after the end canary check; STOP D, D55 and 9(v) refuse any other checkpoint. Still no real step-7 run before: practice run, dataset `final`, registration row in DECISIONS.
 
 **Running (T3 child threads of the senior thread; their completion wakes it):**
-- rehearse_step7 round 2 (Gemini account 2, medium; docs/m2/tasks/rehearse_step7_r2.md; worktree t3-a81c10e1-d76a9eefcdba227b, wip/m2 merged into it). Then: Opus reads
-  it, runs the full CPU smoke from its own shell, merges, and runs the GPU practice run in a detached clean worktree /home/arjun/pz-rehearsal (never a result; weights deleted).
+- rehearse_step7 MERGED and pushed 07:12 (614137e). The CPU practice run waits in the senior's shell (PID 350239, log
+  scratchpad rehearse_cpu1.log) for a report to end and 8 GB RAM; it runs in /home/arjun/pz-rehearsal (sparse, no h1/h2), out/rehearsal/cpu1. GPU run after it.
 - Wave 3 writers nature-B and medieval-B (Gemini account 1, high), /home/arjun/gen-writer-nature-b and -medieval-b, **base 0d030ce**; brief DEST/docs/TASK.md. Before their
   merge delete docs/TASK.md, docs/WRITER_PROMPT.md and .pytest_cache. The senior runs their 200-seed reports and slow tests.
 - Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752; it runs its 200-seed reports itself (water_tower, footbridge pass).
