@@ -11,7 +11,7 @@ ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is 
 
 **STOP after the codec bake-off (Arjun, 16 Dec 18:15; replaces "never stop"):** when out/bakeoff/run1 ends, record its result, push,
 start nothing new (no dataset build) and wait: Arjun has another task to discuss first.
-Running: bake-off (ends ~21:00) and raster_judge_equiv on 52 kinds (out/raster_equiv/full52.json); PIDs in out/ops/senior_jobs.txt.
+raster_judge_equiv on all 52 kinds PASS (19:04): 1,567 programs, 0 different (docs/m2/step6/raster_equiv_52.json). Running: bake-off only (ends ~21:00).
 
 **State 16 Dec 15:40 IST.** Limits: scripts/ops/quota.sh. Senior's shell jobs: out/ops/senior_jobs.txt. Plan by hardware first (DELEGATION: about 16 report processes).
 Wave 1 merged (16 kinds, reference hashes docs/m2/step6/kind_hashes_wave1.json); rehearse_step7, all step-7 fixes, the `usable` guard merged.

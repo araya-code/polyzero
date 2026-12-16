@@ -1,0 +1,15 @@
+{
+ "different": 0,
+ "first_different": [],
+ "n": 1567,
+ "native": {
+  "gelsd": true,
+  "native_abi": 2,
+  "native_lib_sha256": "0883c33ff48dffb0ccef7b9f6b3d905e556332d713694869d7e229e55c504d16",
+  "native_loaded": true,
+  "native_src_hash": 4648756646105387741,
+  "native_why_not": null,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+ },
+ "wall_s": 3036
+}
