@@ -29,7 +29,7 @@ from polyzero import ir  # noqa: E402
 from polyzero.config import load_config  # noqa: E402
 from polyzero.ir.schema import to_dict  # noqa: E402
 from polyzero.kernel import build, scalar_arm  # noqa: E402
-from polyzero.model import decode_v1  # noqa: E402
+from polyzero.model import decode_v1, inputs  # noqa: E402
 from polyzero.model.brain_v1 import load_weights, make  # noqa: E402
 from polyzero.model.provenance import provenance, require_clean  # noqa: E402
 
@@ -45,10 +45,10 @@ def _check_not_held_out(value):
         return
     if re.search(r"targets[/\\]h[12](?:$|[/\\])", str(value)):
         raise SystemExit(f"refusing held-out target path (targets/h1, targets/h2): {value}")
-    p = Path(value)
-    for cand in (p, p.resolve()):
-        if any(part.name in {"h1", "h2"} and part.parent.name == "targets" for part in (cand, *cand.parents)):
-            raise SystemExit(f"refusing held-out target path (targets/h1, targets/h2): {value}")
+    try:
+        inputs.refuse_held_out(value)
+    except ValueError as e:
+        raise SystemExit(str(e)) from None
 
 
 def _load_eval_jsonl(path, ckpt_sha256, kind):
@@ -432,6 +432,10 @@ def main(argv=None):
     missing = load_weights(model, z["model"])
     if a.value_weight != 0.0 and any(k.startswith("leaf.") or k == "value_q" for k in missing):
         raise SystemExit(f"refusing: --value-weight != 0 but checkpoint lacks value weights ({missing[:3]})")
+    try:
+        inputs.check_value_stage(z, a.value_weight)
+    except ValueError as e:
+        raise SystemExit(f"refusing: {e}") from None
     model.eval()
 
     usable_info, cached_greedy = _check_usable(a, model, cfg, prov["ckpt_sha256"])

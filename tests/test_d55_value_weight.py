@@ -24,7 +24,7 @@ def ckpt_with_value(tmp_path_factory):
     torch.manual_seed(0)
     model = make("nano5", CFG)
     ckpt = tmp_path_factory.mktemp("ckpt_val") / "best.pt"
-    torch.save({"model": model.state_dict(), "step": 10, "preset": "nano5"}, ckpt)
+    torch.save({"model": model.state_dict(), "step": 10, "preset": "nano5", "stage": "value"}, ckpt)
     return ckpt, sha256(ckpt)
 
 

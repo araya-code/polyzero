@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT))
 
 from polyzero import ir  # noqa: E402
 from polyzero.config import load_config  # noqa: E402
+from polyzero.model import inputs  # noqa: E402
 from polyzero.model.brain_v1 import load_weights, make  # noqa: E402
 from polyzero.model.provenance import provenance, require_clean  # noqa: E402
 from scripts.build_dataset_v0 import kinds_v1  # noqa: E402
@@ -55,10 +56,10 @@ def _check_not_held_out(value):
         return
     if re.search(r"targets[/\\]h[12](?:$|[/\\])", str(value)):
         raise SystemExit(f"refusing held-out target path (targets/h1, targets/h2): {value}")
-    p = Path(value)
-    for cand in (p, p.resolve()):
-        if any(part.name in {"h1", "h2"} and part.parent.name == "targets" for part in (cand, *cand.parents)):
-            raise SystemExit(f"refusing held-out target path (targets/h1, targets/h2): {value}")
+    try:
+        inputs.refuse_held_out(value)
+    except ValueError as e:
+        raise SystemExit(str(e)) from None
 
 
 def _validate_identity(path, ckpt_sha256):
@@ -365,6 +366,10 @@ def main(argv=None):
     missing = load_weights(model, z["model"])
     if any(k.startswith("leaf.") or k == "value_q" for k in missing):
         raise SystemExit(f"refusing: checkpoint lacks value weights ({missing[:3]})")
+    try:
+        inputs.check_value_stage(z, 1.0)
+    except ValueError as e:
+        raise SystemExit(f"refusing: {e}") from None
     model.eval()
 
     prov = provenance(

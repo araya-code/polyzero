@@ -41,13 +41,24 @@ def _row(k, s, ok=True, h=None, role="train", p="varied", reason=None):
     return r
 
 
+def _meta(out, quota, shortfall=None, plain_cap=None):
+    return {
+        "quota": quota,
+        "candidates_sha256": B.sha(out / "candidates.jsonl"),
+        "canaries_sha256": B.sha(out / "canaries.jsonl"),
+        "shortfall": {} if shortfall is None else shortfall,
+        "plain_cap": {} if plain_cap is None else plain_cap,
+        "fields_sha256": B.sha(ROOT / "docs/m2/actions_v1_fields.yaml"),
+        "code_sha256": B._code_shas(),
+    }
+
+
 def test_final_applies_drops_canaries_quota_and_cross_cell_duplicates(tmp_path):
     rows = [_row("a", s) for s in range(6)] + [_row("a", 6, ok=False)]
     rows += [_row("b", 0, h="a1"), _row("b", 1), _row("b", 2), _row("h", 0, role="held_out")]
     (tmp_path / "candidates.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     (tmp_path / "canaries.jsonl").write_text(json.dumps(dict(_row("a", 2), canary="good")) + "\n")
-    meta = {"quota": {"a/tiny/varied": 3, "b/tiny/varied": 2}, "shortfall": {}, "plain_cap": {}}
-    (tmp_path / "candidates_meta.json").write_text(json.dumps(meta))
+    (tmp_path / "candidates_meta.json").write_text(json.dumps(_meta(tmp_path, {"a/tiny/varied": 3, "b/tiny/varied": 2})))
     drop = tmp_path / "drop.jsonl"
     drop.write_text(json.dumps({"kind": "a", "budget": "tiny", "preset": "varied", "seed": 0}) + "\n")
 
@@ -103,9 +114,10 @@ class _Pool:
     def __init__(self):
         self.jobs = []
 
-    def map(self, f, jobs, chunksize=1):
-        self.jobs += jobs
-        return [f(j) for j in jobs]
+    def imap_unordered(self, f, jobs):
+        indexed = list(jobs)
+        self.jobs.extend(job for _, job in indexed)
+        return map(f, reversed(indexed))
 
 
 def test_stream_with_the_probe_cache_equals_the_stream_without(monkeypatch):
@@ -131,8 +143,7 @@ def test_final_excludes_a_candidate_with_a_canary_nf_hash(tmp_path):
     good = dict(_row("a", B.CANARY_OFFSET + 5, h="same"), canary="good")
     bad = dict(_row("a", 7, ok=False), canary="bad")
     (tmp_path / "canaries.jsonl").write_text(json.dumps(good) + "\n" + json.dumps(bad) + "\n")
-    meta = {"quota": {"a/tiny/varied": 5}, "shortfall": {}, "plain_cap": {}}
-    (tmp_path / "candidates_meta.json").write_text(json.dumps(meta))
+    (tmp_path / "candidates_meta.json").write_text(json.dumps(_meta(tmp_path, {"a/tiny/varied": 5})))
 
     class A:
         out, drop = str(tmp_path), None
@@ -166,10 +177,12 @@ def test_rows_do_not_depend_on_the_worker_count():
     jobs = [("rocket", "tiny", "plain", 0), ("pine_tree", "tiny", "hard", 1), ("fence_section", "small", "varied", 2),
             ("treasure_chest", "tiny", "hard", 3)]
     got = []
-    for w in (1, 2):
-        with mp.get_context("spawn").Pool(w, initializer=B._init) as pool:
-            got.append(pool.map(B.evaluate, jobs, chunksize=1))
-    assert json.dumps(got[0], sort_keys=True) == json.dumps(got[1], sort_keys=True)
+    for workers in (1, 3):
+        with mp.get_context("spawn").Pool(workers, initializer=B._init) as pool:
+            rows = B.evaluate_batch(pool, jobs)
+        assert [row["seed"] for row in rows] == [job[3] for job in jobs]
+        got.append("".join(json.dumps(row, sort_keys=True) + "\n" for row in rows).encode())
+    assert got[0] == got[1]
 
 
 def test_canaries_spread_and_distinct():
@@ -190,8 +203,7 @@ def test_final_excludes_a_candidate_with_a_bad_canary_raw_hash(tmp_path):
     (tmp_path / "candidates.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     bad = dict(_row("a", 7, ok=False), canary="bad", raw_hash="rawbad")
     (tmp_path / "canaries.jsonl").write_text(json.dumps(bad) + "\n")
-    (tmp_path / "candidates_meta.json").write_text(json.dumps({"quota": {"a/tiny/varied": 5}, "shortfall": {},
-                                                               "plain_cap": {}}))
+    (tmp_path / "candidates_meta.json").write_text(json.dumps(_meta(tmp_path, {"a/tiny/varied": 5})))
 
     class A:
         out, drop = str(tmp_path), None
@@ -295,3 +307,285 @@ def test_topup_after_drops_gives_the_same_final_set_as_one_long_stream(monkeypat
 
 def test_every_stage_runs_its_own_function():
     assert B.STAGES == {"candidates": B.candidates, "topup": B.topup, "final": B.final}
+
+
+def test_frozen_codec_uses_table_checks_masks_and_separates_reasons(monkeypatch, tmp_path):
+    from polyzero import ir
+    from polyzero.model import actions as A
+    from polyzero.model import fields as F
+    from polyzero.model import legality as L
+    from polyzero.model import width_mask as W
+
+    B._init("torch")
+    prog = ir.load(ROOT / "examples" / "crate.yaml")
+    monkeypatch.setattr("polyzero.gen.generate", lambda *a: prog)
+    monkeypatch.setattr("polyzero.judge.checks.check", lambda *a, **kw: [])
+    monkeypatch.setattr("polyzero.judge.hidden.measure", lambda *a, **kw: {"shell": 0.1})
+
+    seen_c = []
+    real_encode = A.encode
+
+    def spy_encode(p, cfg, c=None, **kw):
+        seen_c.append(c)
+        return real_encode(p, cfg, c=c, **kw)
+
+    monkeypatch.setattr(A, "encode", spy_encode)
+    ok_row = B._evaluate(("crate", "tiny", "plain", 0))
+    assert ok_row["ok"]
+    assert seen_c and seen_c[0] == F.codec_options(F.table())
+
+    # Legality failure is rejected with codec:legality.
+    monkeypatch.setattr(L, "check_tokens", lambda *a, **kw: [(1, "token", 0)])
+    leg_row = B._evaluate(("crate", "tiny", "plain", 0))
+    assert not leg_row["ok"] and leg_row["reason"] == "codec:legality"
+    monkeypatch.undo()
+
+    # Rule-B width mask rejection on an OP width field -> codec:width_mask.
+    B._init("torch")
+    bevel_prog = ir.Program("bev", 1, ["#FFFFFF"], "tiny", [
+        ir.Part("body", [
+            ir.Op("prim", {"type": "box", "size": [0.4, 0.4, 0.4]}),
+            ir.Op("bevel", {"edges": "all", "segments": 1, "width": 0.02}),
+            ir.Op("xform", {"translate": [0.0, 0.0, 0.2], "rotate": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0]}),
+        ]),
+    ])
+    monkeypatch.setattr("polyzero.gen.generate", lambda *a: bevel_prog)
+    monkeypatch.setattr("polyzero.judge.checks.check", lambda *a, **kw: [])
+    monkeypatch.setattr("polyzero.judge.hidden.measure", lambda *a, **kw: {"shell": 0.1})
+    assert B._evaluate(("bev", "tiny", "plain", 0))["ok"]
+    monkeypatch.setattr(W, "legal_bins", lambda d, wmax, c=None: [False] * 32)
+    wm_row = B._evaluate(("bev", "tiny", "plain", 0))
+    assert not wm_row["ok"] and wm_row["reason"] == "codec:width_mask"
+    monkeypatch.undo()
+
+    # Select counts separate codec:* reasons in excluded_per_kind.
+    rows = [
+        _row("a", 0),
+        _row("a", 1, ok=False, reason="codec:legality"),
+        _row("a", 2, ok=False, reason="codec:width_mask"),
+        _row("a", 3, ok=False, reason="codec:gate"),
+    ]
+    _, _, reasons = B.select(rows, {("a", "tiny", "varied"): 5}, set(), [])
+    assert dict(reasons["a"]) == {"codec:legality": 1, "codec:width_mask": 1, "codec:gate": 1}
+
+
+def test_topup_and_final_refuse_code_or_table_sha_mismatch(tmp_path):
+    rows = [_row("a", 0)]
+    (tmp_path / "candidates.jsonl").write_text(json.dumps(rows[0]) + "\n")
+    (tmp_path / "canaries.jsonl").write_text(json.dumps(dict(_row("a", 99), canary="good")) + "\n")
+
+    class A:
+        out = str(tmp_path)
+        drop = None
+        workers = 1
+        judge_raster = "torch"
+
+    for bad_patch in ({"fields_sha256": "0" * 64}, {"code_sha256": {"polyzero/model/actions.py": "0" * 64}}):
+        meta = _meta(tmp_path, {"a/tiny/varied": 1})
+        meta.update(bad_patch)
+        (tmp_path / "candidates_meta.json").write_text(json.dumps(meta))
+        with pytest.raises(SystemExit, match="sha256 differs"):
+            B.final(A())
+        with pytest.raises(SystemExit, match="sha256 differs"):
+            B.topup(A())
+
+
+def _raise_raster_mismatch(job):
+    from polyzero.render import raster
+    raise raster.RasterMismatch(f"tampered buffer {job[:4]}")
+
+
+def test_raster_mismatch_stops_worker_and_topup_with_job_named(monkeypatch, tmp_path):
+    import multiprocessing as mp
+    from types import SimpleNamespace
+    from polyzero.render import raster
+
+    # 1. _evaluate does NOT swallow RasterMismatch and names the job.
+    B._init("torch")
+    monkeypatch.setattr("polyzero.gen.generate", lambda *a: (_ for _ in ()).throw(raster.RasterMismatch("diff")))
+    with pytest.raises(raster.RasterMismatch, match=r"\('rocket', 'tiny', 'plain', 7\)"):
+        B._evaluate(("rocket", "tiny", "plain", 7))
+
+    # 2. RasterMismatch survives transfer from a spawned worker with the job named.
+    with mp.get_context("spawn").Pool(1) as pool:
+        with pytest.raises(raster.RasterMismatch, match=r"\('rocket', 'tiny', 'plain', 7\)"):
+            pool.map(_raise_raster_mismatch, [("rocket", "tiny", "plain", 7)])
+
+    # 3. topup stops at once on RasterMismatch with job named.
+    (tmp_path / "candidates.jsonl").write_text(json.dumps(_row("rocket", 0, p="varied")) + "\n")
+    (tmp_path / "canaries.jsonl").write_text(json.dumps(dict(_row("rocket", 99, p="varied"), canary="good")) + "\n")
+    (tmp_path / "candidates_meta.json").write_text(json.dumps(_meta(tmp_path, {"rocket/tiny/varied": 3})))
+
+    class _InlinePool:
+        def __init__(self, *a, **kw):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            pass
+
+        def imap_unordered(self, fn, jobs):
+            return map(fn, jobs)
+
+        def terminate(self):
+            pass
+
+    monkeypatch.setattr(B, "evaluate", _raise_raster_mismatch)
+    monkeypatch.setattr(B.mp, "get_context", lambda _: SimpleNamespace(Pool=_InlinePool))
+    with pytest.raises(raster.RasterMismatch, match=r"\('rocket', 'tiny', 'varied', 1\)"):
+        B.topup(SimpleNamespace(out=str(tmp_path), drop=None, workers=1, judge_raster="torch"))
+
+
+def test_shell_filter_rejects_above_90_and_flags_cells_above_5_percent(monkeypatch, tmp_path):
+    from polyzero import ir
+    B._init("torch")
+    prog = ir.load(ROOT / "examples" / "crate.yaml")
+    monkeypatch.setattr("polyzero.gen.generate", lambda *a: prog)
+    monkeypatch.setattr("polyzero.judge.checks.check", lambda *a, **kw: [])
+
+    # 0.90 passes, 0.901 is rejected with shell_filter.
+    shell_val = [0.90]
+    monkeypatch.setattr("polyzero.judge.hidden.measure", lambda *a, **kw: {"shell": shell_val[0]})
+    assert B._evaluate(("crate", "tiny", "plain", 0))["ok"]
+    shell_val[0] = 0.901
+    rej = B._evaluate(("crate", "tiny", "plain", 0))
+    assert not rej["ok"] and rej["reason"] == "shell_filter"
+
+    # Per-cell rate and > 5% flagging in meta and manifest.
+    rows = [_row("a", s, ok=False, reason="shell_filter") if s == 0 else _row("a", s) for s in range(10)]  # 10%
+    rows += [_row("b", s, ok=False, reason="shell_filter") if s == 0 else _row("b", s) for s in range(20)]  # 5.0%
+    (tmp_path / "candidates.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    (tmp_path / "canaries.jsonl").write_text(json.dumps(dict(_row("a", 99), canary="good")) + "\n")
+    (tmp_path / "candidates_meta.json").write_text(json.dumps(_meta(tmp_path, {"a/tiny/varied": 5, "b/tiny/varied": 5})))
+
+    class A:
+        out = str(tmp_path)
+        drop = None
+
+    B.final(A())
+    man = json.loads((tmp_path / "manifest.json").read_text())
+    assert man["shell_filter"]["a/tiny/varied"] == {"rejected": 1, "total": 10, "rate": 0.1}
+    assert man["shell_filter"]["b/tiny/varied"] == {"rejected": 1, "total": 20, "rate": 0.05}
+    assert man["shell_filter_flagged"] == ["a/tiny/varied"]
+
+
+def test_batch_restores_order_after_reversed_worker_results(monkeypatch):
+    monkeypatch.setattr(B, "evaluate", lambda job: _row(job[0], job[3]))
+    jobs = [("rocket", "tiny", "plain", seed) for seed in (2, 8, 5)]
+    assert [row["seed"] for row in B.evaluate_batch(_Pool(), jobs)] == [2, 8, 5]
+
+
+def test_batch_terminates_on_mismatch_before_waiting_for_an_earlier_job(monkeypatch):
+    from polyzero.render import raster
+
+    calls = []
+
+    class Pool:
+        def imap_unordered(self, fn, jobs):
+            first, second = list(jobs)
+            try:
+                yield fn(second)
+                yield fn(first)
+            finally:
+                calls.append("iterator closed")
+
+        def imap(self, fn, jobs):
+            return map(fn, jobs)
+
+        def map(self, fn, jobs, chunksize=1):
+            return list(self.imap(fn, jobs))
+
+        def terminate(self):
+            calls.append("terminated")
+
+    def evaluate(job):
+        calls.append(job[3])
+        if job[3] == 1:
+            _raise_raster_mismatch(job)
+        return _row("rocket", 0)
+
+    monkeypatch.setattr(B, "evaluate", evaluate)
+    with pytest.raises(raster.RasterMismatch, match=r"plain', 1"):
+        B.evaluate_batch(Pool(), [("rocket", "tiny", "plain", seed) for seed in (0, 1)])
+    assert calls == [1, "iterator closed", "terminated"]
+
+
+def test_candidate_completion_is_removed_first_and_published_last(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from polyzero import gen
+
+    out = tmp_path
+    record = out / "candidates_meta.json"
+    rows = out / "candidates.jsonl"
+    canaries = out / "canaries.jsonl"
+    rows.write_text('{"old": "candidates"}\n')
+    canaries.write_text('{"old": "canaries"}\n')
+    record.write_text(json.dumps(_meta(out, {})))
+    opts = SimpleNamespace(out=str(out), drop=None, train=12, held=0, over=1.0, allow_missing=False,
+                           plain_probe=8, workers=1, judge_raster="torch")
+    assert B._completed_candidates(out)["quota"] == {}
+
+    def interrupted():
+        raise InterruptedError("before opening outputs")
+
+    monkeypatch.setattr(gen, "registry", interrupted)
+    with pytest.raises(InterruptedError, match="before opening outputs"):
+        B.candidates(opts)
+    assert rows.read_text() == '{"old": "candidates"}\n'
+    assert canaries.read_text() == '{"old": "canaries"}\n'
+    assert not record.exists()
+    for stage in (B.topup, B.final):
+        with pytest.raises(SystemExit, match="completion record"):
+            stage(opts)
+
+    class Pool(_Pool):
+        def __init__(self, *args, **kwargs):
+            super().__init__()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            pass
+
+    monkeypatch.setattr(gen, "registry", lambda: {"a": object()})
+    monkeypatch.setattr(B, "kinds_v1", lambda: ({"a": ("f", ["tiny"])}, {}))
+    monkeypatch.setattr(B, "evaluate", lambda job: _row(job[0], job[3], p=job[2]))
+    monkeypatch.setattr(B, "family_canaries", lambda *args: ([_row("a", 100)], []))
+    monkeypatch.setattr(B.mp, "get_context", lambda _: SimpleNamespace(Pool=Pool))
+    real_replace = B.os.replace
+
+    def verify_last(src, dst):
+        assert dst == record and src != record
+        assert not record.exists()
+        meta = json.loads(src.read_text())
+        assert meta["candidates_sha256"] == B.sha(rows)
+        assert meta["canaries_sha256"] == B.sha(canaries)
+        for stage in (B.topup, B.final):
+            with pytest.raises(SystemExit, match="completion record"):
+                stage(opts)
+        replacements.append(dst)
+        real_replace(src, dst)
+
+    replacements = []
+    monkeypatch.setattr(B.os, "replace", verify_last)
+    B.candidates(opts)
+    assert replacements == [record]
+    assert B._completed_candidates(out)["quota"]
+    for path in (rows, canaries):
+        old = path.read_bytes()
+        path.write_bytes(b" " + old)
+        for stage in (B.final, B.topup):
+            with pytest.raises(SystemExit, match=rf"{path.name} sha256 differs"):
+                stage(opts)
+        path.write_bytes(old)
+
+
+def test_candidate_provenance_covers_width_and_judge_dependencies():
+    shas = B._code_shas()
+    for path in ("polyzero/model/samples.py", "polyzero/model/normal_form.py",
+                 "polyzero/kernel/width_fit.py", "polyzero/kernel/build.py",
+                 "polyzero/ir/validator.py", "polyzero/judge/checks.py", "polyzero/config.py", "polyzero/native.py"):
+        assert shas[path] == B.sha(ROOT / path)

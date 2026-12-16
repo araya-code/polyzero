@@ -29,6 +29,7 @@ import math
 import multiprocessing as mp
 import os
 import sys
+import tempfile
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -41,6 +42,9 @@ sys.path.insert(0, str(ROOT))
 PRESET_SHARE = {"plain": 0.20, "varied": 0.50, "hard": 0.30}
 HELD_OFFSET, CANARY_OFFSET = 1_000_000, 2_000_000
 SPLITS = [("train", range(0, 36)), ("val_a", range(36, 37)), ("val_b", range(37, 38)), ("test", range(38, 40))]
+SHELL_MAX = 0.90
+SHELL_FLAG_RATE = 0.05
+CANDIDATE_FILES = {"candidates.jsonl": "candidates_sha256", "canaries.jsonl": "canaries_sha256"}
 
 
 def split_of(seed):
@@ -68,17 +72,19 @@ def _init(judge_raster="torch"):
     import torch
     torch.set_num_threads(1)  # advisor ruling Q2: one thread per worker (rows must not depend on the worker count)
     from polyzero.gen.grammar import config
+    from polyzero.judge import hidden
     from polyzero.render import raster
     _CFG = config()  # the generators' own config (as polyzero.gen.report)
     raster.set_backend(judge_raster)  # refused unless this script; native refuses a stale / absent library
-    if judge_raster != "torch":
-        from polyzero.judge import hidden
+    if not getattr(hidden.measure, "_pz_recorded", False):
         measure = hidden.measure
 
         def recorded(parts, cfg, dev=None):  # observation only: the value the Judge computed, unchanged
             m = measure(parts, cfg, dev)
             _MEASURES.append(m)
             return m
+
+        recorded._pz_recorded = True
         hidden.measure = recorded
 
 
@@ -93,25 +99,35 @@ def near_limit(measures, cfg):
     return any(m[key] >= NEAR * h[lim] for m in measures for key, lim in HIDDEN_LIMITS)
 
 
+def _with_job(err, job):
+    from polyzero.render import raster
+    tag = f"{job[:4]}"
+    msg = str(err)
+    return err if tag in msg else raster.RasterMismatch(f"{msg} (job {tag})")
+
+
 def evaluate(job):
     """(kind, budget, preset, seed[, force_both[, corrupt]]) -> row. On the native backend the
     cross-check rule of ruling Q1 re-runs the job with backend "both" (raw buffers compared, torch's used) when
     xcheck_by_job, force_both, or the native row passed within 10 % of a hidden limit; a different row or buffer raises
     RasterMismatch, which voids the run."""
     from polyzero.render import raster
-    if raster.backend() == "torch":
-        return _evaluate(job)
-    force = len(job) > 4 and job[4]
-    if force or xcheck_by_job(job):
-        return dict(_both(job), xcheck="canary" if force or job[3] >= CANARY_OFFSET else "hash")
-    _MEASURES.clear()
-    row = _evaluate(job)
-    if row["ok"] and near_limit(_MEASURES, _CFG):
-        ref = _both(job)
-        if ref != row:
-            raise raster.RasterMismatch(f"row differs on torch: {job[:4]}")
-        row = dict(row, xcheck="near_limit")
-    return row
+    try:
+        if raster.backend() == "torch":
+            return _evaluate(job)
+        force = len(job) > 4 and job[4]
+        if force or xcheck_by_job(job):
+            return dict(_both(job), xcheck="canary" if force or job[3] >= CANARY_OFFSET else "hash")
+        _MEASURES.clear()
+        row = _evaluate(job)
+        if row["ok"] and near_limit(_MEASURES, _CFG):
+            ref = _both(job)
+            if ref != row:
+                raise raster.RasterMismatch(f"row differs on torch: {job[:4]}")
+            row = dict(row, xcheck="near_limit")
+        return row
+    except raster.RasterMismatch as e:
+        raise _with_job(e, job) from None
 
 
 def _both(job):
@@ -123,15 +139,117 @@ def _both(job):
         raster.set_backend("native")
 
 
+def _check_frozen_codec(nf, cfg):
+    """Validate `nf` with the frozen table codec: encode, decode, table/legality/rule-B width masks, build, gates.
+
+    Returns None when valid, or a specific reason string; propagates RasterMismatch.
+    """
+    from polyzero.ir.schema import Part
+    from polyzero.judge import hidden
+    from polyzero.judge.checks import check
+    from polyzero.kernel import build
+    from polyzero.kernel.build import _local
+    from polyzero.kernel.width_fit import op_wmax
+    from polyzero.model import fields as F
+    from polyzero.model import legality as L
+    from polyzero.model import width_mask as W
+    from polyzero.model.actions import decode, encode
+    from polyzero.model.samples import _body_ops
+    from polyzero.render import raster
+
+    t = F.table()
+    c = F.codec_options(t)
+    try:
+        tokens = encode(nf, cfg, c=c)
+    except Exception:  # noqa: BLE001
+        return "codec:encode"
+    try:
+        dec = decode(tokens, cfg, residuals=True, c=c)
+    except Exception:  # noqa: BLE001
+        return "codec:decode"
+    try:
+        dec_tokens = encode(dec, cfg, c=c)
+    except Exception:  # noqa: BLE001
+        return "codec:encode"
+
+    try:
+        rows = F.flatten(tokens, cfg)
+        F.unflatten(rows, tokens[0]["D"], cfg)
+        dec_rows = F.flatten(dec_tokens, cfg)
+        F.unflatten(dec_rows, dec_tokens[0]["D"], cfg)
+    except Exception:  # noqa: BLE001
+        return "codec:table"
+
+    if L.check_tokens(tokens, t, cfg) or L.check_tokens(dec_tokens, t, cfg):
+        return "codec:legality"
+
+    d = dec_tokens[0]["D"]
+    part_idx = -1
+    part_start = None
+    body = None
+    for i in range(1, len(dec_tokens)):
+        tok = dec_tokens[i]
+        typ = tok["t"]
+        if typ == "PART":
+            part_idx += 1
+            part_start = i
+            end = next(j for j in range(part_start, len(dec_tokens)) if dec_tokens[j]["t"] == "POSE")
+            has_pre = any(x["t"] == "PRE" for x in dec_tokens[part_start:end])
+            body = _body_ops(dec.parts[part_idx], has_pre)
+            continue
+        if typ == "OP":
+            base = ("width" if tok["kind"] in ("inset", "bevel")
+                    else ("inset" if tok["kind"] == "extrude" and tok["inset"] is not None else None))
+            if base is not None and (typ, tok["kind"], base) in L.WIDTH_FIELDS:
+                m = i - part_start - 1
+                local_ops = [o for o in body[:m] if o is not None]
+                sel = tok["edges"] if tok["kind"] == "bevel" else tok["faces"]
+                try:
+                    mesh, _ = _local(Part("open", local_ops, None, 0, 0, "none"), cfg)
+                    wmax, info = op_wmax(mesh, tok["kind"], sel, cfg, W.top_width(d, c), W.edges(d, c))
+                    if not (wmax is None and info.get("empty")):
+                        mask = L.field_mask(dec_tokens[:i], "OP", base, t, d=d, wmax=wmax, c=c, kind=tok["kind"])
+                        k = tok[base]["bin"][0]
+                        if not mask[k]:
+                            return "codec:width_mask"
+                        dec_op = body[m]
+                        if dec_op is not None:
+                            W.check_real(d, wmax, dec_op.params[base], c)
+                except Exception:  # noqa: BLE001
+                    return "codec:width_mask"
+
+    try:
+        dec_parts = build(dec, cfg)
+    except Exception:  # noqa: BLE001
+        return "codec:build"
+    try:
+        start_m = len(_MEASURES)
+        dec_fails = check(dec_parts, dec, cfg)
+        dec_measures = _MEASURES[start_m:]
+        if not dec_fails and not dec_measures and dec_parts:
+            dec_measures = [hidden.measure(dec_parts, cfg)]
+    except raster.RasterMismatch:
+        raise
+    except Exception:  # noqa: BLE001
+        return "codec:build"
+    if dec_fails:
+        return "codec:gate"
+    if any(m["shell"] > SHELL_MAX for m in dec_measures):
+        return "shell_filter"
+    return None
+
+
 def _evaluate(job):
     """(kind, budget, preset, seed[, force_both[, corrupt]]) -> row. ok = generated, all Judge gates pass,
-    width NF is normal and still passes the gates, and the NF program's actions_v1 codec round trip passes the gates."""
+    shell <= 0.90, width NF is normal and still passes the gates, and the NF program's frozen table codec round trip
+    passes legality, rule-B width masks, build and gates."""
     from polyzero import ir
     from polyzero.data.corrupt import CORRUPTIONS, NotApplicable
     from polyzero.gen import generate
+    from polyzero.judge import hidden
     from polyzero.judge.checks import check
     from polyzero.kernel import build, width_nf
-    from polyzero.model.actions import decode, encode
+    from polyzero.render import raster
     k, b, p, s = job[:4]
     corruption = job[5] if len(job) == 6 else None
     row = {"kind": k, "budget": b, "preset": p, "seed": s}
@@ -141,15 +259,25 @@ def _evaluate(job):
         prog = generate(k, b, p, s, _CFG)
         if corruption is not None:
             prog = CORRUPTIONS[corruption](prog, _CFG)
-        fails = [f.code for f in check(build(prog, _CFG), prog, _CFG)]
+        parts = build(prog, _CFG)
+        start_m = len(_MEASURES)
+        fails = [f.code for f in check(parts, prog, _CFG)]
+        prog_measures = _MEASURES[start_m:]
+        if not fails and not prog_measures and parts:
+            prog_measures = [hidden.measure(parts, _CFG)]
     except NotApplicable:
         row.update(ok=False, reason="not_applicable")
         return row
+    except raster.RasterMismatch as e:
+        raise _with_job(e, job) from None
     except Exception as e:  # noqa: BLE001 - a generator or kernel error is a yield miss, counted by type
         row.update(ok=False, reason=f"error:{type(e).__name__}")
         return row
     if fails:  # raw canonical hash: a known-bad canary is excluded from the data by it too (advisor ruling Q4)
         row.update(ok=False, reason="gate:" + ",".join(sorted(set(fails))), raw_hash=ir.canonical_hash(prog, _CFG))
+        return row
+    if any(m["shell"] > SHELL_MAX for m in prog_measures):
+        row.update(ok=False, reason="shell_filter")
         return row
     try:
         nf, _, counts = width_nf.normalise(prog, _CFG, check=False)
@@ -157,16 +285,27 @@ def _evaluate(job):
         row.update(ok=False, reason="nf_error")
         return row
     row["nf_repairs"] = int(sum(v for v in counts.values()))
-    if not width_nf.is_normal(nf, _CFG) or check(build(nf, _CFG), nf, _CFG):
+    try:
+        nf_parts = build(nf, _CFG)
+        start_m = len(_MEASURES)
+        nf_fails = check(nf_parts, nf, _CFG)
+        nf_measures = _MEASURES[start_m:]
+        if not nf_fails and not nf_measures and nf_parts:
+            nf_measures = [hidden.measure(nf_parts, _CFG)]
+    except raster.RasterMismatch as e:
+        raise _with_job(e, job) from None
+    if not width_nf.is_normal(nf, _CFG) or nf_fails:
         row.update(ok=False, reason="nf_gate")
         return row
+    if any(m["shell"] > SHELL_MAX for m in nf_measures):
+        row.update(ok=False, reason="shell_filter")
+        return row
     try:
-        dec = decode(encode(nf, _CFG), _CFG, residuals=True)
-        codec_ok = not check(build(dec, _CFG), dec, _CFG)
-    except Exception:  # noqa: BLE001
-        codec_ok = False
-    if not codec_ok:
-        row.update(ok=False, reason="codec")
+        codec_err = _check_frozen_codec(nf, _CFG)
+    except raster.RasterMismatch as e:
+        raise _with_job(e, job) from None
+    if codec_err is not None:
+        row.update(ok=False, reason=codec_err)
         return row
     row.update(ok=True, hash=ir.canonical_hash(nf, _CFG))
     return row
@@ -191,6 +330,25 @@ def next_chunk(deficit, ok, seen, workers):
     return max(8 * workers, math.ceil(deficit * (seen + 1) / (ok + 1)) + workers)
 
 
+def _evaluate_indexed(item):
+    index, job = item
+    return index, evaluate(job)
+
+
+def evaluate_batch(pool, jobs):
+    """Observe worker failures immediately and return successful rows in submission order."""
+    from polyzero.render import raster
+
+    rows = [None] * len(jobs)
+    try:
+        for index, row in pool.imap_unordered(_evaluate_indexed, enumerate(jobs)):
+            rows[index] = row
+    except raster.RasterMismatch:
+        pool.terminate()
+        raise
+    return rows
+
+
 def stream(pool, cell, offset, want, cap, log, cache=None, workers=4, chunk=next_chunk, seen=None):
     """Seed stream of one cell from `offset`: evaluate in chunks until `want` distinct ok rows or `cap` seeds.
     `cache` (seed -> row of this cell, e.g. the plain probe's rows): those seeds are not evaluated again. evaluate() is
@@ -204,7 +362,7 @@ def stream(pool, cell, offset, want, cap, log, cache=None, workers=4, chunk=next
         ok = sum(r["ok"] for r in rows)
         n = min(chunk(want - ok, ok, len(rows), workers), offset + cap - s)
         todo = [x for x in range(s, s + n) if x not in cache]
-        got = dict(zip(todo, pool.map(evaluate, [(k, b, p, x) for x in todo], chunksize=8)))
+        got = {row["seed"]: row for row in evaluate_batch(pool, [(k, b, p, x) for x in todo])}
         for r in (dict(cache[x]) if x in cache else got[x] for x in range(s, s + n)):
             if r["ok"]:
                 if r["hash"] in seen:
@@ -288,10 +446,10 @@ def bad_canaries(natural, synthetic, per_family=16, min_reasons=4, *, family=Non
 def family_canaries(pool, kinds, train, natural):
     """Build good and bad canaries from one family's offset stream."""
     from polyzero.data.corrupt import CORRUPTIONS
-    good_rows = pool.map(evaluate, good_canary_jobs(kinds, train))
+    good_rows = evaluate_batch(pool, good_canary_jobs(kinds, train))
     good, _ = pick_canaries(good_rows, [])
     jobs = [canary_job(dict(r, corrupt=name)) for r in good_rows if r["ok"] for name in CORRUPTIONS]
-    synthetic = pool.map(evaluate, jobs)
+    synthetic = evaluate_batch(pool, jobs)
     good_hashes = {r["hash"] for r in good}
     bad = bad_canaries([r for r in natural if r["raw_hash"] not in good_hashes],
                        [r for r in synthetic if r.get("raw_hash") not in good_hashes],
@@ -300,6 +458,11 @@ def family_canaries(pool, kinds, train, natural):
 
 
 def candidates(a):
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "candidates_meta.json").unlink(missing_ok=True)
+    for name in ("topup.jsonl", "topup_programs.jsonl"):
+        (out / name).unlink(missing_ok=True)
     from polyzero.gen import registry
     train, held = kinds_v1()
     reg = registry()
@@ -308,8 +471,6 @@ def candidates(a):
         sys.exit(f"kinds not in the registry: {missing}")
     train = {k: v for k, v in train.items() if k in reg}
     held = {k: v for k, v in held.items() if k in reg}
-    out = Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
     total = round(a.train / 0.9)
     ctx = mp.get_context("spawn")
     t0 = time.time()
@@ -323,7 +484,7 @@ def candidates(a):
         plain_cap, probe = {}, {}
         for k, (_, budgets) in sorted(train.items()):
             for b in budgets:
-                rows = pool.map(evaluate, [(k, b, "plain", s) for s in range(a.plain_probe)], chunksize=8)
+                rows = evaluate_batch(pool, [(k, b, "plain", s) for s in range(a.plain_probe)])
                 plain_cap[(k, b)] = len({r["hash"] for r in rows if r["ok"]})
                 probe[(k, b, "plain")] = {r["seed"]: r for r in rows}  # reused by the plain stream (same rows)
         meta["plain_cap"] = {f"{k}/{b}": v for (k, b), v in plain_cap.items()}
@@ -333,6 +494,7 @@ def candidates(a):
         cells = [(c, 0, n, "train") for c, n in sorted(q.items())]
         cells += [((k, b, p), HELD_OFFSET, round(a.held / len(bs) * PRESET_SHARE[p]), "held_out")
                   for k, (_, bs) in sorted(held.items()) for b in bs for p in PRESET_SHARE]
+        all_rows = []
         for i, (cell, off, n, role) in enumerate(cells):
             want = n if role == "held_out" else int(n * a.over + 0.999)
             rows, short = stream(pool, cell, off, want, 5 * max(n, 1), print,
@@ -341,6 +503,7 @@ def candidates(a):
                 meta["shortfall"]["/".join(cell)] = {"want": want, "got": sum(r["ok"] for r in rows)}
             for r in rows:
                 r["role"] = role
+                all_rows.append(r)
                 fh.write(json.dumps(r, sort_keys=True) + "\n")
                 if not r["ok"] and r["reason"].startswith("gate:"):
                     fam = (train.get(r["kind"]) or held[r["kind"]])[0]
@@ -354,7 +517,7 @@ def candidates(a):
             ks = sorted(k for k, (f, _) in train.items() if f == fam)
             g, b = family_canaries(pool, ks, train, bad.get(fam, []))
             if a.judge_raster != "torch":  # ruling Q4: bad canary verdicts on both paths too
-                again = pool.map(evaluate, [canary_job(r, force=True) for r in b])
+                again = evaluate_batch(pool, [canary_job(r, force=True) for r in b])
                 for r, x in zip(b, again):
                     if {k: v for k, v in x.items() if k != "xcheck"} != {k: v for k, v in r.items() if k not in ("role", "xcheck")}:
                         raise RuntimeError(f"bad canary verdict differs on torch: {r}")
@@ -363,17 +526,95 @@ def candidates(a):
             meta["canaries"][fam] = {"good": len(g), "bad_natural": len(b) - synth_count,
                                     "bad_synthetic": synth_count, "reasons": dict(Counter(r["reason"] for r in b))}
     (out / "canaries.jsonl").write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in canaries))
-    meta["canaries_sha256"] = hashlib.sha256((out / "canaries.jsonl").read_bytes()).hexdigest()
+    meta.update({key: sha(out / name) for name, key in CANDIDATE_FILES.items()})
+    shell_rates, shell_flagged = _shell_filter_summary(all_rows)
+    meta["shell_filter"] = shell_rates
+    meta["shell_filter_flagged"] = shell_flagged
+    meta["fields_sha256"] = sha(ROOT / "docs/m2/actions_v1_fields.yaml")
+    meta["code_sha256"] = _code_shas()
     if a.judge_raster != "torch":
         rows_x = Counter(json.loads(x).get("xcheck", "none") for x in (out / "candidates.jsonl").read_text().splitlines())
         meta["xcheck_counts"] = dict(sorted(rows_x.items()))
     meta["wall_s"] = time.time() - t0
-    (out / "candidates_meta.json").write_text(json.dumps(meta, indent=1, sort_keys=True))
-    print("candidates done", f"{meta['wall_s']:.0f}s", "shortfall cells:", len(meta["shortfall"]))
+    with tempfile.NamedTemporaryFile(mode="w", dir=out, prefix=".candidates_meta.", delete=False) as fh:
+        tmp = Path(fh.name)
+        try:
+            json.dump(meta, fh, indent=1, sort_keys=True)
+            fh.close()
+            os.replace(tmp, out / "candidates_meta.json")
+        finally:
+            tmp.unlink(missing_ok=True)
+    print("candidates done", f"{meta['wall_s']:.0f}s", "shortfall cells:", len(meta["shortfall"]),
+          "shell_flagged:", len(shell_flagged))
 
 
 def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def _code_shas():
+    packages = ("gen", "ir", "judge", "kernel", "render")
+    files = [p for package in packages for p in sorted((ROOT / "polyzero" / package).rglob("*.py"))]
+    files += [
+        ROOT / "docs/m2/kinds_v1.yaml",
+        ROOT / "docs/m2/actions_v1_fields.yaml",
+        ROOT / "polyzero/model/actions.py",
+        ROOT / "polyzero/model/fields.py",
+        ROOT / "polyzero/model/legality.py",
+        ROOT / "polyzero/model/normal_form.py",
+        ROOT / "polyzero/model/width_mask.py",
+        ROOT / "polyzero/configs/default.yaml",
+        ROOT / "polyzero/model/samples.py",
+        ROOT / "polyzero/config.py",
+        ROOT / "polyzero/native.py",
+        ROOT / "polyzero/data/corrupt.py",
+        ROOT / "scripts/build_dataset_v0.py",
+        ROOT / "scripts/gen_contamination.py",
+    ]
+    return {str(p.relative_to(ROOT)): sha(p) for p in files}
+
+
+def _verify_code_shas(meta):
+    want_fields = meta.get("fields_sha256")
+    got_fields = sha(ROOT / "docs/m2/actions_v1_fields.yaml")
+    if not want_fields or want_fields != got_fields:
+        raise SystemExit(f"refusing: codec table sha256 differs ({got_fields} != {want_fields})")
+    want_code = meta.get("code_sha256")
+    got_code = _code_shas()
+    if not want_code or want_code != got_code:
+        diff = sorted(k for k in set(want_code or {}) | set(got_code)
+                      if (want_code or {}).get(k) != got_code.get(k))
+        raise SystemExit(f"refusing: code sha256 differs for {diff[:5]}")
+
+
+def _completed_candidates(out):
+    try:
+        meta = json.loads((out / "candidates_meta.json").read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        raise SystemExit("refusing: missing or invalid candidate completion record") from None
+    if not isinstance(meta, dict):
+        raise SystemExit("refusing: invalid candidate completion record")
+    _verify_code_shas(meta)
+    for name, key in CANDIDATE_FILES.items():
+        path = out / name
+        if not path.is_file() or sha(path) != meta.get(key):
+            raise SystemExit(f"refusing: {name} sha256 differs from candidate completion record")
+    return meta
+
+
+def _shell_filter_summary(rows):
+    total, rej = Counter(), Counter()
+    for r in rows:
+        cell = f"{r['kind']}/{r['budget']}/{r['preset']}"
+        total[cell] += 1
+        if not r["ok"] and r.get("reason") == "shell_filter":
+            rej[cell] += 1
+    rates = {
+        cell: {"rejected": rej[cell], "total": total[cell], "rate": rej[cell] / total[cell]}
+        for cell in sorted(total)
+    }
+    flagged = [cell for cell, info in rates.items() if info["rate"] > SHELL_FLAG_RATE]
+    return rates, flagged
 
 
 def load_drops(files):
@@ -465,7 +706,7 @@ def topup(a):
     Rows go to topup.jsonl, the ok ones also to topup_programs.jsonl: contamination runs on those only, then `final`
     with every drop file. Repeatable: a second call continues after the first's rows."""
     out = Path(a.out)
-    meta = json.loads((out / "candidates_meta.json").read_text())
+    meta = _completed_candidates(out)
     q = {tuple(k.split("/")): n for k, n in meta["quota"].items()}
     canaries = [json.loads(x) for x in (out / "canaries.jsonl").read_text().splitlines()]
     drops = load_drops(a.drop)
@@ -482,7 +723,7 @@ def topup(a):
 
 def final(a):
     out = Path(a.out)
-    meta = json.loads((out / "candidates_meta.json").read_text())
+    meta = _completed_candidates(out)
     drops = load_drops(a.drop)
     q = {tuple(k.split("/")): n for k, n in meta["quota"].items()}
     rows = load_candidates(out)
@@ -493,7 +734,7 @@ def final(a):
     counts = defaultdict(Counter)
     for r in out_rows:
         counts[r["kind"]][r["split"]] += 1
-    gen_files = sorted((ROOT / "polyzero/gen").rglob("*.py"))
+    shell_rates, shell_flagged = _shell_filter_summary(rows)
     manifest = {
         "dataset": "v0", "built": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "pythonhashseed": os.environ.get("PYTHONHASHSEED"),
         "splits": {n: [rr.start, rr.stop] for n, rr in SPLITS}, "programs": len(out_rows),
@@ -503,13 +744,12 @@ def final(a):
         "judge_raster": meta.get("judge_raster", "torch"), "native": meta.get("native"),
         "xcheck_counts": meta.get("xcheck_counts"),
         "drop_files_sha256": {Path(f).name: sha(f) for f in a.drop or []},
-        "code_sha256": {str(p.relative_to(ROOT)): sha(p) for p in gen_files + [
-            ROOT / "docs/m2/kinds_v1.yaml", ROOT / "polyzero/model/actions.py", ROOT / "polyzero/configs/default.yaml",
-            ROOT / "polyzero/kernel/width_nf.py", ROOT / "polyzero/data/corrupt.py", ROOT / "scripts/build_dataset_v0.py",
-            ROOT / "polyzero/render/raster.py",
-            ROOT / "scripts/gen_contamination.py"]},
+        "fields_sha256": sha(ROOT / "docs/m2/actions_v1_fields.yaml"),
+        "code_sha256": _code_shas(),
         "per_kind": {k: dict(c) for k, c in sorted(counts.items())},
         "excluded_per_kind": {k: dict(c) for k, c in sorted(reasons.items())},
+        "shell_filter": shell_rates,
+        "shell_filter_flagged": shell_flagged,
         "nf_repairs_per_kind": {k: sum(r["nf_repairs"] for r in out_rows if r["kind"] == k) for k in sorted(counts)},
         "shortfall": short, "candidate_shortfall": meta["shortfall"], "plain_cap": meta["plain_cap"],
     }
@@ -538,6 +778,11 @@ def main():
         sys.exit("at most 8 workers")
     if os.environ.get("PYTHONHASHSEED") != "0":
         sys.exit("PYTHONHASHSEED=0 required")
+    from polyzero.model import inputs
+    try:
+        inputs.refuse_held_out(a.out, *(a.drop or []))
+    except ValueError as e:
+        raise SystemExit(str(e)) from None
     STAGES[a.stage](a)
 
 
