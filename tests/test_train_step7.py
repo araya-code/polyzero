@@ -208,7 +208,7 @@ def test_bit_exact_resume(setup, tmp_path, trainer, stop, monkeypatch):
     a, b = (load(folder / "last.pt") for folder in (full, resumed))
     for key in ("model", "opt", "sched", "stream", "best", "rng", "stage"):
         assert_bytes(a[key], b[key])
-    assert a["state"] | {"wall": 0} == b["state"] | {"wall": 0}
+    assert a["state"] | {"wall": 0, "train_s": 0} == b["state"] | {"wall": 0, "train_s": 0}
     log = [json.loads(line) for line in (resumed / "log.jsonl").read_text().splitlines()]
     assert any(row["event"] == "canary" and row["tag"].startswith("step") and row["ok"] for row in log)
     assert any(row["event"] == "canary" and row["tag"] == "resume" and row["ok"] for row in log)
@@ -532,3 +532,59 @@ def test_value_validation_honors_only_documented_skips(setup, tmp_path, case):
         start = next(row for row in events if row["event"] == "start")
         assert start["val_a_skipped"] == 1
         assert start["val_children"] == 198
+
+
+def test_value_box_stops_after_selectable_checkpoint(setup, tmp_path, monkeypatch):
+    _, launch = setup
+    clock = [0.0]
+    predict = value.predict
+
+    def advance(*args, **kwargs):
+        result = predict(*args, **kwargs)
+        clock[0] += 100
+        return result
+
+    monkeypatch.setattr(value.time, 'monotonic', lambda: clock[0])
+    monkeypatch.setattr(value, 'predict', advance)
+    out = tmp_path / 'value-box'
+    launch(value, out, '--box-h', '.01', samples='20', interval='3600')
+    rows = [json.loads(line) for line in (out / 'log.jsonl').read_text().splitlines()]
+    assert any(row['event'] == 'box_overrun' for row in rows)
+    assert load(out / 'last.pt')['state']['step'] < 10
+
+
+@pytest.mark.parametrize('trainer', [policy, value])
+def test_train_time_excludes_evaluation(setup, tmp_path, monkeypatch, trainer):
+    _, launch = setup
+    clock = [0.0]
+    monkeypatch.setattr(trainer.time, 'monotonic', lambda: clock[0])
+    evaluation = 'evaluate' if trainer is policy else 'predict'
+    evaluate = getattr(trainer, evaluation)
+    step = torch.optim.AdamW.step
+
+    def slow_eval(*args, **kwargs):
+        clock[0] += 50
+        return evaluate(*args, **kwargs)
+
+    def timed_step(*args, **kwargs):
+        clock[0] += 2
+        return step(*args, **kwargs)
+
+    monkeypatch.setattr(trainer, evaluation, slow_eval)
+    monkeypatch.setattr(torch.optim.AdamW, 'step', timed_step)
+    out = tmp_path / 'timed'
+    launch(trainer, out, '--fixed-steps', samples='6', interval='3600')
+    rows = [json.loads(line) for line in (out / 'log.jsonl').read_text().splitlines()]
+    assert [r['train_s'] for r in rows if r['event'] == 'eval'] == [2, 4, 6]
+    assert rows[-1]['train_s'] == 6
+
+
+def test_d58_value_selection_accepts_undefined_rank_metrics(setup, tmp_path, monkeypatch):
+    _, launch = setup
+    monkeypatch.setattr(value, "predict", lambda *a: np.full(4, .5, dtype=np.float32))
+    out = tmp_path / 'mse-only'
+    launch(value, out, '--select-mse-only', '--fixed-steps', samples='8', interval='3600')
+    saved = load(out / 'best.pt')
+    assert saved['step'] == 1 and saved['usable'] is True
+    assert load(out / 'last.pt')['state']['step'] == 4
+    assert json.loads((out / 'report_val.json').read_text())['within_sibling_spearman'] is None
