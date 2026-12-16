@@ -11,24 +11,26 @@ ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is 
 
 **Work never stops until Arjun says stop (16 Dec 01:15).** A slot that frees gets the next queue entry.
 
-**State 16 Dec 06:00 IST.** Limits: scripts/ops/quota.sh. Wave 1 is MERGED (medieval-A, nature-A): registry 16 kinds. fix_samples_labels and gen_report_merge MERGED.
-**No real step-7 run and no dataset `final` before fix_gate_data and fix_trainers are merged (docs/m2/step7_bughunt.md).**
+**State 16 Dec 06:52 IST.** Limits: scripts/ops/quota.sh. Wave 1 MERGED (registry 16 kinds, reference hashes docs/m2/step6/kind_hashes_wave1.json).
+**All three step-7 fix tasks are MERGED** (fix_samples_labels, fix_gate_data, fix_trainers; docs/m2/step7_bughunt.md), also the `usable` guard: the trainers mark best.pt usable only
+after the end canary check; STOP D, D55 and 9(v) refuse any other checkpoint. Still no real step-7 run before: practice run, dataset `final`, registration row in DECISIONS.
 
 **Running (T3 child threads of the senior thread; their completion wakes it):**
-- Review of fix_gate_data (Codex sol medium, docs/m2/tasks/review_fix_gate_data.md). The worktree ~/.t3/worktrees/polyzero-m2/t3-77f599e8-79b23dac5f784f2e holds
-  the finished code; Opus has read the whole diff (good), all 60 tests pass. ACCEPT -> merge_task.sh, then `fix_trainers` (docs/m2/tasks/fix_trainers.md).
+- rehearse_step7 round 2 (Gemini account 2, medium; docs/m2/tasks/rehearse_step7_r2.md; worktree t3-a81c10e1-d76a9eefcdba227b, wip/m2 merged into it). Then: Opus reads
+  it, runs the full CPU smoke from its own shell, merges, and runs the GPU practice run in a detached clean worktree /home/arjun/pz-rehearsal (never a result; weights deleted).
 - Wave 3 writers nature-B and medieval-B (Gemini account 1, high), /home/arjun/gen-writer-nature-b and -medieval-b, **base 0d030ce**; brief DEST/docs/TASK.md. Before their
   merge delete docs/TASK.md, docs/WRITER_PROMPT.md and .pytest_cache. The senior runs their 200-seed reports and slow tests.
-- Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752; it runs its 200-seed reports itself.
+- Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752; it runs its 200-seed reports itself (water_tower, footbridge pass).
 
-**scifi-A** (worker ended; /home/arjun/gen-writer-scifi-a, base c9f5752): sheets accepted by Opus, isolation audit PASS (two Gemini logs, one Claude log). 200-seed reports
-run from the senior's shell: hover_bike, mech_walker, hover_car pass; starfighter, cargo_freighter run. planetary_rover FAILED flush (4 of 1179 rows, plus 21 flush
-generation errors: pivot end on the strut's outer face); Opus fixed it (pivot ends inside the strut, 25 of 25 bad seeds pass), full report runs again after starfighter. Then out/gen_scifi_a/dev/summary_check.py, the
-full pytest with Blender, a first review by Codex (terra medium: numbers and code), merge. Small known thing: starfighter with two guns per wing offsets the second along
-world x, not along the wing.
+**scifi-A** (worker ended; /home/arjun/gen-writer-scifi-a, base c9f5752): isolation audit PASS. 200-seed reports: hover_bike, mech_walker, hover_car, cargo_freighter pass.
+Two kinds failed and Opus fixed them: planetary_rover (flush: pivot end on the strut's outer face) and starfighter (yield 84.5 % in medium/varied: the outermost flap or rib lay inside
+the wingtip gun; now they end before it, and the second barrel follows the wing). Both full reports run again (scratchpad chainD.log, chainE.log). Then look at both new
+sheets, out/gen_scifi_a/dev/summary_check.py, full pytest with Blender, first review by Codex (terra medium), merge with --base c9f5752.
 
-The watcher runs on Gemini account 1, low (moved 05:58; when that account is at its limit move it with t3_thread_configure).
-**After that:** practice run of rehearse_step7 (after the three fixes; `--workers 8` at most), wave 4 (buildings-B, scifi-B) from a base that holds wave 2.
+**Next writer, ready but NOT started (RAM: one report worker takes 1.3 GB, 24 of 30 GB used):** scifi-B, /home/arjun/gen-writer-scifi-b, base 61d3ca8, docs/TASK.md
+is complete; give it to Gemini account 2 high as soon as a report ends (free -g: 8 GB available). Then buildings-B the same way.
+
+The watcher runs on Gemini account 1, low.
 
 **Wave 1 isolation ruling (Opus, FINAL, 16 Dec):** all six writer logs of nature-A and medieval-A (two earlier sessions and
 the last one each, 560 calls) were audited. Every flag was read; none is a read outside DEST: division signs and sed patterns
