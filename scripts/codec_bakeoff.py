@@ -217,8 +217,8 @@ def main():
     a = ap.parse_args()
     if os.environ.get("PYTHONHASHSEED") != "0":
         sys.exit("PYTHONHASHSEED=0 required")
-    if a.workers > 4:
-        sys.exit("at most 4 workers")
+    if a.workers > 14:
+        sys.exit("at most 14 workers")
     variants = {v: {**VARIANTS[v], "size_range": [a.size_lo, 1.0]} for v in a.variants.split(",")}
     modes = a.modes.split(",")
     jobs = [(n, s, variants, modes) for n, s in sources([k for k in a.kinds.split(",") if k], a.seeds)]
