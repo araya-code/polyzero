@@ -1,0 +1,50 @@
+{
+ "gazebo/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "gazebo/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "stone_gateway/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "stone_gateway/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "camp_tent/tiny": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "camp_tent/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "castle_wall_segment/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "castle_wall_segment/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "utility_pole/tiny": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "utility_pole/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "oil_derrick/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "oil_derrick/medium": {
+  "programs": 200,
+  "distinct": 200
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "market_stall/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "market_stall/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "windmill/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "footbridge/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "footbridge/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "cottage/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "cottage/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "water_tower/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "water_tower/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "lighthouse/medium": {
+  "programs": 200,
+  "distinct": 200
+ }
+}
