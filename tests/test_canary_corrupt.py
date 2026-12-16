@@ -117,6 +117,9 @@ class _InlinePool:
     def map(self, fn, jobs, chunksize=1):
         return [fn(job) for job in jobs]
 
+    def imap_unordered(self, fn, jobs, chunksize=1):
+        return reversed([fn(job) for job in jobs])  # any order: the caller must sort the rows itself
+
 
 def test_replay_synthetic_canaries(cfg, tmp_path, monkeypatch):
     job = ("rocket", "tiny", "varied", B.CANARY_OFFSET)
