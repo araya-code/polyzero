@@ -86,3 +86,5 @@ Verdicts: **kept** (in the builder), **dropped** (tried, made things worse or di
 - Tried (in memory, 30-60 seeds per preset): extra levels with double bevels, with finer pillar cuts, with finer slab cuts. The best one gave 75 / 92 / 92 %
   in tier, every one made slivers (up to 8 of 60) where there were none.
 - Now: unchanged. Open for the dataset step: what budget label a medium program below its tier floor gets (also throne 78-86 %).
+
+- **D54 codec bake-off run 1 (16 Dec): blocked, no freeze.** 6 of 3,082 programs (all market_stall) rebuild up to 0.117 mm off (limit 0.1 mm) in all four variants, so the cause is shared code or that kind's program, not the frame or the size bins. Needs a fix and a new run (docs/m2/step6/codec_bakeoff_run1.json).

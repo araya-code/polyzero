@@ -1,0 +1,161 @@
+{
+ "errors": [],
+ "n": 3082,
+ "summary": {
+  "P128/bins": {
+   "contact": 0.64017,
+   "gates": 0.48021,
+   "mean_iou": 0.90014,
+   "min_iou": 0.0,
+   "n": 3082,
+   "p5_iou": 0.59921
+  },
+  "P128/exact": {
+   "max_dv": 0.00011726778366560886,
+   "n": 3082,
+   "pass": 3076
+  },
+  "P128/jitter": {
+   "contact": 0.33971,
+   "gates": 0.14179,
+   "mean_iou": 0.68339,
+   "min_iou": 0.0,
+   "n": 3082,
+   "p5_iou": 0.0
+  },
+  "P128/size": {
+   "contact": 0.66937,
+   "gates": 0.63984,
+   "mean_iou": 0.98369,
+   "min_iou": 0.88662,
+   "n": 3082,
+   "p5_iou": 0.96925
+  },
+  "P256/bins": {
+   "contact": 0.70117,
+   "gates": 0.53829,
+   "mean_iou": 0.90399,
+   "min_iou": 0.0,
+   "n": 3082,
+   "p5_iou": 0.60168
+  },
+  "P256/exact": {
+   "max_dv": 0.00011726778366560886,
+   "n": 3082,
+   "pass": 3076
+  },
+  "P256/jitter": {
+   "contact": 0.41045,
+   "gates": 0.18267,
+   "mean_iou": 0.69196,
+   "min_iou": 0.0,
+   "n": 3082,
+   "p5_iou": 0.0
+  },
+  "P256/size": {
+   "contact": 0.7268,
+   "gates": 0.7109,
+   "mean_iou": 0.99182,
+   "min_iou": 0.88883,
+   "n": 3082,
+   "p5_iou": 0.98383
+  },
+  "W128/bins": {
+   "contact": 0.59669,
+   "gates": 0.49903,
+   "mean_iou": 0.9328,
+   "min_iou": 0.0,
+   "n": 3082,
+   "p5_iou": 0.73828
+  },
+  "W128/exact": {
+   "max_dv": 0.00011726778366560886,
+   "n": 3082,
+   "pass": 3076
+  },
+  "W128/jitter": {
+   "contact": 0.2745,
+   "gates": 0.13628,
+   "mean_iou": 0.75818,
+   "min_iou": 0.0,
+   "n": 3082,
+   "p5_iou": 0.0
+  },
+  "W128/size": {
+   "contact": 0.66937,
+   "gates": 0.63984,
+   "mean_iou": 0.98369,
+   "min_iou": 0.88662,
+   "n": 3082,
+   "p5_iou": 0.96925
+  },
+  "W256/bins": {
+   "contact": 0.64439,
+   "gates": 0.55646,
+   "mean_iou": 0.93791,
+   "min_iou": 0.0,
+   "n": 3082,
+   "p5_iou": 0.74394
+  },
+  "W256/exact": {
+   "max_dv": 0.00011726778366560886,
+   "n": 3082,
+   "pass": 3076
+  },
+  "W256/jitter": {
+   "contact": 0.3303,
+   "gates": 0.17716,
+   "mean_iou": 0.77097,
+   "min_iou": 0.0,
+   "n": 3082,
+   "p5_iou": 0.0
+  },
+  "W256/size": {
+   "contact": 0.7268,
+   "gates": 0.7109,
+   "mean_iou": 0.99182,
+   "min_iou": 0.88883,
+   "n": 3082,
+   "p5_iou": 0.98383
+  }
+ },
+ "variants": {
+  "P128": {
+   "pose_frame": "parent",
+   "size_bins": 128,
+   "size_range": [
+    0.0009,
+    1.0
+   ],
+   "translate_bins": 2048
+  },
+  "P256": {
+   "pose_frame": "parent",
+   "size_bins": 256,
+   "size_range": [
+    0.0009,
+    1.0
+   ],
+   "translate_bins": 2048
+  },
+  "W128": {
+   "pose_frame": "world",
+   "size_bins": 128,
+   "size_range": [
+    0.0009,
+    1.0
+   ],
+   "translate_bins": 2048
+  },
+  "W256": {
+   "pose_frame": "world",
+   "size_bins": 256,
+   "size_range": [
+    0.0009,
+    1.0
+   ],
+   "translate_bins": 2048
+  }
+ },
+ "wall_s": 18447
+}

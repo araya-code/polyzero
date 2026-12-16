@@ -9,9 +9,17 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
+**D54 BAKE-OFF RUN 1 (ended 16 Dec 20:31, 3,082 programs, 0 errors): FREEZE BLOCKED by rule (1).** Exact gate 3076/3082 for every variant.
+The 6 misses are all market_stall (small + medium: plain seed 3, varied seed 5, hard seed 5): max|dv| 1.17e-4 and 1.04e-4 m against 1e-4;
+faces, seams and full gates are equal. The limit stays (R1): find the rounding cause, fix it, then a NEW full run (~5 h, 14 workers).
+What rules (2) and (3) would say on run 1 (not a decision): size 256 (W128 size-only mean IoU .98369 < .99); frame W (jitter mean IoU
+P256 .69196 < W256 .77097 - .01; bins-only .90399 < .93791 - .005). Numbers: docs/m2/step6/codec_bakeoff_run1.json, rows in out/bakeoff/run1.
+Look at too: with a half-step jitter only 13-18 % pass the full gates, so the policy needs good residuals or the refine stage.
+**NOTHING IS RUNNING. Waiting for Arjun's new task; next in line here: the market_stall rounding fix.**
+
 **STOP after the codec bake-off (Arjun, 16 Dec 18:15; replaces "never stop"):** when out/bakeoff/run1 ends, record its result, push,
 start nothing new (no dataset build) and wait: Arjun has another task to discuss first.
-raster_judge_equiv on all 52 kinds PASS (19:04): 1,567 programs, 0 different (docs/m2/step6/raster_equiv_52.json). Running: bake-off only (ends ~21:00).
+raster_judge_equiv on all 52 kinds PASS (19:04): 1,567 programs, 0 different (docs/m2/step6/raster_equiv_52.json). 
 
 **State 16 Dec 15:40 IST.** Limits: scripts/ops/quota.sh. Senior's shell jobs: out/ops/senior_jobs.txt. Plan by hardware first (DELEGATION: about 16 report processes).
 Wave 1 merged (16 kinds, reference hashes docs/m2/step6/kind_hashes_wave1.json); rehearse_step7, all step-7 fixes, the `usable` guard merged.
