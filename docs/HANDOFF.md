@@ -4,14 +4,14 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (16 Dec 14:15, Claude Opus 5.5, senior thread in T3 Code) — START HERE
+## RESUME HERE (16 Dec 15:40, Claude Opus 5.5, senior thread in T3 Code) — START HERE
 Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token order** is strict (Arjun): Opus is the last
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
 **Work never stops until Arjun says stop (16 Dec 01:15).** A slot that frees gets the next queue entry.
 
-**State 16 Dec 14:15 IST.** Limits: scripts/ops/quota.sh. Senior's shell jobs: out/ops/senior_jobs.txt. Plan by hardware first (DELEGATION: about 16 report processes).
+**State 16 Dec 15:40 IST.** Limits: scripts/ops/quota.sh. Senior's shell jobs: out/ops/senior_jobs.txt. Plan by hardware first (DELEGATION: about 16 report processes).
 Wave 1 merged (16 kinds, reference hashes docs/m2/step6/kind_hashes_wave1.json); rehearse_step7, all step-7 fixes, the `usable` guard merged.
 
 **Generator sets** (each: gen_dead_params.py scan, gen_writer_audit.py, look at the sheets, 200-seed reports, full tests with Blender, Codex terra medium review,
@@ -19,11 +19,15 @@ gen_writer_merge.py --check then merge, kind hash compare, dependent tests, push
 - scifi-A MERGED 3df318c; nature-B MERGED (registry 28 kinds; nature family complete, coverage too). Reference hashes: docs/m2/step6/kind_hashes_wave2.json.
   Steps for the next set: fast_reports.sh, gen_writer_merge.py, scripts/ops/set_merge_checks.sh SLUG KIND..., report --merge into docs/m2/step6/gen_SLUG, commit, push.
 - medieval-B MERGED 48e0706 (34 kinds). Family `inset` comes from the pilot kind treasure_chest.
-- scifi-B (-scifi-b, base 61d3ca8): review faults fixed, joined 200-seed report all five PASS (out/scifi_b_final); files are in the main checkout, commit when
-  scratch logs scifib_merge.log (hash exit 0, plain exit 0, pytest) and scifib_tests.log are clean; add docs/m2/step6/gen_scifi_b. Then kind_hashes_wave3.json.
-- buildings-A (-buildings-a, base c9f5752): review faults fixed, `--check` OK; reports in ~/pz-fast/buildings_a/out/parts (4 PASS; water_tower, lighthouse running since 14:03). Then merge.
-- buildings-B (-buildings-b, base e3f4787, the last set): gazebo, stone_gateway, castle_wall_segment, utility_pole accepted, reports run (~/pz-fast/buildings_b). Gemini 1 repairs camp_tent
-  (ridge entrance outside the front triangle) and oil_derrick (hidden part, shed panel with `inset`: the family has none). Then their reports, tests, merge (remove DEST/native etc. first).
+- scifi-B 4fa5287, buildings-A + -B b4e00e9 MERGED: **all generator sets are in, 52 kinds** (48 train + 4 held-out); all reports PASS, coverage complete. Reference hashes: kind_hashes_wave3.json
+  (being recorded 15:30; commit it when scratch wave3.log ends).
+
+**NOW (15:40): the order of docs/m2/step7_registration.md point 14.**
+1. Codec bake-off D54 runs: out/bakeoff/run1 (PID in out/ops/senior_jobs.txt, 14 workers, ends about 19:00); size_lo 0.0009 from out/bakeoff/field_stats.json (3,082 programs, parts_max 32).
+   Then Opus applies the D54 rule, writes default.yaml model.actions_v1 + actions_v1_fields.yaml + sha row, commits: codec freeze.
+2. raster_judge_equiv full run; p48 regression alone at load < 1; then `build_dataset_v0.py candidates` (native raster + hidden, 8+ workers, about half a day) → `--refs seen` → Arjun's held run → `final`.
+3. Codex terra writes real_step7 + check_manifest (docs/m2/tasks/real_step7.md), review, merge.
+Gemini 1 is at 96 % of its week: no new work there before 19 Dec 23:33; the watcher runs on Gemini 2 (back 16:31).
 
 **Merged 16 Dec afternoon:** data_speed 5916d84 (D57; labels identical on 28 kinds; 245 tests), near_copy_table 51fa559. **D58** = docs/m2/step7_registration.md: all rules of the real step-7 runs;
 its point 14 is the order of work after the last set.
