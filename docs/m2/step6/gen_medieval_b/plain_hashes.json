@@ -1,0 +1,46 @@
+{
+ "banner_stand/tiny": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "banner_stand/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "bookshelf/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "bookshelf/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "catapult/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "catapult/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "crystal_cluster/tiny": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "crystal_cluster/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "hourglass/tiny": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "hourglass/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "potion_bottle/tiny": {
+  "programs": 200,
+  "distinct": 192
+ }
+}
