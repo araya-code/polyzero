@@ -530,7 +530,7 @@ def test_candidate_completion_is_removed_first_and_published_last(tmp_path, monk
     canaries.write_text('{"old": "canaries"}\n')
     record.write_text(json.dumps(_meta(out, {})))
     opts = SimpleNamespace(out=str(out), drop=None, train=12, held=0, over=1.0, allow_missing=False,
-                           plain_probe=8, workers=1, judge_raster="torch")
+                           plain_probe=8, workers=1, judge_raster="torch", kinds=None)
     assert B._completed_candidates(out)["quota"] == {}
 
     def interrupted():

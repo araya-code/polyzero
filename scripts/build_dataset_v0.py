@@ -468,6 +468,10 @@ def candidates(a):
     from polyzero.gen import registry
     train, held = kinds_v1()
     reg = registry()
+    if a.kinds:  # a practice build: the other train kinds count as missing, so it can never pass for the real set
+        if not a.allow_missing or not set(a.kinds) <= set(train):
+            sys.exit("--kinds needs --allow-missing and train kinds of kinds_v1")
+        reg = {k: v for k, v in reg.items() if k in a.kinds or k in held}
     missing = sorted(set(train) - set(reg))
     if missing and not a.allow_missing:
         sys.exit(f"kinds not in the registry: {missing}")
@@ -774,6 +778,7 @@ def main():
                     help="candidates only (D52 9(i) exception): native raster with the torch cross-check rule")
     ap.add_argument("--drop", action="append")
     ap.add_argument("--plain-probe", type=int, default=200)
+    ap.add_argument("--kinds", nargs="+", help="test runs only (with --allow-missing): these train kinds only")
     ap.add_argument("--allow-missing", action="store_true", help="test runs only: kinds not yet written are skipped")
     a = ap.parse_args()
     if a.workers > 8:  # advisor ruling Q2 (15 Dec): 8 only with no writer and no timing run; 4 with one writer
