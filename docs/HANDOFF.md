@@ -9,7 +9,9 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**Work never stops until Arjun says stop (16 Dec 01:15).** A slot that frees gets the next queue entry.
+**STOP after the codec bake-off (Arjun, 16 Dec 18:15; replaces "never stop"):** when out/bakeoff/run1 ends, record its result, push,
+start nothing new (no dataset build) and wait: Arjun has another task to discuss first.
+Running: bake-off (ends ~21:00) and raster_judge_equiv on 52 kinds (out/raster_equiv/full52.json); PIDs in out/ops/senior_jobs.txt.
 
 **State 16 Dec 15:40 IST.** Limits: scripts/ops/quota.sh. Senior's shell jobs: out/ops/senior_jobs.txt. Plan by hardware first (DELEGATION: about 16 report processes).
 Wave 1 merged (16 kinds, reference hashes docs/m2/step6/kind_hashes_wave1.json); rehearse_step7, all step-7 fixes, the `usable` guard merged.
