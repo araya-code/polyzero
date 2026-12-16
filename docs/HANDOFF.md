@@ -16,9 +16,8 @@ Wave 1 merged (16 kinds, reference hashes docs/m2/step6/kind_hashes_wave1.json);
 
 **Generator sets** (each: gen_dead_params.py scan, gen_writer_audit.py, look at the sheets, 200-seed reports, full tests with Blender, Codex terra medium review,
 gen_writer_merge.py --check then merge, kind hash compare, dependent tests, push; delete docs/TASK.md, docs/WRITER_PROMPT.md, .pytest_cache in DEST first):
-- scifi-A MERGED 3df318c (registry 22 kinds).
-- nature-B (/home/arjun/gen-writer-nature-b, base 0d030ce): audit and review done, faults fixed; tree_stump and mushroom_cluster pass at 200 seeds (DEST/out/gen_nature_b/parts),
-  the other four run on the fast path (~/pz-fast/nature_b, scripts/ops/fast_reports.sh). Then full tests, merge.
+- scifi-A MERGED 3df318c; nature-B MERGED (registry 28 kinds; nature family complete, coverage too). Reference hashes: docs/m2/step6/kind_hashes_wave2.json.
+  Steps for the next set: fast_reports.sh, gen_writer_merge.py, scripts/ops/set_merge_checks.sh SLUG KIND..., report --merge into docs/m2/step6/gen_SLUG, commit, push.
 - medieval-B (-medieval-b, base 0d030ce): audit fine; Codex REJECTED (hourglass gap, bookshelf fill, plain not plain, codec test skips); writer (Gemini 1) fixes. Then fast reports, short re-check, merge.
 - scifi-B (-scifi-b, base 61d3ca8, Gemini 2): has the fast report files in DEST; before its merge check put back DEST/out/base_files/* and remove DEST/polyzero/gen/judge_fast.py and DEST/native.
 - buildings-A (-buildings-a, base c9f5752, Sonnet): writers work.

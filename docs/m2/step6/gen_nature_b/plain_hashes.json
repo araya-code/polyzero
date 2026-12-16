@@ -1,0 +1,46 @@
+{
+ "branching_coral/tiny": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "branching_coral/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "cactus/tiny": {
+  "programs": 200,
+  "distinct": 199
+ },
+ "cactus/small": {
+  "programs": 200,
+  "distinct": 199
+ },
+ "flower_plant/tiny": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "flower_plant/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "grass_tuft/tiny": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "mushroom_cluster/tiny": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "mushroom_cluster/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "tree_stump/tiny": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "tree_stump/small": {
+  "programs": 200,
+  "distinct": 200
+ }
+}
