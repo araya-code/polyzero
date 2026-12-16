@@ -4,31 +4,36 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (16 Dec ~10:00, Claude Opus 5.5, senior thread in T3 Code) — START HERE
+## RESUME HERE (16 Dec 14:15, Claude Opus 5.5, senior thread in T3 Code) — START HERE
 Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token order** is strict (Arjun): Opus is the last
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
 **Work never stops until Arjun says stop (16 Dec 01:15).** A slot that frees gets the next queue entry.
 
-**State 16 Dec 10:00 IST.** Limits: scripts/ops/quota.sh. Senior's shell jobs: out/ops/senior_jobs.txt. Plan by hardware first (DELEGATION: about 16 report processes).
+**State 16 Dec 14:15 IST.** Limits: scripts/ops/quota.sh. Senior's shell jobs: out/ops/senior_jobs.txt. Plan by hardware first (DELEGATION: about 16 report processes).
 Wave 1 merged (16 kinds, reference hashes docs/m2/step6/kind_hashes_wave1.json); rehearse_step7, all step-7 fixes, the `usable` guard merged.
 
 **Generator sets** (each: gen_dead_params.py scan, gen_writer_audit.py, look at the sheets, 200-seed reports, full tests with Blender, Codex terra medium review,
 gen_writer_merge.py --check then merge, kind hash compare, dependent tests, push; delete docs/TASK.md, docs/WRITER_PROMPT.md, .pytest_cache in DEST first):
 - scifi-A MERGED 3df318c; nature-B MERGED (registry 28 kinds; nature family complete, coverage too). Reference hashes: docs/m2/step6/kind_hashes_wave2.json.
   Steps for the next set: fast_reports.sh, gen_writer_merge.py, scripts/ops/set_merge_checks.sh SLUG KIND..., report --merge into docs/m2/step6/gen_SLUG, commit, push.
-- medieval-B (/home/arjun/gen-writer-medieval-b, base 0d030ce): review faults fixed and checked; bookshelf panel width fixed at 12:15 (1 mm flush noise; its new report: ~/pz-fast/medieval_b_bs/out/parts/bookshelf, use that one in the --merge); files are in the main checkout, NOT committed until its six fast reports (~/pz-fast/medieval_b) and merge checks pass.
-- scifi-B (-scifi-b, base 61d3ca8): all 6 kinds done at 30 seeds (98.9-100 %), audit harmless, no dead parameters, sheets good; Codex terra reviews it (12:25); then fast_reports. It has the fast report files in DEST: before its merge check put back DEST/out/base_files/* and remove DEST/polyzero/gen/judge_fast.py and DEST/native.
-- buildings-A (-buildings-a, base c9f5752, Sonnet): six 200-seed reports done, full tests run; then audit, review, merge.
-- buildings-B (-buildings-b, base e3f4787): Gemini 2 hit its limit at 12:18 (back 16:31); Gemini 1 medium goes on: gazebo done, stone_gateway needs a fix (see-through gaps beside the arch), then camp_tent, castle_wall_segment, utility_pole, oil_derrick (held-out). The last set. Remove DEST/native before its merge check.
+- medieval-B MERGED 48e0706 (34 kinds). Family `inset` comes from the pilot kind treasure_chest.
+- scifi-B (-scifi-b, base 61d3ca8): review faults fixed, joined 200-seed report all five PASS (out/scifi_b_final); files are in the main checkout, commit when
+  scratch logs scifib_merge.log (hash exit 0, plain exit 0, pytest) and scifib_tests.log are clean; add docs/m2/step6/gen_scifi_b. Then kind_hashes_wave3.json.
+- buildings-A (-buildings-a, base c9f5752): review faults fixed, `--check` OK; reports in ~/pz-fast/buildings_a/out/parts (4 PASS; water_tower, lighthouse running since 14:03). Then merge.
+- buildings-B (-buildings-b, base e3f4787, the last set): gazebo, stone_gateway, castle_wall_segment, utility_pole accepted, reports run (~/pz-fast/buildings_b). Gemini 1 repairs camp_tent
+  (ridge entrance outside the front triangle) and oil_derrick (hidden part, shed panel with `inset`: the family has none). Then their reports, tests, merge (remove DEST/native etc. first).
+
+**Merged 16 Dec afternoon:** data_speed 5916d84 (D57; labels identical on 28 kinds; 245 tests), near_copy_table 51fa559. **D58** = docs/m2/step7_registration.md: all rules of the real step-7 runs;
+its point 14 is the order of work after the last set.
 
 **Fast reports are MERGED** (c433319, D56): 3.3x faster, same bytes (167 tests). Run them with `scripts/ops/fast_reports.sh DEST SLUG KIND...` (nohup). After a change in native/src:
 `cd native && ~/.cargo/bin/cargo build --release --offline`.
 
 **Practice run of step 7 is CLEAN** (16 Dec 11:24, GPU, 300 programs of 2 kinds, weights deleted, never a result; /home/arjun/pz-rehearsal/out/rehearsal/gpu1/summary.md): every stage exit 0,
-canaries 0 misses, identity 0 differences. It shows that candidates and value labels are the slow steps: task data_speed (docs/m2/tasks/data_speed.md, D57) is DONE by Codex in worktree t3-60bfe0ce-ca22b4df6f94fa95: senior read it (no defect), Gemini review and an old/new label compare over 28 kinds run; merge with merge_task.sh after medieval-B. Real cost: about 3 CPU-s per candidate (half a day at 8 processes). Still needed before a real
-step-7 run: more generator sets, dataset `final`, registration row in DECISIONS.
+canaries 0 misses, identity 0 differences. It shows that candidates and value labels are the slow steps. Both are faster now (D57). Real cost: about 3 CPU-s per candidate.
+Still needed before a real step-7 run: the steps of docs/m2/step7_registration.md point 14.
 
 ## RESUME HERE (15 Dec ~19:45, Claude Opus 5.5) (superseded; details still valid)
 Start prompt (any model, any tool in T3 Code, folder /home/arjun/polyzero-m2):
