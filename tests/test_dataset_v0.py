@@ -137,6 +137,12 @@ def test_stream_with_the_probe_cache_equals_the_stream_without(monkeypatch):
     assert all("reason" not in probe[s] or probe[s]["reason"] != "duplicate_in_cell" for s in probe)  # cache untouched
 
 
+def test_stream_with_a_zero_quota_gives_no_rows_and_is_not_short():
+    pool = _Pool()
+    assert B.stream(pool, ("a", "tiny", "plain"), 0, 0, 5, print) == ([], False)
+    assert pool.jobs == []
+
+
 def test_final_excludes_a_candidate_with_a_canary_nf_hash(tmp_path):
     rows = [_row("a", 0), _row("a", 1, h="same"), _row("a", 2), _row("h", 0, h="same", role="held_out")]
     (tmp_path / "candidates.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))

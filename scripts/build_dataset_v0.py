@@ -355,6 +355,8 @@ def stream(pool, cell, offset, want, cap, log, cache=None, workers=4, chunk=next
     a pure function of (kind, budget, preset, seed), so the stream is the same with or without it, and for any
     `chunk` rule: rows past the last needed seed are trimmed (tested). `seen` (hashes the cell already holds) lets the
     top-up continue a stream: segment + segment = one stream (tested)."""
+    if want <= 0:  # a small build can give a cell the quota 0: no rows, and not short
+        return [], False
     k, b, p = cell
     cache = cache or {}
     rows, seen, s = [], set(seen or ()), offset
