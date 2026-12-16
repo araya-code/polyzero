@@ -18,3 +18,13 @@ Read docs/m2/step7_bughunt.md first. Files: scripts/train_step7.py, train_value_
 
 Each item: a test that fails on the old code. Training maths does not change otherwise: prove it with one step from the same
 batch, old and new code, equal bytes. Keep existing command lines working (scripts/ops/rehearse_step7.py calls them).
+
+## Start note (Opus, 16 Dec 06:10): runs beside fix_gate_data round 2
+- `polyzero/model/inputs.py` is not merged yet. Before you start, copy it with its test from
+  `/home/arjun/.t3/worktrees/polyzero-m2/t3-77f599e8-79b23dac5f784f2e` (polyzero/model/inputs.py, tests/test_inputs.py) into your worktree, use its public functions and
+  do NOT edit it (another worker owns it; only its file-opening internals may still change). If you need another function there, put it in ckpt.py and say so.
+- Your files: scripts/train_step7.py, scripts/train_value_step7.py, polyzero/model/ckpt.py, their tests. No other file.
+- Resume test (2) must stop at three kinds of points: inside an epoch, at an epoch border, right after a validation. Also with the canary rule (7) on.
+- Put shared code (stream, checkpoint write/read, resume checks, subset rule) in ckpt.py once; both trainers use it. Keep it small.
+- No real training and no GPU; tests use tiny synthetic stores. No job over 20 minutes; OMP_NUM_THREADS=2; nothing left running when you end.
+- Last message, at most 30 lines: per item file:line, the test and that it failed on the old code, the one-step equal-bytes proof, test totals, open points.
