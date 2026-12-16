@@ -20,7 +20,7 @@ def sha256(path):
 
 
 def refuse_held_out(*paths):
-    """Resolve each path (including symlinks) and refuse any target under targets/h1 or targets/h2 (R7)."""
+    """Resolve each path (including symlinks) and refuse any target of the held-out sets h1 and h2 (R7)."""
     for raw in paths:
         if raw is None:
             continue
@@ -29,7 +29,7 @@ def refuse_held_out(*paths):
         for cand in candidates:
             for part in (cand, *cand.parents):
                 if part.name in ("h1", "h2") and part.parent.name == "targets":
-                    raise ValueError(f"refusing held-out target path (targets/h1, targets/h2): {raw}")
+                    raise ValueError(f"refusing held-out target path (sets h1, h2): {raw}")
 
 
 def _program_id(row):
