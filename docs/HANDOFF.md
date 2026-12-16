@@ -4,68 +4,28 @@
 **North star (Arjun + Claude's shared plan, Claude's design):** the best untextured, flat-coloured low-poly 3D model maker — better than Claude and every market tool (Meshy, Tripo, …) in this one niche, hard to beat there — running locally on any PC (D29). Judge every change by: does it make the low-poly output better, or keep it running on any PC?
 **Design doc (source of truth):** https://claude.ai/artifact/ENcKRehCa5bUKSQ8quniTt (key parts copied into IMPLEMENTATION.md).
 
-## RESUME HERE (16 Dec ~01:20, Claude Opus 5.5, senior thread in T3 Code) — START HERE
+## RESUME HERE (16 Dec ~10:00, Claude Opus 5.5, senior thread in T3 Code) — START HERE
 Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token order** is strict (Arjun): Opus is the last
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
 **Work never stops until Arjun says stop (16 Dec 01:15).** A slot that frees gets the next queue entry.
 
-**State 16 Dec 06:52 IST.** Limits: scripts/ops/quota.sh. Wave 1 MERGED (registry 16 kinds, reference hashes docs/m2/step6/kind_hashes_wave1.json).
-**All three step-7 fix tasks are MERGED** (fix_samples_labels, fix_gate_data, fix_trainers; docs/m2/step7_bughunt.md), also the `usable` guard: the trainers mark best.pt usable only
-after the end canary check; STOP D, D55 and 9(v) refuse any other checkpoint. Still no real step-7 run before: practice run, dataset `final`, registration row in DECISIONS.
+**State 16 Dec 10:00 IST.** Limits: scripts/ops/quota.sh. Senior's shell jobs: out/ops/senior_jobs.txt. Plan by hardware first (DELEGATION: about 16 report processes).
+Wave 1 merged (16 kinds, reference hashes docs/m2/step6/kind_hashes_wave1.json); rehearse_step7, all step-7 fixes, the `usable` guard merged.
 
-**Update 16 Dec 09:20 (wins over the lines below).** Senior's shell jobs: out/ops/senior_jobs.txt. Plan by hardware first (DELEGATION).
-- scifi-A: rover and starfighter pass at 200 seeds; Codex review found two dead parameters in mech_walker, Opus fixed them; its 200-seed report runs. After it: full
-  pytest tests/test_gen_scifi_a.py with Blender, then merge (gen_writer_merge.py scifi_vehicles A DEST --base c9f5752).
-- nature-B: writer ended, audit fine, Opus gave the tree_stump roots their taper; six 200-seed reports run in a chain (out/gen_nature_b/parts), Codex terra reviews. Then slow tests, merge (base 0d030ce).
-- buildings-A: cottage, lighthouse, then market_stall (third run) reports. medieval-B and scifi-B writers work. report_speed (Codex sol high, D56) makes the reports faster.
-- Practice run cpu2 in /home/arjun/pz-rehearsal (the first one found the quota-0 crash, fixed 52d9e69). New tool scripts/gen_dead_params.py: run it on every new set before its long reports.
+**Generator sets** (each: gen_dead_params.py scan, gen_writer_audit.py, look at the sheets, 200-seed reports, full tests with Blender, Codex terra medium review,
+gen_writer_merge.py --check then merge, kind hash compare, dependent tests, push; delete docs/TASK.md, docs/WRITER_PROMPT.md, .pytest_cache in DEST first):
+- scifi-A (/home/arjun/gen-writer-scifi-a, base c9f5752): reports PASS, review done and its faults fixed; full tests run in the senior's shell. Then MERGE (scifi_vehicles A).
+- nature-B (/home/arjun/gen-writer-nature-b, base 0d030ce): audit and review done, faults fixed; six 200-seed reports run in a chain. Then full tests, merge.
+- medieval-B (-medieval-b, base 0d030ce, Gemini 1), scifi-B (-scifi-b, base 61d3ca8, Gemini 2), buildings-A (-buildings-a, base c9f5752, Sonnet): writers work.
+- buildings-B: start only when reports have freed the CPU.
 
-**Running (T3 child threads of the senior thread; their completion wakes it):**
-- rehearse_step7 MERGED and pushed 07:12 (614137e). The CPU practice run waits in the senior's shell (PID 350242, log
-  scratchpad rehearse_cpu1.log) for a report to end and 8 GB RAM; it runs in /home/arjun/pz-rehearsal (sparse, no h1/h2), out/rehearsal/cpu1. GPU run after it.
-- Wave 3 writers nature-B and medieval-B (Gemini account 1, high), /home/arjun/gen-writer-nature-b and -medieval-b, **base 0d030ce**; brief DEST/docs/TASK.md. Before their
-  merge delete docs/TASK.md, docs/WRITER_PROMPT.md and .pytest_cache. The senior runs their 200-seed reports and slow tests.
-- Writer buildings-A (Sonnet high), /home/arjun/gen-writer-buildings-a, base c9f5752; it runs its 200-seed reports itself (water_tower, footbridge pass).
+**report_speed** (Codex sol high, worktree t3-af2906b0-270244db6c6c6827): 3.5x faster reports, same bytes. Opus read it all; sent back because it edited the frozen
+polyzero/judge files. The fast code must move to polyzero/gen/judge_fast.py (D56). After the merge: cargo build --release in native/, then use the fast options for all long reports.
 
-**scifi-A** (worker ended; /home/arjun/gen-writer-scifi-a, base c9f5752): isolation audit PASS. 200-seed reports: hover_bike, mech_walker, hover_car, cargo_freighter pass.
-Two kinds failed and Opus fixed them: planetary_rover (flush: pivot end on the strut's outer face) and starfighter (yield 84.5 % in medium/varied: the outermost flap or rib lay inside
-the wingtip gun; now they end before it, and the second barrel follows the wing). Both full reports run again (scratchpad chainD.log, chainE.log). Then look at both new
-sheets, out/gen_scifi_a/dev/summary_check.py, full pytest with Blender, first review by Codex (terra medium), merge with --base c9f5752.
-
-**Next writer, ready but NOT started (RAM: one report worker takes 1.3 GB, 24 of 30 GB used):** scifi-B, /home/arjun/gen-writer-scifi-b, base 61d3ca8, docs/TASK.md
-is complete; give it to Gemini account 2 high as soon as a report ends (free -g: 8 GB available). Then buildings-B the same way.
-
-The watcher runs on Gemini account 1, low.
-
-**Wave 1 isolation ruling (Opus, FINAL, 16 Dec):** all six writer logs of nature-A and medieval-A (two earlier sessions and
-the last one each, 560 calls) were audited. Every flag was read; none is a read outside DEST: division signs and sed patterns
-taken for paths, box heights named h1/h2, ToolSearch / Monitor / TaskStop calls inside DEST, and the allowed Blender written
-as .venv/../tools/blender/blender. **Isolation PASS for both.** After a good first review: in each DEST delete docs/WRITER_PROMPT.md (the
-senior put it there) and .pytest_cache, put tests/test_gen.py of 591cd80 back (missing in both), then
-gen_writer_merge.py nature A / medieval_fantasy A DEST --base 591cd80, gen_kind_hashes.py, pytest, push.
-
-**Wave 1 review (Gemini first, then Opus on the sheets, 16 Dec ~01:30):** numbers of both sets recomputed and equal, 720 of 720
-regenerated rows equal, codec 100 %, all bars met. Sent back for shape: rock_arch, palm_tree, shield. The other nine kinds
-are accepted. The bounded redraw (4 draws, same stream) in four nature kinds is accepted: first-draw failures are at most
-3.3 % (10 of 300, rock_arch), so no yield bar depends on it. After each wave is merged, run the 200-seed report once in the repo.
-
-**Watcher:** scheduled task f8d69387-871d-4d50-90ee-16717cf73a13, every 30 min, own T3 thread, Gemini low; writes
-out/ops/progress.md and must report every WASTING / STUCK / WRONG task (strict rule, docs/WATCHER.md, DELEGATION.md). A new senior thread must put its own
-thread id in docs/WATCHER.md. Pause it when nothing runs.
-
-**Merged this evening:** writer_audit_multi (gen_writer_audit.py --format claude|codex|gemini; now also catches `..`, `~`, bare cd), compact_transcript (`compact.py --transcript LOG.jsonl`: a worker's whole session 18-34x smaller), d55_select (scripts/d55_value_weight.py applies D55; needs a trained LeafHead and a 9(v) PASS first), beam_value (beam ranks by logp + w * V; w = 0 identical to before), compact (scripts/ops/compact.py: read rows, JSON and logs through it, 808 KB of rows -> 1.6 KB), identity_9v (scripts/identity_9v.py; only the full m1v2 set gives a counting verdict), train_speed (GPU nano15 bf16 1060 samples/s at batch 256, was 391-505), shakedown, beam (+ two senior fixes), canary_corrupt, T3 environment (t3.json, sparse worker
-worktrees, preflight, guard test), exact prefix build in build_prefix (prefix inputs about 1.8x faster, byte-identical).
-
-**Queue (start the next one when a slot frees):**
-1. After wave 1 is merged: the practice run on the GPU (rehearse_step7, all merged kinds, nano15) in a detached clean
-   worktree /home/arjun/pz-rehearsal, overnight; weights deleted at the end. Never a result, never stop_d.py.
-2. scripts/raster_judge_equiv.py full run (every registered kind, so after the last wave is merged; before the dataset).
-   codec_field_stats on the full pool -> size_lo -> codec_bakeoff (D54), Opus only.
-3. Wave 3 (medieval-B, nature-B) from a base that holds wave 1. identity_9v with a real checkpoint: after step 7.
-4. Senior: value_weight rule is DONE (DECISIONS D55). Still open: S for the real
-   step-7 runs, after a GPU shakedown on real wave data. 5. p48 regression again after beam_value (timing run, alone, load < 1).
+**Practice run of step 7** (/home/arjun/pz-rehearsal, GPU, out/rehearsal/gpu1; kinds shield and rock_cluster): never a result, weights deleted. Still needed before a real
+step-7 run: this practice run clean, dataset `final`, registration row in DECISIONS.
 
 ## RESUME HERE (15 Dec ~19:45, Claude Opus 5.5) (superseded; details still valid)
 Start prompt (any model, any tool in T3 Code, folder /home/arjun/polyzero-m2):
