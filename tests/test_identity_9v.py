@@ -180,6 +180,9 @@ def test_planted_scalar_arm_1ulp_difference_fails(tmp_path, monkeypatch, overfit
 def test_planted_logp_1ulp_and_value_weight_checks(tmp_path, monkeypatch, overfit_ckpt):
     ckpt, _ = overfit_ckpt
     _patch_overfit_make(monkeypatch)
+    val_ckpt = tmp_path / "overfit_value.pt"
+    z = torch.load(ckpt, map_location="cpu", weights_only=False)
+    torch.save({**z, "stage": "value"}, val_ckpt)
 
     # A beam stub without value_weight -> non-zero weight must fail clearly.
     monkeypatch.setattr(
@@ -188,7 +191,7 @@ def test_planted_logp_1ulp_and_value_weight_checks(tmp_path, monkeypatch, overfi
     )
     with pytest.raises(SystemExit, match="value_weight"):
         identity_9v.main([
-            "--ckpt", str(ckpt), "--out", str(tmp_path / "vw_err"),
+            "--ckpt", str(val_ckpt), "--out", str(tmp_path / "vw_err"),
             "--set", "seven", "--limit", "1", "--value-weight", "1.0", "--smoke",
         ])
 
@@ -209,7 +212,7 @@ def test_planted_logp_1ulp_and_value_weight_checks(tmp_path, monkeypatch, overfi
     monkeypatch.setattr(decode_v1, "beam", fake_beam)
     out = tmp_path / "vw_diff"
     rc = identity_9v.main([
-        "--ckpt", str(ckpt), "--out", str(out), "--set", "seven", "--limit", "1",
+        "--ckpt", str(val_ckpt), "--out", str(out), "--set", "seven", "--limit", "1",
         "--b", "2", "--k", "2", "--value-weight", "1.0", "--threads", "2", "--smoke",
     ])
     assert rc == 6
@@ -315,10 +318,12 @@ def test_smoke_with_not_usable_eval_rows_still_runs_and_prefixes_smoke(
 def test_smoke_with_real_value_weight_passes(tmp_path, monkeypatch, overfit_ckpt):
     ckpt, _ = overfit_ckpt
     _patch_overfit_make(monkeypatch)
+    val_ckpt = tmp_path / "overfit_value.pt"
+    torch.save({**torch.load(ckpt, map_location="cpu", weights_only=False), "stage": "value"}, val_ckpt)
     out = tmp_path / "smoke_vw"
 
     rc = identity_9v.main([
-        "--ckpt", str(ckpt), "--out", str(out), "--set", "seven", "--limit", "1",
+        "--ckpt", str(val_ckpt), "--out", str(out), "--set", "seven", "--limit", "1",
         "--b", "2", "--k", "2", "--value-weight", "1.0", "--threads", "2", "--smoke",
     ])
     assert rc == 0

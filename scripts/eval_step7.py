@@ -32,13 +32,19 @@ from polyzero.judge.soft import Target, score  # noqa: E402
 from polyzero.kernel import build  # noqa: E402
 from polyzero.model.brain_v1 import load_weights, make  # noqa: E402
 from polyzero.model.decode_v1 import TargetInfo, beam, greedy  # noqa: E402
+from polyzero.model import inputs  # noqa: E402
 from polyzero.model.provenance import provenance  # noqa: E402
 
 
-def val_a512(store_root, cfg, n=512):
+def val_a512(store_root, cfg, n=512, manifest=None, programs=None):
     from polyzero.data.store import Store
     from polyzero.gen import generate
     from polyzero.kernel import width_nf
+    try:
+        inputs.check_store_manifest(store_root, manifest=manifest, programs=programs, splits=("val_a",),
+                                    require_complete=True, allow_empty=False)
+    except ValueError as e:
+        raise SystemExit(f"refusing: {e}") from None
     cells = defaultdict(list)
     for r in Store(store_root).records("program"):
         if r["split"] == "val_a":
@@ -82,12 +88,12 @@ def _row(name, prog, cfg, t0, finished, toks, why, **extra):
         scores = _verify(finished, prog, cfg)
         # Compare before rounding. Completions are in descending score order, so the first tie wins.
         rank = max(range(len(scores)), key=lambda i: scores[i][0])
-        iou0 = round(scores[0][0], 5)
+        iou0 = float(scores[0][0])
         iou, raw, gate, why = scores[rank]
         toks, got = finished[rank][-2:]
     if extra:
         extra.update(n_finished=len(finished), best_rank=rank, iou_rank0=iou0)
-    return {"name": name, "iou": round(iou, 5), "raw_iou": raw, "gate": gate, "error": why, "tokens": len(toks),
+    return {"name": name, "iou": float(iou), "raw_iou": raw, "gate": gate, "error": why, "tokens": len(toks),
             "parts": None if got is None else len(got.parts), "seconds": round(time.time() - t0, 2), **extra}
 
 
@@ -115,6 +121,8 @@ def main():
     ap.add_argument("--ckpt", required=True)
     ap.add_argument("--set", required=True, choices=["seven", "val_a512"])
     ap.add_argument("--store", default="out/step7/pre")
+    ap.add_argument("--manifest", default=None)
+    ap.add_argument("--programs", default=None)
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--decoder", choices=["greedy", "beam"], default="greedy")
     ap.add_argument("--beam-b", type=int, default=8)
@@ -125,6 +133,10 @@ def main():
     a = ap.parse_args()
     if torch.cuda.is_available():
         raise SystemExit("refusing: hide the GPU (evaluation runs fp32 on CPU)")
+    try:
+        inputs.refuse_held_out(a.ckpt, a.store, a.out, a.manifest, a.programs)
+    except ValueError as e:
+        raise SystemExit(f"refusing: {e}") from None
     if not math.isfinite(a.value_weight) or a.value_weight < 0:
         raise SystemExit("refusing: --value-weight must be finite and >= 0")
     if a.decoder == "greedy" and a.value_weight != 0.0:
@@ -136,9 +148,14 @@ def main():
     missing = load_weights(model, z["model"])
     if a.decoder == "beam" and a.value_weight > 0 and any(k.startswith("leaf.") or k == "value_q" for k in missing):
         raise SystemExit(f"refusing: --value-weight > 0 but checkpoint lacks value weights ({missing[:3]})")
+    if a.decoder == "beam":
+        try:
+            inputs.check_value_stage(z, a.value_weight)
+        except ValueError as e:
+            raise SystemExit(f"refusing: {e}") from None
     model.eval()
     progs = ([(p.stem, ir.load(p)) for p in sorted((ROOT / "examples").glob("[0-9a-z]*.yaml"))]
-             if a.set == "seven" else val_a512(a.store, cfg))
+             if a.set == "seven" else val_a512(a.store, cfg, manifest=a.manifest, programs=a.programs))
     out = Path(a.out)
     if out.exists():
         raise SystemExit(f"{out} exists")
