@@ -39,8 +39,12 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from polyzero.gen.judge_fast import (
+    CANARY_OFFSET, collect_measures, evaluate as crosscheck, near_limit, with_job as _with_job, xcheck_by_job,
+)
+
 PRESET_SHARE = {"plain": 0.20, "varied": 0.50, "hard": 0.30}
-HELD_OFFSET, CANARY_OFFSET = 1_000_000, 2_000_000
+HELD_OFFSET = 1_000_000
 SPLITS = [("train", range(0, 36)), ("val_a", range(36, 37)), ("val_b", range(37, 38)), ("test", range(38, 40))]
 SHELL_MAX = 0.90
 SHELL_FLAG_RATE = 0.05
@@ -60,11 +64,6 @@ def kinds_v1():
 
 
 _CFG = None
-_MEASURES = []  # hidden.measure results of the current evaluate() (native runs: the near-limit cross-check rule)
-NEAR = 0.9      # a passing row with a hidden measure >= NEAR x its limit is cross-checked on torch (ruling Q1)
-XCHECK_MOD = 32
-HIDDEN_LIMITS = (("enclosed_area", "max_enclosed_area_fraction"), ("shell", "max_shell_fraction"),
-                 ("coincident_shell", "max_coincident_shell_fraction"), ("overlap", "max_same_part_overlap"))
 
 
 def _init(judge_raster="torch"):
@@ -72,38 +71,9 @@ def _init(judge_raster="torch"):
     import torch
     torch.set_num_threads(1)  # advisor ruling Q2: one thread per worker (rows must not depend on the worker count)
     from polyzero.gen.grammar import config
-    from polyzero.judge import hidden
     from polyzero.render import raster
     _CFG = config()  # the generators' own config (as polyzero.gen.report)
     raster.set_backend(judge_raster)  # refused unless this script; native refuses a stale / absent library
-    if not getattr(hidden.measure, "_pz_recorded", False):
-        measure = hidden.measure
-
-        def recorded(parts, cfg, dev=None):  # observation only: the value the Judge computed, unchanged
-            m = measure(parts, cfg, dev)
-            _MEASURES.append(m)
-            return m
-
-        recorded._pz_recorded = True
-        hidden.measure = recorded
-
-
-def xcheck_by_job(job):
-    """Deterministic, by job (not by worker order): sha256(job) mod 32 == 0, and every canary-stream job."""
-    k, b, p, s = job[:4]
-    return s >= CANARY_OFFSET or int(hashlib.sha256(json.dumps([k, b, p, s]).encode()).hexdigest(), 16) % XCHECK_MOD == 0
-
-
-def near_limit(measures, cfg):
-    h = cfg["hidden"]
-    return any(m[key] >= NEAR * h[lim] for m in measures for key, lim in HIDDEN_LIMITS)
-
-
-def _with_job(err, job):
-    from polyzero.render import raster
-    tag = f"{job[:4]}"
-    msg = str(err)
-    return err if tag in msg else raster.RasterMismatch(f"{msg} (job {tag})")
 
 
 def evaluate(job):
@@ -111,35 +81,11 @@ def evaluate(job):
     cross-check rule of ruling Q1 re-runs the job with backend "both" (raw buffers compared, torch's used) when
     xcheck_by_job, force_both, or the native row passed within 10 % of a hidden limit; a different row or buffer raises
     RasterMismatch, which voids the run."""
-    from polyzero.render import raster
-    try:
-        if raster.backend() == "torch":
-            return _evaluate(job)
-        force = len(job) > 4 and job[4]
-        if force or xcheck_by_job(job):
-            return dict(_both(job), xcheck="canary" if force or job[3] >= CANARY_OFFSET else "hash")
-        _MEASURES.clear()
-        row = _evaluate(job)
-        if row["ok"] and near_limit(_MEASURES, _CFG):
-            ref = _both(job)
-            if ref != row:
-                raise raster.RasterMismatch(f"row differs on torch: {job[:4]}")
-            row = dict(row, xcheck="near_limit")
-        return row
-    except raster.RasterMismatch as e:
-        raise _with_job(e, job) from None
+    row, reason = crosscheck(job, _evaluate, _CFG, pass_field="ok", force=len(job) > 4 and job[4])
+    return dict(row, xcheck=reason) if reason is not None else row
 
 
-def _both(job):
-    from polyzero.render import raster
-    raster.set_backend("both")
-    try:
-        return _evaluate(job)
-    finally:
-        raster.set_backend("native")
-
-
-def _check_frozen_codec(nf, cfg):
+def _check_frozen_codec(nf, cfg, measures):
     """Validate `nf` with the frozen table codec: encode, decode, table/legality/rule-B width masks, build, gates.
 
     Returns None when valid, or a specific reason string; propagates RasterMismatch.
@@ -223,9 +169,9 @@ def _check_frozen_codec(nf, cfg):
     except Exception:  # noqa: BLE001
         return "codec:build"
     try:
-        start_m = len(_MEASURES)
+        start_m = len(measures)
         dec_fails = check(dec_parts, dec, cfg)
-        dec_measures = _MEASURES[start_m:]
+        dec_measures = measures[start_m:]
         if not dec_fails and not dec_measures and dec_parts:
             dec_measures = [hidden.measure(dec_parts, cfg)]
     except raster.RasterMismatch:
@@ -239,10 +185,13 @@ def _check_frozen_codec(nf, cfg):
     return None
 
 
-def _evaluate(job):
+def _evaluate(job, measures=None):
     """(kind, budget, preset, seed[, force_both[, corrupt]]) -> row. ok = generated, all Judge gates pass,
     shell <= 0.90, width NF is normal and still passes the gates, and the NF program's frozen table codec round trip
     passes legality, rule-B width masks, build and gates."""
+    if measures is None:
+        with collect_measures() as observed:
+            return _evaluate(job, observed)
     from polyzero import ir
     from polyzero.data.corrupt import CORRUPTIONS, NotApplicable
     from polyzero.gen import generate
@@ -260,9 +209,9 @@ def _evaluate(job):
         if corruption is not None:
             prog = CORRUPTIONS[corruption](prog, _CFG)
         parts = build(prog, _CFG)
-        start_m = len(_MEASURES)
+        start_m = len(measures)
         fails = [f.code for f in check(parts, prog, _CFG)]
-        prog_measures = _MEASURES[start_m:]
+        prog_measures = measures[start_m:]
         if not fails and not prog_measures and parts:
             prog_measures = [hidden.measure(parts, _CFG)]
     except NotApplicable:
@@ -287,9 +236,9 @@ def _evaluate(job):
     row["nf_repairs"] = int(sum(v for v in counts.values()))
     try:
         nf_parts = build(nf, _CFG)
-        start_m = len(_MEASURES)
+        start_m = len(measures)
         nf_fails = check(nf_parts, nf, _CFG)
-        nf_measures = _MEASURES[start_m:]
+        nf_measures = measures[start_m:]
         if not nf_fails and not nf_measures and nf_parts:
             nf_measures = [hidden.measure(nf_parts, _CFG)]
     except raster.RasterMismatch as e:
@@ -301,7 +250,7 @@ def _evaluate(job):
         row.update(ok=False, reason="shell_filter")
         return row
     try:
-        codec_err = _check_frozen_codec(nf, _CFG)
+        codec_err = _check_frozen_codec(nf, _CFG, measures)
     except raster.RasterMismatch as e:
         raise _with_job(e, job) from None
     if codec_err is not None:

@@ -1,9 +1,9 @@
-"""D52 O2: the optional native (Rust, C ABI) hot path for SEARCH ONLY (D52 9(i)).
+"""The optional native (Rust, C ABI) hot paths for D52 O2, D52 9(i) and D56.
 
 Loaded with ctypes from native/target/release (or $POLYZERO_NATIVE_LIB); std-only Rust, no Python-ABI tie, no
 runtime dependency. Absent, unbuilt, stale (ABI version or source hash differ) or disabled ($POLYZERO_NATIVE=0):
-`lib()` is None and every caller keeps its Python path, which stays the reference (the judge, dataset records and
-final outputs never use this module; reference builders refuse a native cache).
+`lib()` is None. The raster and hidden Judge opt-ins refuse an unavailable library. Reference builds refuse
+the native kernel cache.
 
 The native kernel step (`Arm`) is exact: the same bytes and the same errors as build._local's Python step, or a
 counted fallback to that Python step (a numpy BLAS decision inside its guard band, a too-wide width the D22
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-ABI_VERSION = 1
+ABI_VERSION = 2
 _LIB = None
 _TRIED = False
 _WHY = None
@@ -99,6 +99,11 @@ def lib():
     L.pz_raster_keys.restype = _I64
     L.pz_raster_keys.argtypes = [_I64, _I64, f32p, f32p, f32p, i64p, f32p, f32p, _I64, ctypes.c_float, _I64,
                                  ctypes.c_float, i64p]
+    L.pz_hidden_winding_vectors.restype = None
+    L.pz_hidden_winding_vectors.argtypes = [ctypes.c_size_t, ctypes.c_size_t, _VP, _VP,
+                                            ctypes.POINTER(_VP), ctypes.POINTER(_VP)]
+    L.pz_hidden_distances.restype = None
+    L.pz_hidden_distances.argtypes = [ctypes.c_size_t, ctypes.c_size_t, _VP, _VP, _VP, _VP]
     L.pz_set_gelsd.restype = None
     L.pz_set_gelsd.argtypes = [ctypes.c_size_t]
     L.pz_mesh_new.restype = _VP
@@ -159,6 +164,38 @@ def raster_keys(px, py, pz, counts, zlow, zspan, res, eps, id_bits, levels_m1):
                      _ptr(counts, ctypes.c_int64), _ptr(zlow, ctypes.c_float), _ptr(zspan, ctypes.c_float),
                      res, float(np.float32(eps)), id_bits, float(np.float32(levels_m1)), _ptr(out, ctypes.c_int64))
     return out
+
+
+def _hidden_inputs(points, tri):
+    L = lib()
+    if L is None:
+        raise RuntimeError(f"native hidden geometry unavailable: {why_not()}")
+    if points.ndim != 2 or points.shape[1] != 3 or tri.ndim != 3 or tri.shape[1:] != (3, 3):
+        raise ValueError("hidden geometry: expected points (m, 3) and triangles (n, 3, 3)")
+    if points.dtype != np.float64 or tri.dtype != np.float64:
+        raise ValueError("hidden geometry: expected float64")
+    return L, np.require(points, requirements=("C", "A")), np.require(tri, requirements=("C", "A"))
+
+
+def hidden_winding_vectors(points, tri):
+    L, points, tri = _hidden_inputs(points, tri)
+    m, n = len(points), len(tri)
+    vectors = tuple(np.empty((m, n, 3)) for _ in range(4))
+    lengths = tuple(np.empty((m, n)) for _ in range(3))
+    if m and n:
+        L.pz_hidden_winding_vectors(m, n, points.ctypes.data, tri.ctypes.data,
+                                    (_VP * 4)(*(v.ctypes.data for v in vectors)),
+                                    (_VP * 3)(*(v.ctypes.data for v in lengths)))
+    return vectors, lengths
+
+
+def hidden_distances(points, tri):
+    L, points, tri = _hidden_inputs(points, tri)
+    shape = (len(points), len(tri))
+    distance, inside = np.empty(shape), np.empty(shape, dtype=bool)
+    if distance.size:
+        L.pz_hidden_distances(*shape, points.ctypes.data, tri.ctypes.data, distance.ctypes.data, inside.ctypes.data)
+    return distance, inside
 
 
 # ---------------------------------------------------------------- the kernel step

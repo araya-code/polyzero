@@ -14,6 +14,7 @@ Per kind x budget x preset over seeds 0..N-1:
   contact sheets (16 random yielded samples per kind), YAML bytes per program, generation programs/s on
   `workers` processes (one thread each).
 Writes report.md, report.json, rows.jsonl, sheet_<kind>.png and samples/*.yaml under --out.
+Use --judge-hidden native --judge-raster native to opt in to the exact D56 fast paths.
 Use --merge DIR[:kind,kind] DIR[:kind] ... to report on combined part runs.
 """
 import argparse
@@ -38,9 +39,14 @@ GEN = Path(__file__).resolve().parent
 ACTIONS = GEN.parent / "model" / "actions.py"
 
 
-def _init():
+def _init(judge_raster="torch", judge_hidden="numpy"):
     import torch
+    from . import judge_fast
+    from ..render import raster
+
     torch.set_num_threads(1)
+    raster.set_backend(judge_raster)
+    judge_fast.set_backend(judge_hidden)
 
 
 def _yaml_bytes(program):
@@ -90,6 +96,7 @@ def evaluate(job):
     from ..kernel import build
     from ..model.actions import decode, encode
     from ..render import camera_rig, frame, triangle_soup
+    from ..render.raster import RasterMismatch
     from . import generate
     from .grammar import GenError, config, contact_assert, flush_faces, tris_of
 
@@ -99,6 +106,8 @@ def evaluate(job):
     t0 = time.perf_counter()
     try:
         prog = generate(kind, budget, preset, seed, cfg)
+    except RasterMismatch:
+        raise
     except Exception as e:  # noqa: BLE001 - every generator failure is a yield miss, recorded by type
         row.update(built=False, error=f"{type(e).__name__}: {e}"[:160], gen_s=time.perf_counter() - t0)
         return row
@@ -133,9 +142,22 @@ def evaluate(job):
         iou = mean_iou(silhouettes(parts, views, cfg), silhouettes(dparts, views, cfg), orbit)
         row["codec"] = {"ok": True, "tokens": len(tokens), "iou": iou, "gates": not dfails,
                         "failures": sorted(dict.fromkeys(f.code for f in dfails))}
+    except RasterMismatch:
+        raise
     except Exception as e:  # noqa: BLE001
         row["codec"] = {"ok": False, "error": f"{type(e).__name__}: {e}"[:160], "iou": 0.0, "gates": False}
     return row
+
+
+def _report_row(job, _measures):
+    return evaluate(job)
+
+
+def _evaluate_job(job):
+    from . import judge_fast
+    from .grammar import config
+
+    return judge_fast.evaluate(job, _report_row, config(), pass_field="yielded", timing_fields=("gen_s",))
 
 
 def gate_row(job):
@@ -435,8 +457,13 @@ def _merge_parts(specs):
                 raise ValueError(f"{folder}: no rows for kind {kind!r}")
         if not counts:
             raise ValueError(f"{folder}: no rows")
-        parts.append({"folder": folder, "kinds": sorted(counts), "rows": sum(counts.values()),
-                      "workers": meta["workers"], "throughput": meta["throughput"]})
+        part = {"folder": folder, "kinds": sorted(counts), "rows": sum(counts.values()),
+                "workers": meta["workers"], "throughput": meta["throughput"]}
+        if "native" in meta:
+            for key in ("judge_raster", "judge_hidden", "native", "xcheck_counts"):
+                if key in meta:
+                    part[key] = meta[key]
+        parts.append(part)
 
     expected = dict.fromkeys(_cells(code))
     actual = Counter(key[:3] for key in rows)
@@ -478,8 +505,12 @@ def main(argv=None):
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--kinds", default="")
     ap.add_argument("--throughput-seeds", type=int, default=20)
+    ap.add_argument("--judge-raster", choices=("torch", "native"), default="torch")
+    ap.add_argument("--judge-hidden", choices=("numpy", "native"), default="numpy")
     ap.add_argument("--merge", nargs="+", metavar="DIR[:KIND,...]", help="combine generator part runs")
     a = ap.parse_args(argv)
+    if a.judge_hidden == "native" and a.judge_raster != "native":
+        ap.error("--judge-hidden native requires --judge-raster native for cross-checking")
     from . import registry
     from .grammar import config
     cfg = config()
@@ -494,6 +525,17 @@ def main(argv=None):
         return verdict
     if a.workers > 4:
         raise SystemExit("at most 4 workers")
+    from . import judge_fast
+    from ..render.raster import RasterMismatch
+
+    provenance = None
+    if "native" in (a.judge_raster, a.judge_hidden):
+        from .. import native
+        if not judge_fast.report_caller():
+            ap.exit(1, "native Judge backends require python -m polyzero.gen.report\n")
+        if native.lib() is None:
+            ap.exit(1, f"native Judge unavailable: {native.why_not()}\n")
+        provenance = native.provenance()
     out.mkdir(parents=True, exist_ok=True)
     cells = _cells([k for k in a.kinds.split(",") if k])
     kinds = registry()
@@ -502,20 +544,28 @@ def main(argv=None):
     ctx = mp.get_context("spawn")
     t0 = time.time()
     rows = []
-    with ctx.Pool(a.workers, initializer=_init) as pool:
-        for i, row in enumerate(pool.imap_unordered(evaluate, jobs, chunksize=4)):
-            rows.append(row)
-            if (i + 1) % 250 == 0:
-                print(f"{i + 1}/{len(jobs)} {time.time() - t0:.0f}s", flush=True)
-        wall = time.time() - t0
-        tjobs = [(k, b, p, s) for (k, b, p) in cells for s in range(a.throughput_seeds)]
-        t1 = time.time()
-        times = pool.map(gen_only, tjobs, chunksize=4)
-        twall = time.time() - t1
+    xchecks = Counter(none=0, hash=0, near_limit=0)
+    try:
+        with ctx.Pool(a.workers, initializer=_init, initargs=(a.judge_raster, a.judge_hidden)) as pool:
+            for i, (row, reason) in enumerate(pool.imap_unordered(_evaluate_job, jobs, chunksize=4)):
+                rows.append(row)
+                xchecks[reason or "none"] += 1
+                if (i + 1) % 250 == 0:
+                    print(f"{i + 1}/{len(jobs)} {time.time() - t0:.0f}s", flush=True)
+            wall = time.time() - t0
+            tjobs = [(k, b, p, s) for (k, b, p) in cells for s in range(a.throughput_seeds)]
+            t1 = time.time()
+            times = pool.map(gen_only, tjobs, chunksize=4)
+            twall = time.time() - t1
+    except RasterMismatch as exc:
+        ap.exit(1, f"report void: {exc}\n")
     meta = {"seeds": a.seeds, "workers": a.workers, "pythonhashseed": os.environ.get("PYTHONHASHSEED"),
             "wall_s": wall, "actions_sha256": hashlib.sha256(ACTIONS.read_bytes()).hexdigest(),
+            "judge_raster": a.judge_raster, "judge_hidden": a.judge_hidden, "xcheck_counts": dict(xchecks),
             "throughput": {"n": len(tjobs), "wall_s": twall, "programs_per_s": len(tjobs) / max(twall, 1e-9),
                            "mean_s": float(np.mean(times))}}
+    if provenance is not None:
+        meta["native"] = provenance
     verdict = _write_report(rows, out, cfg, meta, code)
     print(json.dumps(verdict), f"wall {wall:.0f}s")
     return verdict
