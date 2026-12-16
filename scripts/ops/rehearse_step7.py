@@ -184,7 +184,8 @@ def _stage_commands(stage: str, out_dir: Path, args: argparse.Namespace) -> list
     cw = str(min(args.workers, 4))
     if stage == "candidates":
         return [[py, str(sc / "build_dataset_v0.py"), "candidates", "--out", str(ds), "--train", str(args.train),
-                 "--held", str(args.held), "--plain-probe", str(args.plain_probe), "--workers", str(args.workers), "--judge-raster", "native", "--allow-missing"]]
+                 "--held", str(args.held), "--plain-probe", str(args.plain_probe),
+                 "--workers", str(args.workers), "--judge-raster", "native", "--allow-missing"]]
     if stage == "final":
         return [[py, str(sc / "build_dataset_v0.py"), "final", "--out", str(ds)]]
     if stage == "precompute":

@@ -417,7 +417,7 @@ def test_generated_commands_match_real_parsers(tmp_path, monkeypatch):
     (ds / "manifest.json").write_text(json.dumps({"canaries_sha256": sha}))
 
     ns = argparse.Namespace(
-        train=90, preset="nano5", samples=2048, value_samples=1024,
+        train=90, held=24, plain_probe=16, preset="nano5", samples=2048, value_samples=1024,
         workers=3, threads=2, device="cpu", eval_limit=3,
     )
 
