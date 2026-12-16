@@ -84,7 +84,9 @@ Judge, legality, codec, gates, audits and training maths the senior still reads 
 **Full PC until Arjun says he is using it (Arjun, 16 Dec 01:10; replaces every earlier end time):** up to 6 workers and 5
 CPU-4 jobs at once, plus one GPU job (32 threads, but only 30 GB RAM: keep 3 GB free). When he says he is using the PC, switch to
 light load at once: the limits above (3 workers, 2 CPU-4 jobs), no GPU job, new jobs under `nice -n 19`. Timing runs still
-run alone. Quotas still hold. **Speed limit, measured 16 Dec 02:05:** 16 real cores and 30 GB RAM. All jobs
+run alone. Quotas still hold. **Plan by hardware first, then by tokens (Arjun, 16 Dec 08:50):** before a new task, count its report workers: at most 20 running in all (16 real cores), at
+least 4 GB RAM available after it starts. When the CPU is full, start only tasks that need thinking and little CPU (reviews, code, specs). Long reports go one kind
+at a time per lane; a job everybody waits for goes first. **Speed limit, measured 16 Dec 02:05:** 16 real cores and 30 GB RAM. All jobs
 together hold at most 16 busy processes of 1 to 1.6 GB, each with OMP_NUM_THREADS set. Above that everything slows down: at load 43 a
 test run had not finished after 11 minutes; at load 20 it took 2. So a burst is full at 16 processes, not at a number of tasks.
 
