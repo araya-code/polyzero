@@ -18,16 +18,16 @@ Wave 1 merged (16 kinds, reference hashes docs/m2/step6/kind_hashes_wave1.json);
 gen_writer_merge.py --check then merge, kind hash compare, dependent tests, push; delete docs/TASK.md, docs/WRITER_PROMPT.md, .pytest_cache in DEST first):
 - scifi-A MERGED 3df318c; nature-B MERGED (registry 28 kinds; nature family complete, coverage too). Reference hashes: docs/m2/step6/kind_hashes_wave2.json.
   Steps for the next set: fast_reports.sh, gen_writer_merge.py, scripts/ops/set_merge_checks.sh SLUG KIND..., report --merge into docs/m2/step6/gen_SLUG, commit, push.
-- medieval-B (/home/arjun/gen-writer-medieval-b, base 0d030ce): review faults fixed and checked; files are in the main checkout, NOT committed until its six fast reports (~/pz-fast/medieval_b) and merge checks pass.
-- scifi-B (-scifi-b, base 61d3ca8, Gemini 2): 4 of 6 kinds done. It has the fast report files in DEST: before its merge check put back DEST/out/base_files/* and remove DEST/polyzero/gen/judge_fast.py and DEST/native.
+- medieval-B (/home/arjun/gen-writer-medieval-b, base 0d030ce): review faults fixed and checked; bookshelf panel width fixed at 12:15 (1 mm flush noise; its new report: ~/pz-fast/medieval_b_bs/out/parts/bookshelf, use that one in the --merge); files are in the main checkout, NOT committed until its six fast reports (~/pz-fast/medieval_b) and merge checks pass.
+- scifi-B (-scifi-b, base 61d3ca8): all 6 kinds done at 30 seeds (98.9-100 %), audit harmless, no dead parameters, sheets good; Codex terra reviews it (12:25); then fast_reports. It has the fast report files in DEST: before its merge check put back DEST/out/base_files/* and remove DEST/polyzero/gen/judge_fast.py and DEST/native.
 - buildings-A (-buildings-a, base c9f5752, Sonnet): six 200-seed reports done, full tests run; then audit, review, merge.
-- buildings-B (-buildings-b, base e3f4787, Gemini 2, started 11:50): gazebo, stone_gateway, camp_tent, castle_wall_segment, utility_pole; the last set. Remove DEST/native before its merge check.
+- buildings-B (-buildings-b, base e3f4787): Gemini 2 hit its limit at 12:18 (back 16:31); Gemini 1 medium goes on: gazebo done, stone_gateway needs a fix (see-through gaps beside the arch), then camp_tent, castle_wall_segment, utility_pole, oil_derrick (held-out). The last set. Remove DEST/native before its merge check.
 
 **Fast reports are MERGED** (c433319, D56): 3.3x faster, same bytes (167 tests). Run them with `scripts/ops/fast_reports.sh DEST SLUG KIND...` (nohup). After a change in native/src:
 `cd native && ~/.cargo/bin/cargo build --release --offline`.
 
 **Practice run of step 7 is CLEAN** (16 Dec 11:24, GPU, 300 programs of 2 kinds, weights deleted, never a result; /home/arjun/pz-rehearsal/out/rehearsal/gpu1/summary.md): every stage exit 0,
-canaries 0 misses, identity 0 differences. It shows that candidates and value labels are the slow steps: task data_speed (docs/m2/tasks/data_speed.md, D57) to Codex. Still needed before a real
+canaries 0 misses, identity 0 differences. It shows that candidates and value labels are the slow steps: task data_speed (docs/m2/tasks/data_speed.md, D57) is DONE by Codex in worktree t3-60bfe0ce-ca22b4df6f94fa95: senior read it (no defect), Gemini review and an old/new label compare over 28 kinds run; merge with merge_task.sh after medieval-B. Real cost: about 3 CPU-s per candidate (half a day at 8 processes). Still needed before a real
 step-7 run: more generator sets, dataset `final`, registration row in DECISIONS.
 
 ## RESUME HERE (15 Dec ~19:45, Claude Opus 5.5) (superseded; details still valid)
