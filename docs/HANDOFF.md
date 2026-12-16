@@ -15,6 +15,13 @@ ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is 
 **All three step-7 fix tasks are MERGED** (fix_samples_labels, fix_gate_data, fix_trainers; docs/m2/step7_bughunt.md), also the `usable` guard: the trainers mark best.pt usable only
 after the end canary check; STOP D, D55 and 9(v) refuse any other checkpoint. Still no real step-7 run before: practice run, dataset `final`, registration row in DECISIONS.
 
+**Update 16 Dec 09:20 (wins over the lines below).** Senior's shell jobs: out/ops/senior_jobs.txt. Plan by hardware first (DELEGATION).
+- scifi-A: rover and starfighter pass at 200 seeds; Codex review found two dead parameters in mech_walker, Opus fixed them; its 200-seed report runs. After it: full
+  pytest tests/test_gen_scifi_a.py with Blender, then merge (gen_writer_merge.py scifi_vehicles A DEST --base c9f5752).
+- nature-B: writer ended, audit fine, Opus gave the tree_stump roots their taper; six 200-seed reports run in a chain (out/gen_nature_b/parts), Codex terra reviews. Then slow tests, merge (base 0d030ce).
+- buildings-A: cottage, lighthouse, then market_stall (third run) reports. medieval-B and scifi-B writers work. report_speed (Codex sol high, D56) makes the reports faster.
+- Practice run cpu2 in /home/arjun/pz-rehearsal (the first one found the quota-0 crash, fixed 52d9e69). New tool scripts/gen_dead_params.py: run it on every new set before its long reports.
+
 **Running (T3 child threads of the senior thread; their completion wakes it):**
 - rehearse_step7 MERGED and pushed 07:12 (614137e). The CPU practice run waits in the senior's shell (PID 350242, log
   scratchpad rehearse_cpu1.log) for a report to end and 8 GB RAM; it runs in /home/arjun/pz-rehearsal (sparse, no h1/h2), out/rehearsal/cpu1. GPU run after it.
