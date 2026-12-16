@@ -277,6 +277,112 @@ def test_native_rows_equal_torch_rows(monkeypatch):
     assert got[-1]["reason"].startswith("gate:duplicate_surface")
 
 
+@pytest.mark.slow
+def test_native_hidden_candidate_rows_equal_numpy(monkeypatch):
+    from time import process_time
+
+    from polyzero import native
+    if native.lib() is None:
+        pytest.skip(f"native library refused: {native.why_not()}")
+    monkeypatch.setattr(sys.modules["__main__"], "__file__", B.__file__, raising=False)
+    cells = [("rocket", "tiny"), ("pine_tree", "tiny"), ("treasure_chest", "tiny"), ("fence_section", "tiny")]
+    cpu = {"numpy": 0., "native": 0.}
+    try:
+        for kind, budget in cells:
+            for preset in B.PRESET_SHARE:
+                for seed in range(4):
+                    job = (kind, budget, preset, seed)
+                    rows = {}
+                    for backend in (("native", "numpy") if seed % 2 else ("numpy", "native")):
+                        B._init("native", backend)
+                        start = process_time()
+                        rows[backend] = B.evaluate(job)
+                        cpu[backend] += process_time() - start
+                    assert json.dumps(rows["native"], sort_keys=True) == json.dumps(rows["numpy"], sort_keys=True), job
+    finally:
+        B._init()
+    print("CPU-s/candidate", {backend: seconds / 48 for backend, seconds in cpu.items()})
+
+
+@pytest.mark.parametrize("args, message", [
+    (["candidates"], "requires --judge-raster native"),
+    (["topup", "--judge-raster", "native"], "only allowed for candidates"),
+    (["final", "--judge-raster", "native"], "only allowed for candidates"),
+])
+def test_dataset_rejects_unsupported_native_hidden(args, message, capsys):
+    with pytest.raises(SystemExit) as error:
+        B.main([*args, "--judge-hidden", "native"])
+    assert error.value.code == 2
+    assert message in capsys.readouterr().err
+
+
+def test_other_main_cannot_start_native_hidden_candidates(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys.modules["__main__"], "__file__", "scripts/value_labels.py", raising=False)
+    monkeypatch.setenv("PYTHONHASHSEED", "0")
+    out = tmp_path / "candidates"
+    with pytest.raises(SystemExit, match="requires scripts/build_dataset_v0.py as the main script"):
+        B.main(["candidates", "--out", str(out), "--judge-raster", "native", "--judge-hidden", "native"])
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("mode", ["near_limit", "offset_canary", "forced_canary"])
+def test_hidden_measure_mismatch_voids_candidates(tmp_path, monkeypatch, mode):
+    from types import SimpleNamespace
+    from polyzero import gen, native
+    from polyzero.gen import judge_fast
+    from polyzero.render import raster
+
+    monkeypatch.setattr(sys.modules["__main__"], "__file__", B.__file__, raising=False)
+    monkeypatch.setattr(gen, "registry", lambda: {"rocket": object()})
+    monkeypatch.setattr(B, "kinds_v1", lambda: ({"rocket": ("scifi", ["tiny"])}, {}))
+    monkeypatch.setattr(native, "lib", lambda: object())
+    monkeypatch.setattr(native, "provenance", lambda: {})
+    monkeypatch.setattr(judge_fast, "XCHECK_MOD", 2**256)
+    terminated = []
+
+    class Pool(_Pool):
+        def __init__(self, workers, initializer, initargs):
+            super().__init__()
+            initializer(*initargs)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            B._init()
+
+        def terminate(self):
+            terminated.append(True)
+
+    monkeypatch.setattr(B.mp, "get_context", lambda _: SimpleNamespace(Pool=Pool))
+    real_batch = B.evaluate_batch
+
+    def batch(pool, jobs):
+        if mode == "offset_canary":
+            jobs = [(k, b, p, s + B.CANARY_OFFSET) for k, b, p, s in jobs]
+        if mode == "forced_canary":
+            jobs = [(*job, True) for job in jobs]
+        real_batch(pool, jobs)
+        pytest.fail("the mismatched batch returned rows")
+
+    def evaluate(job, measures):
+        shell = B._CFG["hidden"]["max_shell_fraction"] * .95 if mode == "near_limit" else 0.
+        measures.append({"enclosed_area": 0., "shell": shell, "coincident_shell": 0., "overlap": 0.,
+                         "changed": judge_fast.backend() == "native"})
+        return _row(job[0], job[3], p=job[2], ok=mode == "near_limit")
+
+    monkeypatch.setattr(B, "evaluate_batch", batch)
+    monkeypatch.setattr(B, "_evaluate", evaluate)
+    (tmp_path / "candidates_meta.json").write_text("{}")
+    opts = SimpleNamespace(out=tmp_path, train=12, held=0, over=1., allow_missing=False, kinds=None,
+                           plain_probe=1, workers=1, judge_raster="native", judge_hidden="native")
+    with pytest.raises(raster.RasterMismatch, match="hidden measures differ"):
+        B.candidates(opts)
+    assert terminated == [True]
+    assert not (tmp_path / "candidates_meta.json").exists()
+    assert not (tmp_path / "canaries.jsonl").exists()
+
+
 @pytest.mark.parametrize("over", [1.0, 1.1])
 def test_topup_after_drops_gives_the_same_final_set_as_one_long_stream(monkeypatch, over):
     """Ruling Q3: a short candidates run + contamination drops + top-up = one long stream + the same drops."""
@@ -530,7 +636,7 @@ def test_candidate_completion_is_removed_first_and_published_last(tmp_path, monk
     canaries.write_text('{"old": "canaries"}\n')
     record.write_text(json.dumps(_meta(out, {})))
     opts = SimpleNamespace(out=str(out), drop=None, train=12, held=0, over=1.0, allow_missing=False,
-                           plain_probe=8, workers=1, judge_raster="torch", kinds=None)
+                           plain_probe=8, workers=1, judge_raster="torch", judge_hidden="numpy", kinds=None)
     assert B._completed_candidates(out)["quota"] == {}
 
     def interrupted():

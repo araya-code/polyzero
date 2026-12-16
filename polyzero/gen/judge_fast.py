@@ -1,4 +1,4 @@
-"""Report-only D56 geometry and shared D52 9(i)/D56 raster cross-checks."""
+"""D56/D57 geometry and shared Judge cross-checks."""
 
 import hashlib
 import json
@@ -21,10 +21,18 @@ HIDDEN_LIMITS = (("enclosed_area", "max_enclosed_area_fraction"), ("shell", "max
 _MEASURES = ContextVar("judge_crosscheck_measures", default=None)
 
 
+def _main_is(path):
+    main = getattr(sys.modules.get("__main__"), "__file__", None)
+    return main is not None and Path(main).resolve() == path
+
+
 def report_caller():
     """Match the installed report module as __main__, including its spawned workers."""
-    main = getattr(sys.modules.get("__main__"), "__file__", None)
-    return main is not None and Path(main).resolve() == Path(__file__).resolve().with_name("report.py")
+    return _main_is(Path(__file__).resolve().with_name("report.py"))
+
+
+def candidates_caller():
+    return _main_is(Path(__file__).resolve().parents[2] / "scripts" / "build_dataset_v0.py")
 
 
 # Measure resolves these helpers in the frozen Judge module at call time.
@@ -37,11 +45,12 @@ def backend():
 
 
 def set_backend(name):
-    """Opt in to exact geometry only from the generator report."""
+    """Opt in to exact geometry from the generator report or dataset candidates."""
     global _BACKEND
     if name == "native":
-        if not report_caller():
-            raise PermissionError("native hidden geometry is for polyzero.gen.report (D56)")
+        if not (report_caller() or candidates_caller()):
+            raise PermissionError("native hidden geometry is for polyzero.gen.report and "
+                                  "scripts/build_dataset_v0.py (D56/D57)")
         from .. import native
         if native.lib() is None:
             raise RuntimeError(f"native hidden geometry unavailable: {native.why_not()}")

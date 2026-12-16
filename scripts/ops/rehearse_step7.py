@@ -185,7 +185,8 @@ def _stage_commands(stage: str, out_dir: Path, args: argparse.Namespace) -> list
     if stage == "candidates":
         return [[py, str(sc / "build_dataset_v0.py"), "candidates", "--out", str(ds), "--train", str(args.train),
                  "--held", str(args.held), "--plain-probe", str(args.plain_probe),
-                 "--workers", str(args.workers), "--judge-raster", "native", "--allow-missing",
+                 "--workers", str(args.workers), "--judge-raster", "native", "--judge-hidden", args.judge_hidden,
+                 "--allow-missing",
                  *(["--kinds", *args.kinds] if args.kinds else [])]]
     if stage == "final":
         return [[py, str(sc / "build_dataset_v0.py"), "final", "--out", str(ds)]]
@@ -553,6 +554,7 @@ def main(argv=None):
     ap.add_argument("--kinds", nargs="+", help="only these train kinds. val_a is seed 36 of every 40, so a cell needs 37 "
                     "seeds: use --train 150 or more per kind, or few kinds (shield rock_cluster with --train 300)")
     ap.add_argument("--plain-probe", type=int, default=16, help="probe seeds per plain cell (the real build: 200)")
+    ap.add_argument("--judge-hidden", choices=("numpy", "native"), default="numpy")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--device", default="cuda", choices=("cuda", "cpu"))

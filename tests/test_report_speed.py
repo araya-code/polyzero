@@ -186,9 +186,9 @@ def test_report_rows_match_through_both_judges(report_context, cell):
         assert _measure_bytes(row) == _measure_bytes(ref), job
 
 
-def test_only_the_report_main_can_enable_hidden(monkeypatch):
+def test_other_main_scripts_cannot_enable_hidden(monkeypatch):
     assert judge_fast.backend() == "numpy"
-    for path in ("scripts/build_dataset_v0.py", "/other/polyzero/gen/report.py"):
+    for path in ("scripts/value_labels.py", "/other/scripts/build_dataset_v0.py", "/other/polyzero/gen/report.py"):
         monkeypatch.setattr(sys.modules["__main__"], "__file__", path, raising=False)
         with pytest.raises(PermissionError, match="polyzero.gen.report"):
             judge_fast.set_backend("native")

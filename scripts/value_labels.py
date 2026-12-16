@@ -85,11 +85,11 @@ def _structural_siblings(tokens, t):
         yield "early_end", None
 
 
-def _convert(toks, i, table, cfg, c, *, from_end=None):
+def _convert(toks, i, table, cfg, c, *, from_end=None, op_prefix=None):
     from polyzero.model import actions as A
 
     pert = A.decode(toks, cfg)
-    converted = A.encode(pert, cfg, c=c, d=table[0]["D"], order=[p.name for p in pert.parts])
+    converted = A.encode(pert, cfg, c=c, d=table[0]["D"], order=[p.name for p in pert.parts], op_prefix=op_prefix)
     expected = table[i]
     j = i if from_end is None else len(converted) - from_end
     if not 0 <= j < len(converted) or (converted[j]["t"], _sub(converted[j])) != (expected["t"], _sub(expected)):
@@ -97,7 +97,7 @@ def _convert(toks, i, table, cfg, c, *, from_end=None):
     return converted[j]
 
 
-def _convert_child(toks, i, table, cfg, c):
+def _convert_child(toks, i, table, cfg, c, *, op_prefix=None):
     """Close the old-codec prefix using only the tokens needed to encode the child."""
     from polyzero.kernel.mesh import KernelError
     from polyzero.kernel.ops import rotation
@@ -117,7 +117,7 @@ def _convert_child(toks, i, table, cfg, c):
         prefix.append(toks[j])
     end = [{"t": "END"}]
     try:
-        return _convert(prefix + end, i, table, cfg, c, from_end=len(prefix) + 1 - i)
+        return _convert(prefix + end, i, table, cfg, c, from_end=len(prefix) + 1 - i, op_prefix=op_prefix)
     except (ValueError, ArithmeticError, KernelError):
         if toks[i]["t"] != "PRE":
             raise
@@ -161,19 +161,57 @@ def _legal_sibling(prefix, sib, cfg, t, mask, width_limit, *, raw=False):
     return True
 
 
-def label_program(name, prog, cfg, emp, c):
+def _target_distances(sil, distance):
+    """The Judge computes each orbit view independently on the same grid."""
+    first, unique, inverse = {}, [], []
+    for i, view in enumerate(sil.cpu().numpy()):
+        slot = first.setdefault(view.tobytes(), len(unique))
+        if slot == len(unique):
+            unique.append(i)
+        inverse.append(slot)
+    return distance(sil) if len(unique) == len(inverse) else distance(sil[unique])[inverse]
+
+
+def _cached_mask(mask, prefix, tt):
+    from polyzero.model import legality as L
+
+    masks = {}
+
+    def get(typ, field, rows):
+        key = typ, field, tuple(rows)
+        if key not in masks:
+            result = mask(typ, field, rows)
+            masks[key] = L.field_mask(prefix, typ, field, tt) if result is None else result
+        return masks[key]
+
+    return get
+
+
+def _shape_key(parts):
+    # Triangle order and exact vertices determine the Judge's depth, normals and silhouettes.
+    return tuple((part.mesh.verts.tobytes(), tuple(part.mesh.faces)) for part in parts)
+
+
+def label_program(name, prog, cfg, emp, c, *, reuse=True):
     """Convert STOP C siblings to the expert's table codec, then label the resulting program."""
     from polyzero.judge.soft import Target, score
     from polyzero.kernel import build
+    from polyzero.kernel.build import BuildCache
     from polyzero.model import actions as A, fields as F
     from polyzero.model.decode_v1 import TargetInfo, mask_fn_for, prefix_inputs, width_limits_for
     from polyzero.model.samples import expert_tokens
     from polyzero.model.value_data import child_inputs
 
-    tokens = A.encode(prog, cfg)  # the STOP C codec space of the frozen rule
-    table, expert = expert_tokens(prog, cfg, c)
-    built = build(expert, cfg)
-    target = Target(built, expert, cfg)
+    class LabelTarget(Target):
+        def _distance(self, sil):
+            return _target_distances(sil, super()._distance)
+
+    op_prefix = BuildCache(cfg, prefix=True).prefix if reuse else None
+    tokens = A.encode(prog, cfg, op_prefix=op_prefix)  # the STOP C codec space of the frozen rule
+    table, expert = expert_tokens(prog, cfg, c, op_prefix=op_prefix)
+    built = build(expert, cfg, prefix=op_prefix)
+    target = (LabelTarget if reuse else Target)(built, expert, cfg)
+    shapes = {}
     tt = F.table()
     tgt = TargetInfo.from_built(table[0], built, cfg)
     cache = {}
@@ -189,6 +227,8 @@ def label_program(name, prog, cfg, emp, c):
             state = prefix_inputs(prefix, tgt, cfg, tt, cache)
             limit = width_limits_for(prefix, state, cfg, tt)
             mask = mask_fn_for(prefix, state, cfg, tt, tt["parts_max"], width_limit=limit)
+            if reuse:
+                mask = _cached_mask(mask, prefix, tt)
 
         def check_child(kind, sib, suffix, old_tokens=None):
             row = {"name": name, "t": t, "class": cls, "kind": kind, "label": 0.0, "sibling": None}
@@ -199,11 +239,11 @@ def label_program(name, prog, cfg, emp, c):
                 try:
                     if not _legal_sibling(prefix, sib, cfg, tt, mask, limit, raw=True):
                         return dict(row, error="illegal")
-                    sib = _convert(old_tokens, t, table, cfg, c)
+                    sib = _convert(old_tokens, t, table, cfg, c, op_prefix=op_prefix)
                 except Exception as e:
                     error = type(e).__name__
                     try:
-                        sib = _convert_child(old_tokens, t, table, cfg, c)
+                        sib = _convert_child(old_tokens, t, table, cfg, c, op_prefix=op_prefix)
                     except Exception:
                         return dict(row, error="unshowable")
             try:
@@ -214,8 +254,14 @@ def label_program(name, prog, cfg, emp, c):
             if error is None:
                 try:
                     built_p = A.decode(prefix + [sib] + suffix, cfg, c=c)
-                    parts = build(built_p, cfg)
-                    label = round(float(score(parts, built_p, target, cfg, gates="none")["shape"]), 6)
+                    parts = build(built_p, cfg, prefix=op_prefix)
+                    key = _shape_key(parts) if reuse else None
+                    if key in shapes:
+                        label = shapes[key]
+                    else:
+                        label = round(float(score(parts, built_p, target, cfg, gates="none")["shape"]), 6)
+                        if reuse:
+                            shapes[key] = label
                     return dict(row, label=label, sibling=sib, error=None)
                 except Exception as e:  # A full-program failure may still have a showable child.
                     error = type(e).__name__
@@ -244,13 +290,13 @@ def label_program(name, prog, cfg, emp, c):
 _W = {}
 
 
-def _init():
+def _init(reuse=True):
     import torch
     torch.set_num_threads(1)
     from leaf_sibling_build import Empirical
     from polyzero.config import load_config
     from polyzero.model import fields as F
-    _W.update(cfg=load_config(), c=F.codec_options(F.table()),
+    _W.update(cfg=load_config(), c=F.codec_options(F.table()), reuse=reuse,
               emp=Empirical(json.loads((ROOT / HIST).read_bytes()), {}))
 
 
@@ -267,7 +313,7 @@ def _one(row):
                                       check=False)
         if ir.canonical_hash(nf, cfg) != row["hash"]:
             return rid, None, "hash_mismatch", time.process_time() - t0
-        rows = label_program(rid, nf, cfg, _W["emp"], _W["c"])
+        rows = label_program(rid, nf, cfg, _W["emp"], _W["c"], reuse=_W["reuse"])
     except Exception as e:  # noqa: BLE001 - counted
         return rid, None, f"error:{type(e).__name__}", time.process_time() - t0
     for r in rows:
@@ -318,7 +364,7 @@ def dataset_main(a):
                 "wall_s": round(time.time() - t0, 1), "workers": a.workers,
                 "programs_sha256": hashlib.sha256(programs.read_bytes()).hexdigest(),
                 "hist_sha256": HIST_SHA, "splits": sorted(splits), "smoke": bool(a.limit), "void": void,
-                "canaries_sha256": sha, "canary_checks": checks}
+                "canaries_sha256": sha, "canary_checks": checks, "reuse": not a.legacy}
         Path(str(out) + ".meta.json").write_text(json.dumps(meta, indent=1) + "\n")
         print(json.dumps(meta))
 
@@ -327,7 +373,8 @@ def dataset_main(a):
         raise SystemExit(4)
     with tempfile.TemporaryDirectory(dir=out.parent, prefix=".value-labels-") as tmp:
         pending = Path(tmp) / out.name
-        with mp.get_context("spawn").Pool(a.workers, initializer=_init) as pool, pending.open("w") as f:
+        with mp.get_context("spawn").Pool(a.workers, initializer=_init, initargs=(not a.legacy,)) as pool, \
+                pending.open("w") as f:
             for n, (_, got, err, sec) in enumerate(pool.imap(_one, rows, chunksize=2)):
                 cpu += sec
                 if err:
@@ -358,6 +405,7 @@ def main():
                     help="regenerate dataset rows and check NF hashes and the adjacent manifest's frozen canaries")
     ap.add_argument("--splits", default="train,val_a")
     ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--legacy", action="store_true", help="disable per-program label reuse (reference comparison)")
     a = ap.parse_args()
     if a.dataset:
         return dataset_main(a)
@@ -390,10 +438,11 @@ def main():
     counts = Counter()
     with out.open("w") as f:
         for name, prog in progs:
-            for r in label_program(name, prog, cfg, emp, c):
+            for r in label_program(name, prog, cfg, emp, c, reuse=not a.legacy):
                 counts[(r["kind"], r["error"] is not None)] += 1
                 f.write(json.dumps(r, sort_keys=True) + "\n")
-    meta = {"smoke": True, "counts": {f"{k}{' error' if e else ''}": v for (k, e), v in sorted(counts.items())}}
+    meta = {"smoke": True, "reuse": not a.legacy,
+            "counts": {f"{k}{' error' if e else ''}": v for (k, e), v in sorted(counts.items())}}
     Path(str(out) + ".meta.json").write_text(json.dumps(meta, indent=1) + "\n")
     print(json.dumps(meta))
 

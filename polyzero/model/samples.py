@@ -55,12 +55,12 @@ def _body_ops(part, pre_token):
     return out + rest
 
 
-def expert_tokens(prog, cfg, c=None):
+def expert_tokens(prog, cfg, c=None, *, op_prefix=None):
     """The table tokens of the built expert, in the decoded program's part order."""
     c = F.codec_options(F.table()) if c is None else c
-    dec = A.decode(A.encode(prog, cfg, c=c), cfg, c=c)
+    dec = A.decode(A.encode(prog, cfg, c=c, op_prefix=op_prefix), cfg, c=c)
     order = [p.name for p in dec.parts]
-    tokens = A.encode(dec, cfg, c=c, order=order)
+    tokens = A.encode(dec, cfg, c=c, order=order, op_prefix=op_prefix)
     indices = {name: i for i, name in enumerate(order)}
     headers = (tok for tok in tokens if tok["t"] == "PART")
     for tok, part in zip(headers, dec.parts, strict=True):
