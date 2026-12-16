@@ -40,3 +40,10 @@ every checkpoint written since the one before. So:
   in a real run (trainer side here; the other scripts in a follow-up if they are not covered).
 - The box clock does not count blocking checks (launch, end). Resume bit-equality must hold with background checks on.
 Tests: number of checks for a run with several new bests; best unusable before the end check and after a miss; crash between end check and publication, then resume.
+
+## Round 2 (Opus, 16 Dec): two changes, then done. Gemini accepted the rest; Opus read all of it and agrees.
+A. The canary ruling above.
+B. `validate_inputs` refuses a value store that lacks a val-A program, but value_precompute_step7.py drops a program without valid siblings, so one such program would
+   block every real value run. `value_precompute_step7.py` writes `skipped: {id: {split, reason}}` into value_meta.json; the trainer accepts a missing val-A program only when
+   it is listed there, refuses any unlisted one, refuses when more than 1 % of val-A is skipped, and logs the number in the start event. Tests for the three cases.
+Nothing else changes; the one-step equal-bytes proof and the resume tests must still pass. Last message at most 15 lines.
