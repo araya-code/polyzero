@@ -1,0 +1,50 @@
+{
+ "quad_drone/tiny": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "quad_drone/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "defense_turret/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "defense_turret/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "satellite/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "satellite/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "hover_tank/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "hover_tank/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "utility_robot/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "utility_robot/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "lunar_lander/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "lunar_lander/medium": {
+  "programs": 200,
+  "distinct": 200
+ }
+}
