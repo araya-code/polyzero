@@ -160,6 +160,7 @@ def main(argv=None):
     ap.add_argument("--batch", type=int, default=256)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--wd", type=float, default=0.05)
+    ap.add_argument("--box-h", type=float, default=6.0)
     ap.add_argument("--warmup", type=float, default=0.02)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--train-limit", type=int, default=0)
@@ -171,6 +172,8 @@ def main(argv=None):
     ap.add_argument("--canary-workers", type=int, default=4)
     ap.add_argument("--ck-every-s", type=float, default=1800.0)
     ap.add_argument("--no-canaries", action="store_true", help="smoke only: needs --val-split train")
+    ap.add_argument("--fixed-steps", action="store_true", help="run the full budget for a rate probe")
+    ap.add_argument("--select-mse-only", action="store_true", help="select on MSE even when rank metrics are undefined")
     ap.add_argument("--resume", action="store_true")
     add_input_args(ap)
     a = ap.parse_args(argv)
@@ -246,7 +249,13 @@ def train_run(a, ckpt, log, stack):
         emit(event="resume", provenance=prov, samples=state["step"] * a.batch, **state, **stream.state_dict())
     every, patience = max(1, steps // 50), max(1, int(0.15 * steps))
     t0, last_ck = time.monotonic() - state["wall"], time.monotonic()
+    state.setdefault("train_s", 0.0)
     while not state["done"]:
+        if time.monotonic() - t0 > a.box_h * 3600 * 1.1:
+            emit(event="box_overrun", step=state["step"])
+            state["done"] = True
+            break
+        step_start = time.monotonic()
         b, child, y = batch_inputs(model, stream.take(a.batch), dev)
         with torch.no_grad():
             _, _, h, pad = model(b)
@@ -264,17 +273,21 @@ def train_run(a, ckpt, log, stack):
         st = state["step"]
         best = None
         state["done"] = st == steps
-        if st % every == 0 or state["done"]:
+        evaluating = st % every == 0 or state["done"]
+        if evaluating and dev.type == "cuda":
+            torch.cuda.synchronize(dev)
+        state["train_s"] += time.monotonic() - step_start
+        if evaluating:
             canary.collect()
             mse, selectable = value_selection(predict(model, val, dev, a.batch), val_y, groups)
-            better = selectable and (state["best"] is None or mse < state["best"])
+            better = (selectable or a.select_mse_only) and (state["best"] is None or mse < state["best"])
             if better:
                 state["best"], state["best_step"] = mse, st
                 best = {"val_mse": mse, "preset": z["preset"], "policy": a.policy, "provenance": prov}
             emit(event="eval", step=st, samples=st * a.batch, val_mse=round(mse, 6), best=better,
-                 selectable=selectable, train_mse=round(float(loss.detach()), 6),
+                 selectable=selectable, train_s=state["train_s"], train_mse=round(float(loss.detach()), 6),
                  lr=sched.get_last_lr()[0], wall_s=round(time.monotonic() - t0, 1))
-            if st - state["best_step"] >= patience:
+            if not a.fixed_steps and st - state["best_step"] >= patience:
                 emit(event="early_stop", step=st, best_step=state["best_step"])
                 state["done"] = True
         timed = not state["done"] and time.monotonic() - last_ck > a.ck_every_s

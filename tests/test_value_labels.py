@@ -269,3 +269,16 @@ def test_dataset_canaries_gate_publication(tmp_path, monkeypatch, failure):
     meta = json.loads(Path(str(args.out) + ".meta.json").read_text())
     assert meta["void"] == (failure is not None)
     assert args.out.exists() == (failure is None)
+
+
+def test_one_sibling_is_original_rows_without_second_accepted():
+    prog = _program(_box())
+    real = A.encode(prog, CFG)[1]
+    choices = [dict(real, colour=1), dict(real, mirror="x"), dict(real, colour=2), dict(real, mirror="y")]
+    both = V.label_program("one-sibling", prog, CFG, Draw(*choices), C)
+    one = V.label_program("one-sibling", prog, CFG, Draw(*choices), C, same_siblings=1)
+    accepted = [r for r in both if r["t"] == 1 and r["kind"] == "same" and r["error"] != "illegal"]
+    assert len(accepted) == 2
+    expected = list(both)
+    expected.remove(accepted[1])
+    assert one == expected

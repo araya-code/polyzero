@@ -220,6 +220,7 @@ def main(argv=None):
     ap.add_argument("--warmup", type=float, default=0.02, help="share of S")
     ap.add_argument("--box-h", type=float, default=12.0)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--fixed-steps", action="store_true", help="run the full budget for a rate probe")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--val-split", default="val_a", choices=["val_a", "train"], help="train: smoke tests only")
     ap.add_argument("--canaries")
@@ -280,11 +281,13 @@ def train_run(a, ckpt, log, stack):
     every, patience = max(1, steps // 50), max(1, int(0.15 * steps))
     box = a.box_h * 3600 * 1.1
     t0, last_ck = time.monotonic() - state["wall"], time.monotonic()
+    state.setdefault("train_s", 0.0)
     while not state["done"]:
         if time.monotonic() - t0 > box:
             emit(event="box_overrun", step=state["step"])
             state["done"] = True
             break
+        step_start = time.monotonic()
         b, y, m = collate(stream.take(a.batch))
         b, y, m = to(b, dev), to(y, dev), to(m, dev)
         with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=a.bf16):
@@ -301,17 +304,27 @@ def train_run(a, ckpt, log, stack):
         st = state["step"]
         best = None
         state["done"] = st == steps
-        if st % every == 0 or state["done"]:
+        evaluating = st % every == 0 or state["done"]
+        if evaluating and dev.type == "cuda":
+            torch.cuda.synchronize(dev)
+        state["train_s"] += time.monotonic() - step_start
+        if evaluating:
             canary.collect()
-            v = evaluate(model, val, dev, a.batch, bf16=False)
+            try:
+                v = evaluate(model, val, dev, a.batch, bf16=False)
+            except ValueError as exc:
+                if a.fixed_steps and a.bf16 and "non-finite" in str(exc):
+                    emit(event="nan", step=st)
+                    raise SystemExit(3) from exc
+                raise
             better = state["best"] is None or v < state["best"]
             if better:
                 state["best"], state["best_step"] = v, st
                 best = {"val_nll": v, "preset": a.preset, "provenance": prov}
             emit(event="eval", step=st, samples=st * a.batch, val_nll_per_token=round(v, 5), best=better,
-                 train_total=round(float(o["total"].detach()), 5), lr=sched.get_last_lr()[0],
+                 exact_val_nll=v, train_s=state["train_s"], train_total=round(float(o["total"].detach()), 5), lr=sched.get_last_lr()[0],
                  wall_s=round(time.monotonic() - t0, 1))
-            if st - state["best_step"] >= patience:
+            if not a.fixed_steps and st - state["best_step"] >= patience:
                 emit(event="early_stop", step=st, best_step=state["best_step"])
                 state["done"] = True
         timed = not state["done"] and time.monotonic() - last_ck > a.ck_every_s
