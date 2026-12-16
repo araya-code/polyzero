@@ -1,0 +1,50 @@
+{
+ "cargo_freighter/small": {
+  "programs": 200,
+  "distinct": 199
+ },
+ "cargo_freighter/medium": {
+  "programs": 200,
+  "distinct": 199
+ },
+ "hover_bike/tiny": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "hover_bike/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "hover_car/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "hover_car/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "mech_walker/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "mech_walker/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "planetary_rover/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "planetary_rover/medium": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "starfighter/small": {
+  "programs": 200,
+  "distinct": 200
+ },
+ "starfighter/medium": {
+  "programs": 200,
+  "distinct": 200
+ }
+}

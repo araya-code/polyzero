@@ -16,13 +16,15 @@ Wave 1 merged (16 kinds, reference hashes docs/m2/step6/kind_hashes_wave1.json);
 
 **Generator sets** (each: gen_dead_params.py scan, gen_writer_audit.py, look at the sheets, 200-seed reports, full tests with Blender, Codex terra medium review,
 gen_writer_merge.py --check then merge, kind hash compare, dependent tests, push; delete docs/TASK.md, docs/WRITER_PROMPT.md, .pytest_cache in DEST first):
-- scifi-A (/home/arjun/gen-writer-scifi-a, base c9f5752): reports PASS, review done and its faults fixed; full tests run in the senior's shell. Then MERGE (scifi_vehicles A).
-- nature-B (/home/arjun/gen-writer-nature-b, base 0d030ce): audit and review done, faults fixed; six 200-seed reports run in a chain. Then full tests, merge.
-- medieval-B (-medieval-b, base 0d030ce, Gemini 1), scifi-B (-scifi-b, base 61d3ca8, Gemini 2), buildings-A (-buildings-a, base c9f5752, Sonnet): writers work.
+- scifi-A MERGED 3df318c (registry 22 kinds).
+- nature-B (/home/arjun/gen-writer-nature-b, base 0d030ce): audit and review done, faults fixed; tree_stump and mushroom_cluster pass at 200 seeds (DEST/out/gen_nature_b/parts),
+  the other four run on the fast path (~/pz-fast/nature_b, scripts/ops/fast_reports.sh). Then full tests, merge.
+- medieval-B (-medieval-b, base 0d030ce): audit fine; Codex REJECTED (hourglass gap, bookshelf fill, plain not plain, codec test skips); writer (Gemini 1) fixes. Then fast reports, short re-check, merge.
+- scifi-B (-scifi-b, base 61d3ca8, Gemini 2), buildings-A (-buildings-a, base c9f5752, Sonnet): writers work.
 - buildings-B: start only when reports have freed the CPU.
 
-**report_speed** (Codex sol high, worktree t3-af2906b0-270244db6c6c6827): 3.5x faster reports, same bytes. Opus read it all; sent back because it edited the frozen
-polyzero/judge files. The fast code must move to polyzero/gen/judge_fast.py (D56). After the merge: cargo build --release in native/, then use the fast options for all long reports.
+**Fast reports are MERGED** (c433319, D56): 3.3x faster, same bytes (167 tests). Run them with `scripts/ops/fast_reports.sh DEST SLUG KIND...` (nohup). After a change in native/src:
+`cd native && ~/.cargo/bin/cargo build --release --offline`.
 
 **Practice run of step 7** (/home/arjun/pz-rehearsal, GPU, out/rehearsal/gpu1; kinds shield and rock_cluster): never a result, weights deleted. Still needed before a real
 step-7 run: this practice run clean, dataset `final`, registration row in DECISIONS.
