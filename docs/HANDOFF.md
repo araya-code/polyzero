@@ -20,7 +20,8 @@ gen_writer_merge.py --check then merge, kind hash compare, dependent tests, push
 - nature-B (/home/arjun/gen-writer-nature-b, base 0d030ce): audit and review done, faults fixed; tree_stump and mushroom_cluster pass at 200 seeds (DEST/out/gen_nature_b/parts),
   the other four run on the fast path (~/pz-fast/nature_b, scripts/ops/fast_reports.sh). Then full tests, merge.
 - medieval-B (-medieval-b, base 0d030ce): audit fine; Codex REJECTED (hourglass gap, bookshelf fill, plain not plain, codec test skips); writer (Gemini 1) fixes. Then fast reports, short re-check, merge.
-- scifi-B (-scifi-b, base 61d3ca8, Gemini 2), buildings-A (-buildings-a, base c9f5752, Sonnet): writers work.
+- scifi-B (-scifi-b, base 61d3ca8, Gemini 2): has the fast report files in DEST; before its merge check put back DEST/out/base_files/* and remove DEST/polyzero/gen/judge_fast.py and DEST/native.
+- buildings-A (-buildings-a, base c9f5752, Sonnet): writers work.
 - buildings-B: start only when reports have freed the CPU.
 
 **Fast reports are MERGED** (c433319, D56): 3.3x faster, same bytes (167 tests). Run them with `scripts/ops/fast_reports.sh DEST SLUG KIND...` (nohup). After a change in native/src:
