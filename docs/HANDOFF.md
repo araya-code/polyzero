@@ -18,10 +18,10 @@ Wave 1 merged (16 kinds, reference hashes docs/m2/step6/kind_hashes_wave1.json);
 gen_writer_merge.py --check then merge, kind hash compare, dependent tests, push; delete docs/TASK.md, docs/WRITER_PROMPT.md, .pytest_cache in DEST first):
 - scifi-A MERGED 3df318c; nature-B MERGED (registry 28 kinds; nature family complete, coverage too). Reference hashes: docs/m2/step6/kind_hashes_wave2.json.
   Steps for the next set: fast_reports.sh, gen_writer_merge.py, scripts/ops/set_merge_checks.sh SLUG KIND..., report --merge into docs/m2/step6/gen_SLUG, commit, push.
-- medieval-B (-medieval-b, base 0d030ce): audit fine; Codex REJECTED (hourglass gap, bookshelf fill, plain not plain, codec test skips); writer (Gemini 1) fixes. Then fast reports, short re-check, merge.
-- scifi-B (-scifi-b, base 61d3ca8, Gemini 2): has the fast report files in DEST; before its merge check put back DEST/out/base_files/* and remove DEST/polyzero/gen/judge_fast.py and DEST/native.
-- buildings-A (-buildings-a, base c9f5752, Sonnet): writers work.
-- buildings-B: start only when reports have freed the CPU.
+- medieval-B (/home/arjun/gen-writer-medieval-b, base 0d030ce): review faults fixed and checked; files are in the main checkout, NOT committed until its six fast reports (~/pz-fast/medieval_b) and merge checks pass.
+- scifi-B (-scifi-b, base 61d3ca8, Gemini 2): 4 of 6 kinds done. It has the fast report files in DEST: before its merge check put back DEST/out/base_files/* and remove DEST/polyzero/gen/judge_fast.py and DEST/native.
+- buildings-A (-buildings-a, base c9f5752, Sonnet): six 200-seed reports done, full tests run; then audit, review, merge.
+- buildings-B (-buildings-b, base e3f4787, Gemini 2, started 11:50): gazebo, stone_gateway, camp_tent, castle_wall_segment, utility_pole; the last set. Remove DEST/native before its merge check.
 
 **Fast reports are MERGED** (c433319, D56): 3.3x faster, same bytes (167 tests). Run them with `scripts/ops/fast_reports.sh DEST SLUG KIND...` (nohup). After a change in native/src:
 `cd native && ~/.cargo/bin/cargo build --release --offline`.
