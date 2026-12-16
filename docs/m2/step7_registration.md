@@ -8,7 +8,7 @@ SHAs are filled into the table at the end before the first run, and nothing else
 2. **Settings.** AdamW (0.9, 0.95), lr 3e-4, weight decay 0.05 (not on norms, biases, embeddings), clip 1, batch 256. Schedule as in
    the code: a linear warm-up over the first 2 % of the steps times one cosine over all steps (this replaces "1,000 steps" of the plan).
    Evaluation always in fp32 on the training device (bughunt ruling, replaces "CPU-4"; STOP D itself stays fp32 CPU-4).
-3. **bf16 or fp32.** After the manifest freeze: 2,000 steps of nano15 in each, same seed, weights deleted. bf16 only if val-A NLL is within
+3. **bf16 or fp32.** After the manifest freeze: 2,000 steps of nano15 in each (its own run, S = 512,000), same seed, weights deleted. bf16 only if val-A NLL is within
    1 % (relative) and there is no NaN; else fp32. One dtype for all runs.
 4. **Policy budget S** (samples, the same for every preset and subset) = min(20 × P, 0.9 × 43,200 s × r), rounded down to a multiple of
    256,000. P = train positions of the full store; r = samples/s of the nano15 run of point 3 in the chosen dtype, evaluations not
@@ -27,7 +27,8 @@ SHAs are filled into the table at the end before the first run, and nothing else
    seeds that are now val or test; it carries no program. Box 10 h on up to 14 processes (replaces 3 h on CPU-16; measured cost is about
    3 s per program and process). If the first 500 programs predict more: 1 sibling of the same type instead of 2. No other fallback.
 8. **Value head.** Frozen policy trunk, MSE, fp32, batch 256, same lr, schedule, cadence and patience. Budget = 10 × the train children,
-   rounded down to a multiple of 25,600, box 6 h (over it: the budget that fits, fixed before the run). Selection: lowest full val-A MSE, earlier on a tie. Reported: MAE,
+   rounded down to a multiple of 25,600, box 6 h, hard stop at 6.6 h (budget = min of that and
+   0.9 × 21,600 s × the rate of a 1,000-step probe whose weights are deleted, fixed before the run). Selection: lowest full val-A MSE, earlier on a tie. Reported: MAE,
    10-bin reliability, sibling Spearman and top-1 per class.
 9. **Skipped programs.** Only the value store may miss val-A programs: each listed with its reason, at most 1.00 % of the val-A programs.
    More, or one that is not listed → stop, repair, build again. The policy store must be complete.
