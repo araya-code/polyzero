@@ -9,7 +9,12 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**19 Dec 19:10 (Opus): STOPPED by Arjun (power cuts). NOTHING IS RUNNING.** codec_exact_fix MERGED 3e04d02 (advisor FINAL;
+**20 Dec 00:15 (Opus, night work, Arjun asleep):** D54 run 3 PASS (exact 3082/3082) -> W256 (advisor FINAL, docs/m2/advice/20261220_0005_codec_freeze_roles.md).
+Running: Codex sol HIGH on docs/m2/tasks/codec_freeze.md (angle table blocker, roles option B, dataset codec checks, freeze shas, table run).
+Next: review + merge it -> senior writes the D59 freeze row (pre-registers codec:* = 0) -> `build_dataset_v0.py candidates --judge-raster native
+--judge-hidden native` on the whole PC -> `--refs seen` contamination -> morning: Arjun's held run (command in this block when ready).
+
+(superseded) **19 Dec 19:10 (Opus): STOPPED by Arjun (power cuts). NOTHING IS RUNNING.** codec_exact_fix MERGED 3e04d02 (advisor FINAL;
 6 market_stall programs now exact, other 3,076 encodings unchanged; 250 tests). import_smoke MERGED (59/59 PASS). p48 regression PASS (333.9/s).
 D54 bake-off run 2 died in a power cut at 802/3082 (out/bakeoff/run2), run 2b stopped by Arjun at the start (out/bakeoff/run2b): both
 partial, never used. **Next command when Arjun says start** (fresh folder, ~5 h, 14 workers; kinds = the 52 in out/bakeoff/run1/rows.jsonl):
