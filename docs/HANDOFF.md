@@ -9,6 +9,12 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
+**19 Dec 16:40 (Opus): work restarted, PC fully ours (Arjun).** Gemini both accounts at 100 % week (acc 1 back 19 Dec 23:33,
+acc 2 23 Dec): Codex sol (low/medium) does the work, astra only for hard bugs, xhigh only after high failed; free OpenCode models
+for small clear jobs; Opus reviews. Watcher moved to opencode deepseek-v4.1-flash-free. Running: p48 regression (alone, timing),
+Codex sol on docs/m2/tasks/codec_exact_fix.md. Then: new full bake-off → D54 rule → codec freeze → dataset candidates.
+**git push fails since the reboot (GitHub token gone): commits are local until Arjun signs in again.** Plan after M2: docs/POST_M2_ROADMAP.md.
+
 **D54 BAKE-OFF RUN 1 (ended 16 Dec 20:31, 3,082 programs, 0 errors): FREEZE BLOCKED by rule (1).** Exact gate 3076/3082 for every variant.
 The 6 misses are all market_stall (small + medium: plain seed 3, varied seed 5, hard seed 5): max|dv| 1.17e-4 and 1.04e-4 m against 1e-4;
 faces, seams and full gates are equal. The limit stays (R1): find the rounding cause, fix it, then a NEW full run (~5 h, 14 workers).
