@@ -8,3 +8,5 @@ Freeze changes, the Codex task, the dataset codec checks, the D59 row and the co
 see docs/m2/tasks/codec_freeze.md (copied verbatim from the ruling).
 Not blocking but due before STOP D / any beam run: role never splits the beam (argmax in topk_tokens, its log-prob out of the
 ranking); role out of any NLL on the 45 + 7 and regression sets (all `other` there).
+
+## Follow-up (FINAL, 20 Dec ~00:40): codec:table equality restated; see docs/m2/tasks/codec_freeze.md "Amendment".

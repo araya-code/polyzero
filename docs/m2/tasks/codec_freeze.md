@@ -42,3 +42,14 @@ dataset_v0, test_codec_freeze (GPU hidden, timeout 1200 each file group).
 AGENTS.md hard rules. Never open targets/h1 or targets/h2. No commit/merge/push/stash. Do NOT write DECISIONS.md (the senior
 writes the D59 row from your codec_freeze_v1.json). Report (last message <= 30 lines): changes per file, the table run
 counts, the role share of `other`, tests and results, anything you could not do.
+
+## Amendment (advisor FINAL, 20 Dec ~00:40, after sol's preflight: exact float equality cannot hold)
+Replaces the `unflatten(flatten(t)) == t` check in section 4. `codec:table` is raised when, per token, after the caller has
+restored BEGIN (D, palette, budget must come back unchanged):
+- `flatten` raises; or the token-type sequence differs, or a token's key set differs;
+- any cat, pointer, sign, present or bin index differs (exact);
+- any residual differs by more than 1e-9 step (in step units);
+- `canonical(decode(unflatten(flatten(t)))) != canonical(decode(t))` (byte-equal canonical IR; no second build/Judge pass).
+Run it on both `tokens` and `dec_tokens`, as the current check does. The `codec:residual` check (|residual| <= 0.5 step + 1e-9)
+stays. Mutation tests, each failing on the old code: the old [360.0] angle table -> codec:table; a residual changed by 1e-6
+step -> codec:table; a 1-ulp change -> no codec:table. (The rule follows tests/test_fields.py `_restore` + `_close`.)
