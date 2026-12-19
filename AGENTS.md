@@ -17,6 +17,11 @@ Several models take turns on this repo. Each one continues from the last one's w
    the exact next command, open questions. Older blocks get "(superseded)".
 3. Commit that too and push `wip/m2` (see Git below).
 
+## Night work (Arjun, 19 Dec; holds for every model and every future night)
+When Arjun sleeps or is away, work never stops: chain the next stages yourself, keep the PC busy with useful jobs, keep the
+watcher on, commit and push after each step. Stop only at a step that needs Arjun himself (held-out runs, credentials) or an
+irreversible step without a FINAL ruling; then queue it, do the next useful thing, and write it in RESUME HERE for the morning.
+
 ## Hard rules (break none; if a task seems to need it, stop and write the question in docs/m2/ADVISOR_QUEUE.md)
 - **Held-out isolation.** `targets/h1/` and `targets/h2/` are never opened, printed, grepped or summarised by an agent.
   Exclude them from every search (`grep -r --exclude-dir=h1 --exclude-dir=h2`, `rg` already skips them via `.ignore`).
