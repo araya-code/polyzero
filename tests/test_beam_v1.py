@@ -218,8 +218,9 @@ def test_dead_child_and_duplicate_do_not_use_slots(monkeypatch, example):
 
 def test_kernel_error_measuring_width_only_kills_its_prefix(example):
     tgt, part, prim, pose, end = example
+    angle = F.classes(T, T["tokens"]["ARRAY"]["fields"]["angle"]).index(360.0)
     array = [("token", F.TYPES.index("ARRAY"), None), ("mode", 1, None), ("count", 2, None),
-             ("axis", 2, None), ("angle", 0, None)]
+             ("axis", 2, None), ("angle", angle, None)]
 
     class TryWidth(Script):
         def topk_tokens(self, batch, mask_fn, k, trunk=None):
@@ -232,7 +233,8 @@ def test_kernel_error_measuring_width_only_kills_its_prefix(example):
     model = TryWidth([(part, 0.)], [(prim, 0.)], [(array, -1.), (pose, -2.)], [(end, 0.)])
     r = D.beam(model, tgt, CFG, B=2, K=2)
     assert r.dead == {"kernel:open.ops: coincident_faces": 1}
-    assert r.finished[0][0] == -2. and r.stats["expansions"] == 5
+    assert [lp for lp, _, _ in r.finished] == [-2.]
+    assert r.stats["expansions"] == 5
 
 
 def test_all_dead_and_max_tokens(monkeypatch, example):
