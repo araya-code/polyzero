@@ -9,6 +9,13 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
+**19 Dec 19:10 (Opus): STOPPED by Arjun (power cuts). NOTHING IS RUNNING.** codec_exact_fix MERGED 3e04d02 (advisor FINAL;
+6 market_stall programs now exact, other 3,076 encodings unchanged; 250 tests). import_smoke MERGED (59/59 PASS). p48 regression PASS (333.9/s).
+D54 bake-off run 2 died in a power cut at 802/3082 (out/bakeoff/run2), run 2b stopped by Arjun at the start (out/bakeoff/run2b): both
+partial, never used. **Next command when Arjun says start** (fresh folder, ~5 h, 14 workers; kinds = the 52 in out/bakeoff/run1/rows.jsonl):
+`codec_bakeoff.py --kinds <52 kinds> --seeds 10 --variants W256,P256,W128,P128 --modes exact,bins,jitter,size --size-lo 0.0009 --workers 14 --out out/bakeoff/run3`
+then D54 rule → codec freeze → dataset candidates. Watcher paused (scheduled task f8d69387; re-enable on start).
+
 **19 Dec 16:40 (Opus): work restarted, PC fully ours (Arjun).** Gemini both accounts at 100 % week (acc 1 back 19 Dec 23:33,
 acc 2 23 Dec): Codex sol (low/medium) does the work, astra only for hard bugs, xhigh only after high failed; free OpenCode models
 for small clear jobs; Opus reviews. Watcher moved to opencode deepseek-v4.1-flash-free. Running: p48 regression (alone, timing),
