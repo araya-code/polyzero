@@ -5,13 +5,15 @@ relaxed: prim -> one pre xform -> details -> arrays -> mirror ops -> one pose xf
 
 Details are taper, loopcut, extrude, inset, bevel (their order is kept; so is the order of arrays). Every xform is
 merged: a leading scale folds into prim.size (prims are their bounding box times size, so this is exact), the rest
-compose into the pose (strict) or into pre (the xforms before the first array / mirror op) and pose (relaxed). The
-composed frame a part hands its children is unchanged by construction (pre @ pose = the product of all xforms).
+compose into the pose (strict) or into pre (the xforms before the first array / mirror op) and pose (relaxed).
+Before rounding, pose @ pre preserves the frame a part hands to its children.
 
 A rewrite is accepted only if the whole program builds to the same parts: same faces, vertices within
 `TOL_M` (the IR keeps 4 decimals, so composed angles and offsets carry rounding noise), same child frames.
-Otherwise the part has no normal form of that kind; the caller counts it (expressibility report).
+The selected rewrites are checked together because their rounding errors can accumulate along parent chains.
 """
+from dataclasses import replace
+
 import numpy as np
 
 from ..ir.schema import Op, Program, Part
@@ -96,30 +98,52 @@ def program_with(program, name, ops):
     return Program(program.object, program.polyir_version, program.palette, program.budget, parts)
 
 
-def normal_ops(program, part, cfg, ref=None, *, op_prefix=None):
-    """(status, ops): the ONE spelling of a part (strict if it builds the same, else relaxed), as `check` rates it;
-    ops is None when the part has none ('scale' or 'differs')."""
+def normal_ops(program, part, cfg, ref=None, *, op_prefix=None, prefer_relaxed=False):
+    """Try both spellings for one part against the supplied reference build."""
     ref = build(program, cfg, prefix=op_prefix) if ref is None else ref
-    for relaxed in (False, True):
+    for relaxed in (prefer_relaxed, not prefer_relaxed):
         ops = rewrite(part, relaxed)
         if ops is None:
             return "scale", None
         if [(o.kind, o.params) for o in ops] == [(o.kind, o.params) for o in part.ops]:
             return ("relaxed" if relaxed else "already"), ops
-        try:
-            same = _same(ref, build(program_with(program, part.name, ops), cfg, prefix=op_prefix))
-        except Exception:  # noqa: BLE001  (a rewrite that no longer validates or builds is a failed rewrite)
-            same = False
-        if same:
+        if _matches_build(ref, program_with(program, part.name, ops), cfg, op_prefix):
             return ("relaxed" if relaxed else "strict"), ops
     return "differs", None
 
 
+def _matches_build(ref, program, cfg, op_prefix):
+    try:
+        return _same(ref, build(program, cfg, prefix=op_prefix))
+    except Exception:  # noqa: BLE001 - a rewrite that no longer builds cannot match
+        return False
+
+
+def normal_program(program, cfg, ref, *, op_prefix=None):
+    """Choose normal-form ops with one tolerance for the entire program."""
+    chosen = {part.name: normal_ops(program, part, cfg, ref, op_prefix=op_prefix) for part in program.parts}
+    if all(ops is not None for _, ops in chosen.values()):
+        combined = replace(program, parts=[replace(part, ops=chosen[part.name][1]) for part in program.parts])
+        if _matches_build(ref, combined, cfg, op_prefix):
+            return chosen
+
+    # Keep pre-array transforms where possible to avoid rounding a composed pose again.
+    combined = program
+    by_name = {part.name: part for part in program.parts}
+    for name in part_order(program, cfg, built=ref):
+        status, ops = normal_ops(combined, by_name[name], cfg, ref, op_prefix=op_prefix, prefer_relaxed=True)
+        if ops is None:
+            raise ValueError(f"{name}: no program-level normal form ({status})")
+        chosen[name] = status, ops
+        combined = program_with(combined, name, ops)
+    if not _matches_build(ref, combined, cfg, op_prefix):
+        raise ValueError("combined normal form differs from source")
+    return chosen
+
+
 def check(program, cfg):
-    """Per part: 'already' (already in normal form), 'strict', 'relaxed' (only the relaxed form builds the same),
-    or the reason it has none ('scale', 'differs'). Each part is rewritten alone, the others kept."""
-    ref = build(program, cfg)
-    return {part.name: normal_ops(program, part, cfg, ref)[0] for part in program.parts}
+    """Per-part spelling in the verified program normal form."""
+    return {name: status for name, (status, _) in normal_program(program, cfg, build(program, cfg)).items()}
 
 
 def _content_hash(part):

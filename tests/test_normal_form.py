@@ -1,5 +1,6 @@
-"""actions_v1 per-part normal form (polyzero/model/normal_form.py): measured 13 Dec on the 45 and the 7.
+"""actions_v1 normal form (polyzero/model/normal_form.py): measured 13 Dec on the 45 and the 7.
 strict (plan as written) expresses 38/45 + 5/7; relaxed (one pre-array xform) expresses all 52."""
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -7,8 +8,11 @@ import pytest
 
 from polyzero import ir
 from polyzero.config import load_config
+from polyzero.gen import registry
+from polyzero.kernel import build
 from polyzero.kernel.ops import rotation
 from polyzero.model import normal_form as NF
+from scripts.codec_bakeoff import _load, sources
 
 ROOT = Path(__file__).resolve().parents[1]
 CFG = load_config()
@@ -42,15 +46,16 @@ def test_leading_scale_folds_into_size_and_details_move_before_the_pose():
     assert [o.kind for o in ops] == ["prim", "taper", "xform"] and ops[0].params["size"] == [0.2, 0.1, 0.3]
 
 
-@pytest.mark.parametrize("folder", ["targets/m1v2", "examples"])
-def test_relaxed_form_expresses_every_part_of_the_45_and_the_7(folder):
-    bad = []
-    for path in sorted((ROOT / folder).glob("[0-9a-z]*.yaml")):
-        if path.stem in ("difficulty", "families"):
-            continue
-        bad += [(path.stem, n, s) for n, s in NF.check(ir.load(path), CFG).items()
-                if s not in ("already", "strict", "relaxed")]
-    assert bad == []
+@pytest.mark.parametrize(("name", "source"), [
+    (name, source) for name, source in sources(sorted(registry()), 1)
+    if source[0] == "file" or source[3] == "plain"
+], ids=lambda item: item if isinstance(item, str) else "")
+def test_normal_form_rebuilds_seen_programs(name, source):
+    prog = _load(source, CFG)
+    ref = build(prog, CFG)
+    chosen = NF.normal_program(prog, CFG, ref)
+    rewritten = replace(prog, parts=[replace(part, ops=chosen[part.name][1]) for part in prog.parts])
+    assert NF._same(ref, build(rewritten, CFG)), name
 
 
 def test_part_order_is_topological_and_size_first():
