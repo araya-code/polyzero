@@ -40,7 +40,7 @@ def measure(path, cfg, val, seven, a512):
     checkpoint = torch.load(path, map_location="cpu", weights_only=False)
     model = make(checkpoint["preset"], cfg)
     load_weights(model, checkpoint["model"])
-    nll = evaluate(model, val, torch.device("cpu"), batch=256, bf16=False)
+    nll = evaluate(model, val, torch.device("cpu"), batch=256, bf16=False, exclude_role_from_nll=True)
     model.eval()  # evaluate restores training mode
     return {
         "nll": nll,

@@ -244,10 +244,11 @@ class BrainV1(nn.Module):
         logits = torch.einsum("bd,bpd->bp", self.pointer(h), keys)
         return logits.masked_fill(torch.cat([torch.zeros_like(part_pad[:, :1]), part_pad], 1), float("-inf"))
 
-    def loss(self, b, y, masks=None):
+    def loss(self, b, y, masks=None, *, exclude_role_from_nll=False):
         """Teacher-forced loss of one target token per sample. y: type (B,) long; fields {key: (class (B,) long, -1 =
         absent, residual (B,) float)} keyed by (typ, field) as flatten() names them; first (B,) bool = first PART
-        position, parts (B,) long = the program's part count. masks: {"token": (B,9)} | {(typ, key): (B,n)} bool."""
+        position, parts (B,) long = the program's part count. masks: {"token": (B,9)} | {(typ, key): (B,n)} bool.
+        exclude_role_from_nll applies only to the detached per-token policy NLL reported by R6."""
         def log_probs(logits, mask):
             # Keep both the reduction and the per-token selection accumulator in fp32 under autocast.
             return masked_log_softmax(logits.float(), mask)
@@ -292,8 +293,10 @@ class BrainV1(nn.Module):
                 logits, r = self.field_logits(h0 if key == sel_key else h, typ, key, coarse)
                 m = masks.get((typ, key), torch.ones_like(logits, dtype=torch.bool))
                 lsm = log_probs(logits[use], m[use])
-                ce = ce - lsm.gather(1, cls[use, None]).sum()
-                per[use] -= lsm.gather(1, cls[use, None])[:, 0].detach()
+                target_lp = lsm.gather(1, cls[use, None])
+                ce = ce - target_lp.sum()
+                if not (exclude_role_from_nll and typ == "PART" and key == "role"):
+                    per[use] -= target_lp[:, 0].detach()
                 n_ce += int(use.sum())
                 if has_r and r is not None:
                     pred = r[use].gather(1, cls[use, None])[:, 0]
@@ -325,13 +328,17 @@ class BrainV1(nn.Module):
         """The k most likely legal tokens of a batch of 1 by a field-level beam inside the token (fields in the
         table order, each partial token keeps its own variant): [(rows, log-prob)] best first, ties broken by class
         index (so k = 1 is the argmax path), and the trunk outputs (s, keys, h, pad) for the value head.
+        PART role uses its masked argmax and contributes zero to the log-prob score (D59).
         A partial token with no legal continuation drops out. The result can be empty."""
         mask_fn = mask_fn or (lambda *a: None)
         s, keys, hm, pad = trunk if trunk is not None else self(b)
 
+        def masked(logits, mk):
+            return logits if mk is None else logits.masked_fill(~torch.as_tensor(mk, device=logits.device),
+                                                                float("-inf"))
+
         def lsm(logits, mk):
-            lg = logits if mk is None else logits.masked_fill(~torch.as_tensor(mk, device=logits.device),
-                                                              float("-inf"))
+            lg = masked(logits, mk)
             # top filters out -inf. Avoid producing NaNs by normalising an all-masked field.
             return torch.log_softmax(lg, -1) if torch.isfinite(lg).any() else lg
 
@@ -366,7 +373,14 @@ class BrainV1(nn.Module):
                 coarse = (torch.tensor([q["chosen"][key.replace(".fine", ".coarse")]], device=s.device)
                           if key.endswith(".fine") else None)
                 logits, r = self.field_logits(q["h"], typ, key, coarse)
-                lp = lsm(logits[0], mask_fn(typ, key, q["rows"]))
+                mk = mask_fn(typ, key, q["rows"])
+                if typ == "PART" and key == "role":
+                    role_logits = masked(logits[0], mk)
+                    j = int(role_logits.argmax())  # first maximum wins ties
+                    if torch.isfinite(role_logits[j]):
+                        grown.append(dict(q, rows=q["rows"] + [(key, j, None)], chosen={**q["chosen"], key: j}))
+                    continue
+                lp = lsm(logits[0], mk)
                 for j in top(lp, k):
                     g = dict(q, rows=q["rows"] + [(key, j, float(r[0, j]) if has_r and r is not None else None)],
                              lp=q["lp"] + float(lp[j]), chosen={**q["chosen"], key: j})

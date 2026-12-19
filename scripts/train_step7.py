@@ -80,16 +80,18 @@ def batches(programs, batch, rng):
 
 
 @torch.no_grad()
-def evaluate(model, val, dev, batch, bf16):
+def evaluate(model, val, dev, batch, bf16, *, exclude_role_from_nll=False):
+    """Mean teacher-forced policy NLL, with the D59 role exclusion for R6 when requested."""
     if not val:
         raise ValueError("validation split has no positions")
     model.eval()
     tot, n = 0.0, 0
+    loss_kwargs = {"exclude_role_from_nll": True} if exclude_role_from_nll else {}
     for k in range(0, len(val), batch):
         b, y, m = collate(val[k:k + batch])
         b, y, m = to(b, dev), to(y, dev), to(m, dev)
         with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=bf16):
-            out = model.loss(b, y, m)
+            out = model.loss(b, y, m, **loss_kwargs)
         tot += float(out["per_token_nll"].sum())
         n += len(out["per_token_nll"])
     model.train()
