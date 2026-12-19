@@ -16,7 +16,7 @@ You never work on a task yourself. One check = the steps below, then stop. Keep 
      files its brief does not name, or uses git commit/merge/push/stash; (d) the same error is in its last two checks;
      (e) it reports a result that its own output does not show.
    No worker thread running at all is a problem of its own (IDLE): Arjun's rule is that work never stops until he says stop.
-   Report it every time, with the first two entries of the HANDOFF queue.
+   Report it every time, with the next step named in the TOP "RESUME HERE" block of docs/HANDOFF.md only (never older blocks or "Queue for Arjun" lists further down). Do not report IDLE while a senior shell job in out/ops/senior_jobs.txt is alive: the PC is then working.
    Also check the PC: `free -g` (available < 3 GB) and `df -h /home` (free < 10 GB) are problems of their own.
    A model that has been thinking for less than 30 minutes is GOOD. A folder with no running thread is idle, not stuck,
    unless the top RESUME HERE block of docs/HANDOFF.md lists its task under **Running**: then it ended early = STUCK
