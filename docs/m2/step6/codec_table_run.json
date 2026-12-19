@@ -1,0 +1,45 @@
+{
+  "bakeoff": 3082,
+  "bakeoff_rows_sha256": "91e1191d80db2d376f40ca7a5183615b97874796e63883f53ffffa76e73339c3",
+  "checked": 5362,
+  "fail": 10,
+  "failures": {
+    "stone_gateway/medium/hard/121": "GenError: flush faces: lintel / towers share 4.66e-01 m2 of one plane (1 pairs)",
+    "stone_gateway/medium/varied/150": "GenError: contact: lintel does not touch its parent imposts",
+    "stone_gateway/medium/varied/196": "GenError: contact: lintel does not touch its parent imposts",
+    "stone_gateway/medium/varied/198": "GenError: contact: lintel does not touch its parent imposts",
+    "stone_gateway/medium/varied/98": "GenError: contact: lintel does not touch its parent imposts",
+    "stone_gateway/small/hard/121": "GenError: flush faces: lintel / towers share 4.66e-01 m2 of one plane (1 pairs)",
+    "stone_gateway/small/varied/150": "GenError: contact: lintel does not touch its parent imposts",
+    "stone_gateway/small/varied/196": "GenError: contact: lintel does not touch its parent imposts",
+    "stone_gateway/small/varied/198": "GenError: contact: lintel does not touch its parent imposts",
+    "stone_gateway/small/varied/98": "GenError: contact: lintel does not touch its parent imposts"
+  },
+  "failures_by_reason": {
+    "GenError": 10
+  },
+  "overlap": 120,
+  "pass": 5352,
+  "radial": 2400,
+  "radial_angles": [
+    20.0,
+    22.5,
+    24.0,
+    51.4286,
+    60.0,
+    65.4545,
+    90.0,
+    240.0,
+    270.0,
+    360.0
+  ],
+  "radial_kinds": [
+    "gazebo",
+    "stone_gateway"
+  ],
+  "radial_seeds": [
+    0,
+    199
+  ],
+  "table_sha256": "61515c0be91bcfec38fff57aff32fa0664f57480b15ea2e5d6db6d9eb5e20292"
+}

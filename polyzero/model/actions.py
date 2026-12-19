@@ -128,10 +128,11 @@ def scale_of(program, cfg):
     return float(np.linalg.norm(v.max(0) - v.min(0)))
 
 
-def encode(program, cfg, c=None, d=None, order=None, *, op_prefix=None):
+def encode(program, cfg, c=None, d=None, order=None, *, op_prefix=None, roles=None):
     """Tokens of a program, or raise ValueError when a part has no relaxed normal form. d / order (value labels: a
     perturbed program quantised like its expert) override the scale D and the part order; None = the program's own.
-    op_prefix optionally reuses NumPy op states with transforms applied in reference order."""
+    op_prefix optionally reuses NumPy op states with transforms applied in reference order.
+    roles maps original part names to roles; unnamed roles default to "other"."""
     errors, program = analyse(program, cfg)
     if errors:
         raise ValueError("; ".join(errors))
@@ -148,11 +149,12 @@ def encode(program, cfg, c=None, d=None, order=None, *, op_prefix=None):
     index = {n: i for i, n in enumerate(order)}
     frames = {}
     tokens = [{"t": "BEGIN", "D": q.d, "palette": list(program.palette), "budget": program.budget}]
+    roles = {} if roles is None else roles
     for name in order:
         part = by_name[name]
         _, ops = normal[name]
         tokens.append({"t": "PART", "parent": index[part.parent] if part.parent else None, "colour": part.color,
-                       "role": "other", "mirror": part.mirror})
+                       "role": roles.get(name, "other"), "mirror": part.mirror})
         prim = ops[0].params
         raw = {k: v for k, v in prim.items() if k not in ("type", "size")}
         if "thickness" in raw:  # torus thickness, a raw number: unit bins over its limits + residual (review Q1)

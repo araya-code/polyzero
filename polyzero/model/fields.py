@@ -6,15 +6,20 @@ predicts it in [-0.5, 0.5]. `unflatten(flatten(t)) == t` for every token list of
 with every residual zeroed, `unflatten` gives the codec's bins-only tokens (decode(..., residuals=False) equal).
 Translate classes split into coarse = k // fine and fine = k % fine (fine conditioned on coarse).
 """
+import hashlib
+import json
 import math
 from functools import lru_cache
 from pathlib import Path
 
 import yaml
 
-from .actions import Q
+from ..config import DEFAULT_PATH
+from ..ir.canon import canonical
+from .actions import Q, decode
 
-TABLE = Path(__file__).resolve().parents[2] / "docs/m2/actions_v1_fields.yaml"
+ROOT = Path(__file__).resolve().parents[2]
+TABLE = ROOT / "docs/m2/actions_v1_fields.yaml"
 TYPES = ("BEGIN", "PART", "PRIM", "PRE", "OP", "ARRAY", "MIRROR_OP", "POSE", "END")
 # the token-type grammar: which types may follow a type (PRE only right after PRIM; END only after POSE)
 AFTER = {
@@ -32,12 +37,27 @@ SELECTOR = {"PRIM": "type", "OP": "kind", "ARRAY": "mode"}  # the field that pic
 
 
 @lru_cache(maxsize=4)
-def _read(path):
-    return yaml.safe_load(Path(path).read_text())
+def _read(path, stamp, expected_sha=None):
+    data = path.read_bytes()
+    if expected_sha is not None and hashlib.sha256(data).hexdigest() != expected_sha:
+        raise ValueError(f"actions_v1 table sha256 mismatch: {path}")
+    return yaml.safe_load(data)
 
 
-def table(path=TABLE):
-    return _read(str(path))
+def _stamp(path):
+    st = path.stat()
+    return st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+
+
+def table(path=None):
+    path = TABLE if path is None else Path(path).resolve()
+    expected = None
+    if path == TABLE:
+        action_cfg = _read(DEFAULT_PATH, _stamp(DEFAULT_PATH))["model"]["actions_v1"]
+        if ROOT / action_cfg["table"] != path or not action_cfg["table_sha256"]:
+            raise ValueError("invalid default actions_v1 table configuration")
+        expected = action_cfg["table_sha256"]
+    return _read(path, _stamp(path), expected)
 
 
 def codec_options(t):
@@ -90,7 +110,7 @@ def _active(spec, variant):
     return "when" not in spec or variant in spec["when"]
 
 
-def flatten(tokens, cfg, path=TABLE):
+def flatten(tokens, cfg, path=None):
     """[(i, field, class, residual)] of a token list; residual None for non-bins heads. Raises ValueError on a value
     outside the table (counted and excluded by the caller, R13)."""
     t = table(path)
@@ -147,7 +167,7 @@ def _flat_field(t, st, i, name, spec, v):
     return out
 
 
-def unflatten(rows, d, cfg, path=TABLE):
+def unflatten(rows, d, cfg, path=None):
     """Token list of flatten() rows (`d` = the program's D, a condition like BEGIN's palette and budget, which this
     module does not predict: BEGIN comes back as {"t": "BEGIN", "D": d})."""
     t = table(path)
@@ -205,6 +225,36 @@ def _unflat_field(t, st, name, spec, vals):
 
 def zero_residuals(rows):
     return [(i, f, k, None if r is None else 0.0) for i, f, k, r in rows]
+
+
+def check_roundtrip(tokens, cfg, c, *, decoded=None):
+    """Return the dataset rejection code for the table round trip, or None."""
+    tolerance = 1e-9
+    try:
+        rows = flatten(tokens, cfg)
+        back = unflatten(rows, tokens[0]["D"], cfg)
+        # BEGIN's palette and budget are conditions outside the field rows.
+        back[0].update(palette=tokens[0]["palette"], budget=tokens[0]["budget"])
+        for src, dst in zip(tokens, back, strict=True):
+            if src["t"] != dst["t"] or src.keys() != dst.keys():
+                return "codec:table"
+        if back[0] != tokens[0]:
+            return "codec:table"
+        for src, dst in zip(rows, flatten(back, cfg), strict=True):
+            if src[:3] != dst[:3] or (src[3] is None) != (dst[3] is None):
+                return "codec:table"
+            if src[3] is not None and not math.isclose(src[3], dst[3], rel_tol=0, abs_tol=tolerance):
+                return "codec:table"
+        if any(r is not None and abs(r) > 0.5 + tolerance for _, _, _, r in rows):
+            return "codec:residual"
+        if decoded is None:
+            decoded = decode(tokens, cfg, c=c)
+        restored = decode(back, cfg, c=c)
+        if json.dumps(canonical(restored, cfg), sort_keys=True) != json.dumps(canonical(decoded, cfg), sort_keys=True):
+            return "codec:table"
+    except (ArithmeticError, AssertionError, TypeError, ValueError, LookupError):
+        return "codec:table"
+    return None
 
 
 def head_specs(t=None, cfg=None):

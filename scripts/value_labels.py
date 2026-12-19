@@ -60,6 +60,8 @@ def _same_siblings(tokens, t, emp, rng, cfg):
         cand = emp.token(real["t"], rng, n_parts, tokens[0]["palette"])
         if cand is None or _sub(cand) != _sub(real):
             continue
+        if real["t"] == "PART":
+            cand = {**cand, "role": real["role"]}
         if isinstance(cand.get("thickness"), float):  # the frozen histogram has it raw; the codec bins it now
             cand["thickness"] = (q.unit(cand["thickness"], top)[0], 0.0)
         key = json.dumps(cand, sort_keys=True)
@@ -94,7 +96,10 @@ def _convert(toks, i, table, cfg, c, *, from_end=None, op_prefix=None):
     j = i if from_end is None else len(converted) - from_end
     if not 0 <= j < len(converted) or (converted[j]["t"], _sub(converted[j])) != (expected["t"], _sub(expected)):
         raise ValueError("converted sibling moved or changed variant")
-    return converted[j]
+    sibling = converted[j]
+    if sibling["t"] == "PART":
+        sibling["role"] = expected["role"]
+    return sibling
 
 
 def _convert_child(toks, i, table, cfg, c, *, op_prefix=None):
@@ -192,7 +197,7 @@ def _shape_key(parts):
     return tuple((part.mesh.verts.tobytes(), tuple(part.mesh.faces)) for part in parts)
 
 
-def label_program(name, prog, cfg, emp, c, *, reuse=True, same_siblings=2):
+def label_program(name, prog, cfg, emp, c, *, reuse=True, same_siblings=2, roles=None):
     """Convert STOP C siblings to the expert's table codec, then label the resulting program."""
     from polyzero.judge.soft import Target, score
     from polyzero.kernel import build
@@ -207,8 +212,8 @@ def label_program(name, prog, cfg, emp, c, *, reuse=True, same_siblings=2):
             return _target_distances(sil, super()._distance)
 
     op_prefix = BuildCache(cfg, prefix=True).prefix if reuse else None
-    tokens = A.encode(prog, cfg, op_prefix=op_prefix)  # the STOP C codec space of the frozen rule
-    table, expert = expert_tokens(prog, cfg, c, op_prefix=op_prefix)
+    tokens = A.encode(prog, cfg, op_prefix=op_prefix, roles=roles)  # the STOP C codec space of the frozen rule
+    table, expert = expert_tokens(prog, cfg, c, op_prefix=op_prefix, roles=roles)
     built = build(expert, cfg, prefix=op_prefix)
     target = (LabelTarget if reuse else Target)(built, expert, cfg)
     shapes = {}
@@ -307,17 +312,18 @@ def _init(reuse=True, same_siblings=2):
 def _one(row):
     import time
     from polyzero import ir
-    from polyzero.gen import generate
     from polyzero.kernel import width_nf
+    from polyzero.model.roles import part_roles, regenerate
     t0 = time.process_time()
     rid = f"{row['kind']}/{row['budget']}/{row['preset']}/{row['seed']}"
     cfg = _W["cfg"]
     try:
-        nf, _, _ = width_nf.normalise(generate(row["kind"], row["budget"], row["preset"], row["seed"], cfg), cfg,
-                                      check=False)
+        prog, blueprint = regenerate(row["kind"], row["budget"], row["preset"], row["seed"], cfg)
+        nf, _, _ = width_nf.normalise(prog, cfg, check=False)
         if ir.canonical_hash(nf, cfg) != row["hash"]:
             return rid, None, "hash_mismatch", time.process_time() - t0
-        rows = label_program(rid, nf, cfg, _W["emp"], _W["c"], reuse=_W["reuse"], same_siblings=_W["same_siblings"])
+        rows = label_program(rid, nf, cfg, _W["emp"], _W["c"], reuse=_W["reuse"], same_siblings=_W["same_siblings"],
+                             roles=part_roles(nf, blueprint))
     except Exception as e:  # noqa: BLE001 - counted
         return rid, None, f"error:{type(e).__name__}", time.process_time() - t0
     for r in rows:

@@ -35,18 +35,18 @@ def _init():
 def one(job):
     row, labels = job
     from polyzero import ir
-    from polyzero.gen import generate
     from polyzero.kernel import width_nf
     from polyzero.model import value_data as VD
     from polyzero.model.decode_v1 import TargetInfo
+    from polyzero.model.roles import part_roles, regenerate
     from polyzero.model.samples import program_samples
     t0 = time.process_time()
     try:
-        nf, _, _ = width_nf.normalise(generate(row["kind"], row["budget"], row["preset"], row["seed"], _CFG), _CFG,
-                                      check=False)
+        prog, blueprint = regenerate(row["kind"], row["budget"], row["preset"], row["seed"], _CFG)
+        nf, _, _ = width_nf.normalise(prog, _CFG, check=False)
         if ir.canonical_hash(nf, _CFG) != row["hash"]:
             return row, None, None, "hash_mismatch", time.process_time() - t0
-        samples, tokens = program_samples(nf, _CFG)
+        samples, tokens = program_samples(nf, _CFG, roles=part_roles(nf, blueprint))
         tgt = TargetInfo.of(nf, _CFG)
         sub = Counter()
         rec, arrays = VD.pack(labels, tokens, tgt, _CFG, {s["i"]: s["state"] for s in samples}, sub)

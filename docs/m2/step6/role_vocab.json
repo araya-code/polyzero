@@ -1,0 +1,1460 @@
+{
+  "counts_per_role": {
+    "ammo": 18,
+    "antenna": 113,
+    "arm": 131,
+    "arm_cap": 18,
+    "arm_horiz": 26,
+    "arm_vert": 26,
+    "armor": 18,
+    "axe_blade": 4,
+    "axe_eye": 4,
+    "axe_handle": 8,
+    "axe_head": 8,
+    "axle": 85,
+    "back": 36,
+    "baluster": 20,
+    "band": 81,
+    "banner": 26,
+    "barrel": 72,
+    "base": 125,
+    "basket": 18,
+    "batten": 9,
+    "beam": 36,
+    "bed": 18,
+    "bedrock": 4,
+    "blade": 24,
+    "blossom": 18,
+    "board": 30,
+    "body": 81,
+    "book": 99,
+    "boom": 36,
+    "booster": 4,
+    "boss": 26,
+    "boss_spike": 8,
+    "brace": 100,
+    "bracket": 19,
+    "branch": 80,
+    "bridge": 18,
+    "broken_top": 8,
+    "bucket": 18,
+    "bus": 18,
+    "bustle": 36,
+    "buttress": 16,
+    "cable": 18,
+    "cactus_body": 6,
+    "camera": 18,
+    "candle": 40,
+    "canopy": 90,
+    "canopy_peak": 2,
+    "canopy_post": 2,
+    "canopy_roof": 2,
+    "cap": 104,
+    "cargo": 18,
+    "cargo_bed": 18,
+    "chain": 3,
+    "chassis": 36,
+    "chimney": 16,
+    "chimney_cap": 16,
+    "clamp": 15,
+    "claw": 18,
+    "cockpit": 16,
+    "collar": 50,
+    "contents": 4,
+    "corner_cap": 14,
+    "cornice": 36,
+    "counter": 18,
+    "counter_plank": 18,
+    "counter_top": 18,
+    "counterweight": 8,
+    "crate": 18,
+    "crossarm": 18,
+    "crossbar": 54,
+    "crossguard": 10,
+    "crown": 36,
+    "crystal": 85,
+    "culm": 11,
+    "cup": 32,
+    "cupola": 2,
+    "cushion": 18,
+    "cut_top": 18,
+    "deck": 9,
+    "dish": 26,
+    "dome": 9,
+    "door": 47,
+    "eave": 18,
+    "elbow": 26,
+    "end_board": 18,
+    "engine": 63,
+    "equipment": 36,
+    "fairing": 18,
+    "feed_horn": 18,
+    "feed_tip": 18,
+    "fin": 63,
+    "finial": 107,
+    "finial_base": 18,
+    "fire_log": 2,
+    "flame": 40,
+    "flange": 99,
+    "flap": 30,
+    "floor": 18,
+    "flower": 60,
+    "flower_centre": 51,
+    "foliage": 290,
+    "foot": 99,
+    "frame": 90,
+    "frond_blade": 36,
+    "frond_blade_tip": 36,
+    "frond_dry": 10,
+    "frond_stalk": 36,
+    "fruit": 36,
+    "fungus": 6,
+    "fuselage": 18,
+    "gills": 13,
+    "glacis": 18,
+    "glow": 111,
+    "grip": 10,
+    "gun": 18,
+    "haft": 4,
+    "handle": 56,
+    "handlebar": 18,
+    "handrail": 10,
+    "hanger": 8,
+    "hatch": 36,
+    "head": 18,
+    "heartwood": 13,
+    "hip": 20,
+    "holder": 8,
+    "housing": 18,
+    "hover_pad": 42,
+    "hub": 89,
+    "hub_cap": 8,
+    "hull": 121,
+    "hut": 2,
+    "impost": 18,
+    "insulator": 18,
+    "intake": 18,
+    "joint": 36,
+    "keystone": 19,
+    "knob": 14,
+    "knot": 18,
+    "label": 8,
+    "ladder_rail": 16,
+    "ladder_rung": 16,
+    "lamp": 10,
+    "landing_leg": 5,
+    "landing_pad": 5,
+    "lantern": 10,
+    "lantern_base": 9,
+    "lantern_glass": 9,
+    "lantern_top": 9,
+    "lashing": 2,
+    "leaf": 49,
+    "leg": 50,
+    "lens": 100,
+    "lid": 18,
+    "light": 43,
+    "limb": 99,
+    "lintel": 18,
+    "lip": 9,
+    "lock": 28,
+    "mantlet": 36,
+    "mast": 44,
+    "merlon": 38,
+    "moss": 30,
+    "motor": 18,
+    "mound": 35,
+    "mount": 72,
+    "mullion": 9,
+    "muzzle": 36,
+    "neck": 27,
+    "nose_cone": 49,
+    "nozzle": 36,
+    "ornament": 22,
+    "parapet": 54,
+    "pebble": 12,
+    "peg": 18,
+    "pelvis": 18,
+    "petal": 51,
+    "picket": 8,
+    "picket_tip": 8,
+    "pillar": 18,
+    "pistil": 1,
+    "plank": 34,
+    "platform": 10,
+    "plinth": 63,
+    "pod": 18,
+    "pole": 70,
+    "pommel": 10,
+    "porch_roof": 14,
+    "portcullis": 32,
+    "post": 118,
+    "post_cap": 36,
+    "quoin": 14,
+    "rail": 160,
+    "railing_post": 19,
+    "rib": 46,
+    "ribs": 12,
+    "ridge_cap": 13,
+    "rim": 84,
+    "ring": 34,
+    "ring_beam": 46,
+    "rivet": 26,
+    "rock": 219,
+    "roof": 77,
+    "roof_board": 13,
+    "roots": 18,
+    "rope": 18,
+    "rotor_blade": 18,
+    "rotor_guard": 10,
+    "rubble": 41,
+    "sack": 4,
+    "sail_rail": 9,
+    "sail_stock": 9,
+    "sconce": 10,
+    "scroll": 14,
+    "seat": 18,
+    "seat_base": 18,
+    "seed_head": 7,
+    "sensor": 72,
+    "sensor_head": 18,
+    "shaft": 22,
+    "shelf": 18,
+    "shield": 22,
+    "shin": 20,
+    "shroud": 18,
+    "shutter": 15,
+    "side": 18,
+    "side_board": 18,
+    "sill": 14,
+    "skid_rail": 18,
+    "skid_strut": 18,
+    "skirt": 15,
+    "slab": 24,
+    "slit": 16,
+    "snow": 6,
+    "socket": 8,
+    "solar_panel": 36,
+    "spandrel": 14,
+    "spear_head": 8,
+    "spine": 18,
+    "splitter": 15,
+    "spoke": 46,
+    "sponson": 15,
+    "spot": 2,
+    "stake": 8,
+    "stem": 135,
+    "step": 62,
+    "stopper": 9,
+    "strap": 18,
+    "stringer": 34,
+    "strut": 18,
+    "suspension": 90,
+    "tail": 18,
+    "tail_fin": 18,
+    "tail_pole": 5,
+    "tank": 36,
+    "tent": 12,
+    "thigh": 20,
+    "thruster": 87,
+    "tie": 14,
+    "tip": 85,
+    "torso": 18,
+    "tower": 51,
+    "transformer": 1,
+    "treasure": 6,
+    "trim": 14,
+    "tripod_pole": 2,
+    "trunk": 200,
+    "truss": 48,
+    "turret": 18,
+    "turret_ring": 36,
+    "upright": 54,
+    "valance": 18,
+    "vane": 18,
+    "vent": 77,
+    "voussoir": 18,
+    "walkway": 18,
+    "wall": 42,
+    "walls": 18,
+    "weapon_pod": 18,
+    "wheel": 64,
+    "wheel_hub": 18,
+    "wheel_rim": 18,
+    "window": 121,
+    "window_frame": 35,
+    "wing": 24,
+    "wrist": 18,
+    "yoke": 18
+  },
+  "kinds": [
+    "banner_stand",
+    "bookshelf",
+    "broadleaf_tree",
+    "bush",
+    "cactus",
+    "camp_tent",
+    "candelabra",
+    "cargo_freighter",
+    "castle_wall_segment",
+    "catapult",
+    "cauldron",
+    "cottage",
+    "crystal_cluster",
+    "dead_tree",
+    "defense_turret",
+    "fence_section",
+    "flower_plant",
+    "footbridge",
+    "gazebo",
+    "grass_tuft",
+    "hover_bike",
+    "hover_car",
+    "hover_tank",
+    "lighthouse",
+    "market_stall",
+    "mech_walker",
+    "mushroom_cluster",
+    "palm_tree",
+    "pine_tree",
+    "planetary_rover",
+    "potion_bottle",
+    "quad_drone",
+    "rock_arch",
+    "rock_cluster",
+    "rocket",
+    "satellite",
+    "shield",
+    "starfighter",
+    "stone_gateway",
+    "throne",
+    "treasure_chest",
+    "tree_stump",
+    "utility_pole",
+    "utility_robot",
+    "water_tower",
+    "weapon_rack",
+    "windmill",
+    "wooden_cart"
+  ],
+  "kinds_per_role": {
+    "ammo": [
+      "catapult"
+    ],
+    "antenna": [
+      "cargo_freighter",
+      "mech_walker",
+      "planetary_rover",
+      "rocket",
+      "satellite",
+      "utility_robot"
+    ],
+    "arm": [
+      "candelabra",
+      "catapult",
+      "quad_drone",
+      "throne",
+      "utility_pole",
+      "utility_robot"
+    ],
+    "arm_cap": [
+      "throne"
+    ],
+    "arm_horiz": [
+      "cactus"
+    ],
+    "arm_vert": [
+      "cactus"
+    ],
+    "armor": [
+      "hover_tank"
+    ],
+    "axe_blade": [
+      "weapon_rack"
+    ],
+    "axe_eye": [
+      "weapon_rack"
+    ],
+    "axe_handle": [
+      "tree_stump"
+    ],
+    "axe_head": [
+      "tree_stump"
+    ],
+    "axle": [
+      "catapult",
+      "planetary_rover",
+      "windmill",
+      "wooden_cart"
+    ],
+    "back": [
+      "bookshelf",
+      "throne"
+    ],
+    "baluster": [
+      "gazebo"
+    ],
+    "band": [
+      "catapult",
+      "treasure_chest",
+      "water_tower",
+      "windmill"
+    ],
+    "banner": [
+      "banner_stand",
+      "castle_wall_segment"
+    ],
+    "barrel": [
+      "defense_turret",
+      "hover_tank",
+      "mech_walker"
+    ],
+    "base": [
+      "banner_stand",
+      "bookshelf",
+      "camp_tent",
+      "candelabra",
+      "crystal_cluster",
+      "defense_turret",
+      "utility_pole"
+    ],
+    "basket": [
+      "market_stall"
+    ],
+    "batten": [
+      "windmill"
+    ],
+    "beam": [
+      "market_stall"
+    ],
+    "bed": [
+      "wooden_cart"
+    ],
+    "bedrock": [
+      "rock_arch"
+    ],
+    "blade": [
+      "grass_tuft",
+      "weapon_rack"
+    ],
+    "blossom": [
+      "broadleaf_tree"
+    ],
+    "board": [
+      "shield"
+    ],
+    "body": [
+      "cauldron",
+      "hover_bike",
+      "hover_car",
+      "potion_bottle",
+      "treasure_chest"
+    ],
+    "book": [
+      "bookshelf"
+    ],
+    "boom": [
+      "hover_bike",
+      "satellite"
+    ],
+    "booster": [
+      "rocket"
+    ],
+    "boss": [
+      "shield",
+      "weapon_rack"
+    ],
+    "boss_spike": [
+      "shield"
+    ],
+    "brace": [
+      "banner_stand",
+      "catapult",
+      "utility_pole",
+      "water_tower"
+    ],
+    "bracket": [
+      "banner_stand",
+      "utility_pole"
+    ],
+    "branch": [
+      "broadleaf_tree"
+    ],
+    "bridge": [
+      "cargo_freighter"
+    ],
+    "broken_top": [
+      "dead_tree"
+    ],
+    "bucket": [
+      "catapult"
+    ],
+    "bus": [
+      "satellite"
+    ],
+    "bustle": [
+      "defense_turret",
+      "hover_tank"
+    ],
+    "buttress": [
+      "castle_wall_segment"
+    ],
+    "cable": [
+      "utility_pole"
+    ],
+    "cactus_body": [
+      "cactus"
+    ],
+    "camera": [
+      "quad_drone"
+    ],
+    "candle": [
+      "bookshelf",
+      "candelabra"
+    ],
+    "canopy": [
+      "hover_car",
+      "market_stall",
+      "quad_drone",
+      "starfighter"
+    ],
+    "canopy_peak": [
+      "throne"
+    ],
+    "canopy_post": [
+      "throne"
+    ],
+    "canopy_roof": [
+      "throne"
+    ],
+    "cap": [
+      "banner_stand",
+      "lighthouse",
+      "mushroom_cluster",
+      "weapon_rack",
+      "windmill"
+    ],
+    "cargo": [
+      "cargo_freighter"
+    ],
+    "cargo_bed": [
+      "utility_robot"
+    ],
+    "chain": [
+      "cauldron"
+    ],
+    "chassis": [
+      "planetary_rover",
+      "utility_robot"
+    ],
+    "chimney": [
+      "cottage"
+    ],
+    "chimney_cap": [
+      "cottage"
+    ],
+    "clamp": [
+      "defense_turret"
+    ],
+    "claw": [
+      "utility_robot"
+    ],
+    "cockpit": [
+      "mech_walker"
+    ],
+    "collar": [
+      "banner_stand",
+      "candelabra",
+      "gazebo",
+      "potion_bottle",
+      "satellite"
+    ],
+    "contents": [
+      "cauldron"
+    ],
+    "corner_cap": [
+      "treasure_chest"
+    ],
+    "cornice": [
+      "bookshelf",
+      "lighthouse"
+    ],
+    "counter": [
+      "market_stall"
+    ],
+    "counter_plank": [
+      "market_stall"
+    ],
+    "counter_top": [
+      "market_stall"
+    ],
+    "counterweight": [
+      "catapult"
+    ],
+    "crate": [
+      "market_stall"
+    ],
+    "crossarm": [
+      "utility_pole"
+    ],
+    "crossbar": [
+      "banner_stand",
+      "footbridge",
+      "wooden_cart"
+    ],
+    "crossguard": [
+      "weapon_rack"
+    ],
+    "crown": [
+      "cactus",
+      "palm_tree"
+    ],
+    "crystal": [
+      "crystal_cluster"
+    ],
+    "culm": [
+      "grass_tuft"
+    ],
+    "cup": [
+      "candelabra"
+    ],
+    "cupola": [
+      "gazebo"
+    ],
+    "cushion": [
+      "throne"
+    ],
+    "cut_top": [
+      "tree_stump"
+    ],
+    "deck": [
+      "lighthouse"
+    ],
+    "dish": [
+      "planetary_rover",
+      "satellite"
+    ],
+    "dome": [
+      "utility_robot"
+    ],
+    "door": [
+      "camp_tent",
+      "cottage",
+      "lighthouse",
+      "windmill"
+    ],
+    "eave": [
+      "gazebo"
+    ],
+    "elbow": [
+      "cactus"
+    ],
+    "end_board": [
+      "wooden_cart"
+    ],
+    "engine": [
+      "cargo_freighter",
+      "rocket",
+      "starfighter"
+    ],
+    "equipment": [
+      "satellite"
+    ],
+    "fairing": [
+      "hover_bike"
+    ],
+    "feed_horn": [
+      "satellite"
+    ],
+    "feed_tip": [
+      "satellite"
+    ],
+    "fin": [
+      "hover_bike",
+      "hover_car",
+      "rocket"
+    ],
+    "finial": [
+      "banner_stand",
+      "camp_tent",
+      "candelabra",
+      "gazebo",
+      "lighthouse",
+      "potion_bottle",
+      "throne",
+      "water_tower"
+    ],
+    "finial_base": [
+      "gazebo"
+    ],
+    "fire_log": [
+      "cauldron"
+    ],
+    "flame": [
+      "bookshelf",
+      "candelabra"
+    ],
+    "flange": [
+      "defense_turret",
+      "hover_tank",
+      "satellite",
+      "utility_robot"
+    ],
+    "flap": [
+      "camp_tent",
+      "starfighter"
+    ],
+    "floor": [
+      "gazebo"
+    ],
+    "flower": [
+      "bush",
+      "cactus"
+    ],
+    "flower_centre": [
+      "flower_plant"
+    ],
+    "foliage": [
+      "broadleaf_tree",
+      "bush",
+      "pine_tree"
+    ],
+    "foot": [
+      "banner_stand",
+      "bookshelf",
+      "cauldron",
+      "mech_walker",
+      "treasure_chest",
+      "water_tower",
+      "weapon_rack"
+    ],
+    "frame": [
+      "catapult",
+      "mech_walker",
+      "utility_robot"
+    ],
+    "frond_blade": [
+      "palm_tree"
+    ],
+    "frond_blade_tip": [
+      "palm_tree"
+    ],
+    "frond_dry": [
+      "palm_tree"
+    ],
+    "frond_stalk": [
+      "palm_tree"
+    ],
+    "fruit": [
+      "broadleaf_tree",
+      "market_stall",
+      "palm_tree"
+    ],
+    "fungus": [
+      "dead_tree"
+    ],
+    "fuselage": [
+      "starfighter"
+    ],
+    "gills": [
+      "mushroom_cluster"
+    ],
+    "glacis": [
+      "hover_tank"
+    ],
+    "glow": [
+      "cargo_freighter",
+      "hover_bike",
+      "hover_car",
+      "starfighter"
+    ],
+    "grip": [
+      "weapon_rack"
+    ],
+    "gun": [
+      "starfighter"
+    ],
+    "haft": [
+      "weapon_rack"
+    ],
+    "handle": [
+      "cauldron",
+      "cottage",
+      "treasure_chest"
+    ],
+    "handlebar": [
+      "hover_bike"
+    ],
+    "handrail": [
+      "water_tower"
+    ],
+    "hanger": [
+      "catapult"
+    ],
+    "hatch": [
+      "defense_turret",
+      "hover_tank"
+    ],
+    "head": [
+      "utility_robot"
+    ],
+    "heartwood": [
+      "tree_stump"
+    ],
+    "hip": [
+      "mech_walker"
+    ],
+    "holder": [
+      "bookshelf"
+    ],
+    "housing": [
+      "defense_turret"
+    ],
+    "hover_pad": [
+      "hover_bike",
+      "hover_car"
+    ],
+    "hub": [
+      "catapult",
+      "planetary_rover",
+      "quad_drone",
+      "utility_robot",
+      "windmill"
+    ],
+    "hub_cap": [
+      "wooden_cart"
+    ],
+    "hull": [
+      "cargo_freighter",
+      "hover_tank",
+      "mech_walker",
+      "quad_drone",
+      "rocket"
+    ],
+    "hut": [
+      "lighthouse"
+    ],
+    "impost": [
+      "stone_gateway"
+    ],
+    "insulator": [
+      "utility_pole"
+    ],
+    "intake": [
+      "hover_tank"
+    ],
+    "joint": [
+      "utility_robot"
+    ],
+    "keystone": [
+      "rock_arch",
+      "stone_gateway"
+    ],
+    "knob": [
+      "throne"
+    ],
+    "knot": [
+      "candelabra"
+    ],
+    "label": [
+      "potion_bottle"
+    ],
+    "ladder_rail": [
+      "water_tower"
+    ],
+    "ladder_rung": [
+      "water_tower"
+    ],
+    "lamp": [
+      "utility_pole"
+    ],
+    "landing_leg": [
+      "rocket"
+    ],
+    "landing_pad": [
+      "rocket"
+    ],
+    "lantern": [
+      "stone_gateway"
+    ],
+    "lantern_base": [
+      "lighthouse"
+    ],
+    "lantern_glass": [
+      "lighthouse"
+    ],
+    "lantern_top": [
+      "lighthouse"
+    ],
+    "lashing": [
+      "cauldron"
+    ],
+    "leaf": [
+      "flower_plant"
+    ],
+    "leg": [
+      "banner_stand",
+      "footbridge",
+      "water_tower"
+    ],
+    "lens": [
+      "defense_turret",
+      "hover_tank",
+      "planetary_rover",
+      "quad_drone",
+      "utility_pole",
+      "utility_robot"
+    ],
+    "lid": [
+      "treasure_chest"
+    ],
+    "light": [
+      "hover_bike",
+      "hover_car"
+    ],
+    "limb": [
+      "dead_tree"
+    ],
+    "lintel": [
+      "stone_gateway"
+    ],
+    "lip": [
+      "potion_bottle"
+    ],
+    "lock": [
+      "treasure_chest"
+    ],
+    "mantlet": [
+      "defense_turret",
+      "hover_tank"
+    ],
+    "mast": [
+      "planetary_rover",
+      "satellite"
+    ],
+    "merlon": [
+      "castle_wall_segment",
+      "stone_gateway"
+    ],
+    "moss": [
+      "rock_arch",
+      "rock_cluster",
+      "tree_stump"
+    ],
+    "motor": [
+      "quad_drone"
+    ],
+    "mound": [
+      "flower_plant",
+      "grass_tuft",
+      "mushroom_cluster"
+    ],
+    "mount": [
+      "cargo_freighter",
+      "defense_turret",
+      "hover_tank",
+      "quad_drone"
+    ],
+    "mullion": [
+      "lighthouse"
+    ],
+    "muzzle": [
+      "defense_turret",
+      "hover_tank"
+    ],
+    "neck": [
+      "potion_bottle",
+      "utility_robot"
+    ],
+    "nose_cone": [
+      "rocket",
+      "starfighter"
+    ],
+    "nozzle": [
+      "cargo_freighter",
+      "starfighter"
+    ],
+    "ornament": [
+      "pine_tree"
+    ],
+    "parapet": [
+      "castle_wall_segment",
+      "stone_gateway"
+    ],
+    "pebble": [
+      "rock_cluster"
+    ],
+    "peg": [
+      "camp_tent"
+    ],
+    "pelvis": [
+      "mech_walker"
+    ],
+    "petal": [
+      "flower_plant"
+    ],
+    "picket": [
+      "fence_section"
+    ],
+    "picket_tip": [
+      "fence_section"
+    ],
+    "pillar": [
+      "stone_gateway"
+    ],
+    "pistil": [
+      "flower_plant"
+    ],
+    "plank": [
+      "footbridge"
+    ],
+    "platform": [
+      "water_tower"
+    ],
+    "plinth": [
+      "castle_wall_segment",
+      "cottage",
+      "lighthouse",
+      "stone_gateway"
+    ],
+    "pod": [
+      "hover_tank"
+    ],
+    "pole": [
+      "banner_stand",
+      "camp_tent",
+      "utility_pole",
+      "wooden_cart"
+    ],
+    "pommel": [
+      "weapon_rack"
+    ],
+    "porch_roof": [
+      "cottage"
+    ],
+    "portcullis": [
+      "stone_gateway"
+    ],
+    "post": [
+      "cottage",
+      "fence_section",
+      "footbridge",
+      "gazebo",
+      "market_stall"
+    ],
+    "post_cap": [
+      "fence_section",
+      "footbridge"
+    ],
+    "quoin": [
+      "cottage"
+    ],
+    "rail": [
+      "fence_section",
+      "footbridge",
+      "gazebo",
+      "market_stall",
+      "utility_robot",
+      "weapon_rack"
+    ],
+    "railing_post": [
+      "lighthouse",
+      "water_tower"
+    ],
+    "rib": [
+      "defense_turret",
+      "planetary_rover",
+      "starfighter"
+    ],
+    "ribs": [
+      "cactus"
+    ],
+    "ridge_cap": [
+      "cottage"
+    ],
+    "rim": [
+      "cauldron",
+      "satellite",
+      "shield",
+      "weapon_rack"
+    ],
+    "ring": [
+      "banner_stand",
+      "lighthouse"
+    ],
+    "ring_beam": [
+      "water_tower"
+    ],
+    "rivet": [
+      "shield",
+      "treasure_chest"
+    ],
+    "rock": [
+      "crystal_cluster",
+      "rock_arch",
+      "rock_cluster"
+    ],
+    "roof": [
+      "camp_tent",
+      "castle_wall_segment",
+      "cottage",
+      "gazebo",
+      "lighthouse",
+      "water_tower",
+      "windmill"
+    ],
+    "roof_board": [
+      "cottage"
+    ],
+    "roots": [
+      "tree_stump"
+    ],
+    "rope": [
+      "camp_tent"
+    ],
+    "rotor_blade": [
+      "quad_drone"
+    ],
+    "rotor_guard": [
+      "quad_drone"
+    ],
+    "rubble": [
+      "rock_arch"
+    ],
+    "sack": [
+      "wooden_cart"
+    ],
+    "sail_rail": [
+      "windmill"
+    ],
+    "sail_stock": [
+      "windmill"
+    ],
+    "sconce": [
+      "stone_gateway"
+    ],
+    "scroll": [
+      "bookshelf"
+    ],
+    "seat": [
+      "hover_bike"
+    ],
+    "seat_base": [
+      "throne"
+    ],
+    "seed_head": [
+      "grass_tuft"
+    ],
+    "sensor": [
+      "defense_turret",
+      "hover_tank",
+      "satellite"
+    ],
+    "sensor_head": [
+      "planetary_rover"
+    ],
+    "shaft": [
+      "weapon_rack",
+      "wooden_cart"
+    ],
+    "shelf": [
+      "bookshelf"
+    ],
+    "shield": [
+      "defense_turret",
+      "weapon_rack"
+    ],
+    "shin": [
+      "mech_walker"
+    ],
+    "shroud": [
+      "hover_tank"
+    ],
+    "shutter": [
+      "cottage"
+    ],
+    "side": [
+      "bookshelf"
+    ],
+    "side_board": [
+      "wooden_cart"
+    ],
+    "sill": [
+      "footbridge"
+    ],
+    "skid_rail": [
+      "quad_drone"
+    ],
+    "skid_strut": [
+      "quad_drone"
+    ],
+    "skirt": [
+      "mushroom_cluster"
+    ],
+    "slab": [
+      "rock_arch"
+    ],
+    "slit": [
+      "castle_wall_segment"
+    ],
+    "snow": [
+      "pine_tree"
+    ],
+    "socket": [
+      "weapon_rack"
+    ],
+    "solar_panel": [
+      "planetary_rover",
+      "satellite"
+    ],
+    "spandrel": [
+      "stone_gateway"
+    ],
+    "spear_head": [
+      "weapon_rack"
+    ],
+    "spine": [
+      "cargo_freighter"
+    ],
+    "splitter": [
+      "hover_car"
+    ],
+    "spoke": [
+      "catapult",
+      "wooden_cart"
+    ],
+    "sponson": [
+      "hover_car"
+    ],
+    "spot": [
+      "mushroom_cluster"
+    ],
+    "stake": [
+      "wooden_cart"
+    ],
+    "stem": [
+      "candelabra",
+      "flower_plant",
+      "hover_bike",
+      "mushroom_cluster"
+    ],
+    "step": [
+      "gazebo",
+      "throne"
+    ],
+    "stopper": [
+      "potion_bottle"
+    ],
+    "strap": [
+      "banner_stand"
+    ],
+    "stringer": [
+      "footbridge"
+    ],
+    "strut": [
+      "planetary_rover"
+    ],
+    "suspension": [
+      "planetary_rover"
+    ],
+    "tail": [
+      "banner_stand"
+    ],
+    "tail_fin": [
+      "starfighter"
+    ],
+    "tail_pole": [
+      "windmill"
+    ],
+    "tank": [
+      "utility_robot",
+      "water_tower"
+    ],
+    "tent": [
+      "camp_tent"
+    ],
+    "thigh": [
+      "mech_walker"
+    ],
+    "thruster": [
+      "hover_bike",
+      "hover_car",
+      "hover_tank",
+      "satellite"
+    ],
+    "tie": [
+      "bookshelf"
+    ],
+    "tip": [
+      "crystal_cluster"
+    ],
+    "torso": [
+      "mech_walker"
+    ],
+    "tower": [
+      "castle_wall_segment",
+      "lighthouse",
+      "windmill"
+    ],
+    "transformer": [
+      "utility_pole"
+    ],
+    "treasure": [
+      "treasure_chest"
+    ],
+    "trim": [
+      "rocket"
+    ],
+    "tripod_pole": [
+      "cauldron"
+    ],
+    "trunk": [
+      "broadleaf_tree",
+      "cactus",
+      "dead_tree",
+      "palm_tree",
+      "pine_tree",
+      "tree_stump"
+    ],
+    "truss": [
+      "cargo_freighter"
+    ],
+    "turret": [
+      "hover_tank"
+    ],
+    "turret_ring": [
+      "defense_turret",
+      "hover_tank"
+    ],
+    "upright": [
+      "catapult",
+      "weapon_rack"
+    ],
+    "valance": [
+      "market_stall"
+    ],
+    "vane": [
+      "hover_bike"
+    ],
+    "vent": [
+      "defense_turret",
+      "hover_car",
+      "hover_tank",
+      "mech_walker"
+    ],
+    "voussoir": [
+      "stone_gateway"
+    ],
+    "walkway": [
+      "castle_wall_segment"
+    ],
+    "wall": [
+      "camp_tent",
+      "castle_wall_segment",
+      "market_stall",
+      "stone_gateway"
+    ],
+    "walls": [
+      "cottage"
+    ],
+    "weapon_pod": [
+      "mech_walker"
+    ],
+    "wheel": [
+      "catapult",
+      "planetary_rover",
+      "utility_robot"
+    ],
+    "wheel_hub": [
+      "wooden_cart"
+    ],
+    "wheel_rim": [
+      "wooden_cart"
+    ],
+    "window": [
+      "cargo_freighter",
+      "cottage",
+      "lighthouse",
+      "mech_walker",
+      "rocket",
+      "windmill"
+    ],
+    "window_frame": [
+      "cottage"
+    ],
+    "wing": [
+      "starfighter"
+    ],
+    "wrist": [
+      "utility_robot"
+    ],
+    "yoke": [
+      "defense_turret"
+    ]
+  },
+  "min_kinds": 3,
+  "other_parts": 5041,
+  "other_share": 0.537936186106072,
+  "parts": 9371,
+  "presets": [
+    "plain",
+    "varied",
+    "hard"
+  ],
+  "programs": 837,
+  "roles": [
+    "other",
+    "antenna",
+    "arm",
+    "axle",
+    "band",
+    "barrel",
+    "base",
+    "body",
+    "brace",
+    "canopy",
+    "cap",
+    "collar",
+    "crossbar",
+    "door",
+    "engine",
+    "fin",
+    "finial",
+    "flange",
+    "foliage",
+    "foot",
+    "frame",
+    "fruit",
+    "glow",
+    "handle",
+    "hub",
+    "hull",
+    "leg",
+    "lens",
+    "moss",
+    "mound",
+    "mount",
+    "plinth",
+    "pole",
+    "post",
+    "rail",
+    "rib",
+    "rim",
+    "rock",
+    "roof",
+    "sensor",
+    "stem",
+    "thruster",
+    "tower",
+    "trunk",
+    "vent",
+    "wall",
+    "wheel",
+    "window"
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "sha256": {
+    "docs/m2/actions_v1_fields.yaml": "61515c0be91bcfec38fff57aff32fa0664f57480b15ea2e5d6db6d9eb5e20292",
+    "docs/m2/step6/role_vocab.json": "60ecc2c705aa95f21651f3ee995ac97c451e4f868118282571d6798d9502a855",
+    "model.actions_v1": "8930c9d3aa6e6da1a5d8b1f3934c74903443a4ce682c071a20c155234623ca35",
+    "polyzero/kernel/width_nf.py": "91875ecfb47bb791a1e050458459e4dcb80b672c17f98a6b9386a47b23ea6a5a",
+    "polyzero/model/actions.py": "b40d2212dec41fff0dacd52e391e6227b86de5454c4be5d2782fc43ccb237d52",
+    "polyzero/model/fields.py": "ee0c61b72df76073e2db48629dc8801e4ee96b2e52fb0a3f23721523267c7b34",
+    "polyzero/model/legality.py": "4dc061423028ba3809debba75c273295c01f972561777b8ca6772c9a15575768",
+    "polyzero/model/normal_form.py": "18ba826ff6c2c91345a6380f24b1d22d3122de23784f09c1651cc2d03345c02e",
+    "polyzero/model/roles.py": "966bde1def6be7af27fbbc5cae62315efcdd9e1a1e393795f13c00478b9385af",
+    "polyzero/model/samples.py": "331095594f468e4e9c6fe7c7705316c26574980f0d47fc917fc7b395132eb07e",
+    "polyzero/model/width_mask.py": "e50105378c1f2f88e3857c4f4ab6f171deb7cc24b6399f905b54ae3ac627e317",
+    "scripts/role_vocab.py": "0927580f2857c0fb0528cafc88357914cadda5c6c1f162a368525b82d8b2e7fa"
+  },
+  "version": 1
+}
