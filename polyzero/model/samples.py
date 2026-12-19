@@ -55,12 +55,15 @@ def _body_ops(part, pre_token):
     return out + rest
 
 
-def expert_tokens(prog, cfg, c=None, *, op_prefix=None):
+def expert_tokens(prog, cfg, c=None, *, op_prefix=None, roles=None):
     """The table tokens of the built expert, in the decoded program's part order."""
     c = F.codec_options(F.table()) if c is None else c
-    dec = A.decode(A.encode(prog, cfg, c=c, op_prefix=op_prefix), cfg, c=c)
+    from .roles import decoded_roles
+
+    original = A.encode(prog, cfg, c=c, op_prefix=op_prefix, roles=roles)
+    dec = A.decode(original, cfg, c=c)
     order = [p.name for p in dec.parts]
-    tokens = A.encode(dec, cfg, c=c, order=order, op_prefix=op_prefix)
+    tokens = A.encode(dec, cfg, c=c, order=order, op_prefix=op_prefix, roles=decoded_roles(original, dec.parts))
     indices = {name: i for i, name in enumerate(order)}
     headers = (tok for tok in tokens if tok["t"] == "PART")
     for tok, part in zip(headers, dec.parts, strict=True):
@@ -69,10 +72,10 @@ def expert_tokens(prog, cfg, c=None, *, op_prefix=None):
     return tokens, dec
 
 
-def program_samples(prog, cfg, t=None):
+def program_samples(prog, cfg, t=None, *, roles=None):
     t = t or F.table()
     c = F.codec_options(t)
-    tokens, dec = expert_tokens(prog, cfg, c)
+    tokens, dec = expert_tokens(prog, cfg, c, roles=roles)
     d = tokens[0]["D"]
     built = build(dec, cfg)
     allv = np.concatenate([m.mesh.verts for m in built])

@@ -120,13 +120,10 @@ def _check_frozen_codec(nf, cfg, measures):
     except Exception:  # noqa: BLE001
         return "codec:encode"
 
-    try:
-        rows = F.flatten(tokens, cfg)
-        F.unflatten(rows, tokens[0]["D"], cfg)
-        dec_rows = F.flatten(dec_tokens, cfg)
-        F.unflatten(dec_rows, dec_tokens[0]["D"], cfg)
-    except Exception:  # noqa: BLE001
-        return "codec:table"
+    if reason := F.check_roundtrip(tokens, cfg, c, decoded=dec):
+        return reason
+    if reason := F.check_roundtrip(dec_tokens, cfg, c):
+        return reason
 
     if L.check_tokens(tokens, t, cfg) or L.check_tokens(dec_tokens, t, cfg):
         return "codec:legality"
@@ -531,6 +528,7 @@ def _code_shas():
         ROOT / "polyzero/model/width_mask.py",
         ROOT / "polyzero/configs/default.yaml",
         ROOT / "polyzero/model/samples.py",
+        ROOT / "polyzero/model/roles.py",
         ROOT / "polyzero/config.py",
         ROOT / "polyzero/native.py",
         ROOT / "polyzero/data/corrupt.py",

@@ -34,17 +34,17 @@ def _init():
 
 def one(row):
     from polyzero import ir
-    from polyzero.gen import generate
     from polyzero.kernel import width_nf
     from polyzero.model.precompute import pack
+    from polyzero.model.roles import part_roles, regenerate
     from polyzero.model.samples import program_samples
     t0 = time.process_time()
     try:
-        prog = generate(row["kind"], row["budget"], row["preset"], row["seed"], _CFG)
+        prog, blueprint = regenerate(row["kind"], row["budget"], row["preset"], row["seed"], _CFG)
         nf, _, _ = width_nf.normalise(prog, _CFG, check=False)
         if ir.canonical_hash(nf, _CFG) != row["hash"]:
             return row, None, None, "hash_mismatch", time.process_time() - t0
-        samples, tokens = program_samples(nf, _CFG)
+        samples, tokens = program_samples(nf, _CFG, roles=part_roles(nf, blueprint))
         rec, arrays = pack(samples, tokens)
     except Exception as e:  # noqa: BLE001 - counted
         return row, None, None, f"error:{type(e).__name__}", time.process_time() - t0

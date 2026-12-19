@@ -1,6 +1,4 @@
 # actions_v1 field table: the one source for the codec's heads (step-7 advisor review Q1, "what to freeze").
-# DRAFT until the D54 bake-off picks the POSE frame and size bins and wave 4 fixes the role vocabulary; then frozen
-# with a DECISIONS row (sha256 of this file, actions.py, normal_form.py, width_mask.py, default.yaml model.actions_v1).
 # polyzero/model/fields.py reads it: tokens <-> [(token, field, class, residual)]; tests/test_fields.py checks the
 # head round trip (evidence b) on the seen sets.
 #
@@ -18,18 +16,20 @@
 #   rotate     rotate_step_deg classes (360 / step), residual in degrees / step
 #   unit       unit_bins over (0, top]; top = 1, or the field's `top`
 # order = the decoding (conditioning) order inside a token; the token type comes first, then `kind` / `type` / `mode`.
-version: draft-2
-frozen: false
+version: 1
+frozen: true
 quant:
   translate: {bins: 2048, fine: 32, range: [-1.0, 1.0]}  # 0.001 D steps; coarse 64 x fine 32
-  size: {bins: 256, range: [0.001, 1.0]}               # D54: bins 128|256 by the bake-off; floor by the size_lo rule (0.001 on the pilots)
+  size: {bins: 256, range: [0.0009, 1.0]}              # D54 W256
   length: {bins: 32, range: [0.0005, 0.5]}
   rotate: {step_deg: 7.5}
   unit: {bins: 32}
-pose_frame: world                                      # D54: world | parent
+pose_frame: world
 parts_max: 48
 palette_max: 8
-roles: [other]                                         # after wave 4: the merged train kinds' blueprint roles
+roles: [other, antenna, arm, axle, band, barrel, base, body, brace, canopy, cap, collar, crossbar, door, engine,
+        fin, finial, flange, foliage, foot, frame, fruit, glow, handle, hub, hull, leg, lens, moss, mound, mount,
+        plinth, pole, post, rail, rib, rim, rock, roof, sensor, stem, thruster, tower, trunk, vent, wall, wheel, window]
 tokens:
   BEGIN:                                               # conditions, not predicted: D, palette, budget
     order: []
@@ -61,7 +61,7 @@ tokens:
       kind: {head: cat, classes: [taper, loopcut, inset, extrude, bevel]}
       axis: {head: cat, classes: [x, y, z], when: [taper, loopcut]}
       faces: {head: cat, classes: [top, bottom, side, side_+x, side_-x, side_+y, side_-y, all], when: [inset, extrude]}
-      edges: {head: cat, classes: [top_ring, bottom_ring, all], ring_max: null, when: [bevel]}  # + ring_0..ring_max as measured
+      edges: {head: cat, classes: [top_ring, bottom_ring, all], ring_max: null, when: [bevel]}  # No numbered rings measured
       mode: {head: cat, classes: [region, individual], when: [extrude]}
       segments: {head: cat, range: [1, 2], when: [bevel]}
       factor: {head: bins, quant: unit, top: taper_factor_max, residual: unit, when: [taper]}
@@ -75,7 +75,7 @@ tokens:
       mode: {head: cat, classes: [linear, radial]}
       count: {head: cat, range: [2, 32]}
       axis: {head: cat, classes: [x, y, z], when: [radial]}
-      angle: {head: cat, classes: [360.0], when: [radial]}  # categorical: <= 16 distinct in the corpus (else unit bins over (0, 360])
+      angle: {head: cat, classes: [20.0, 22.5, 24.0, 51.4286, 60.0, 65.4545, 90.0, 240.0, 270.0, 360.0], when: [radial]}
       offset: {head: bins, quant: translate, axes: 3, residual: offset, when: [linear]}
   MIRROR_OP:
     order: [axis]

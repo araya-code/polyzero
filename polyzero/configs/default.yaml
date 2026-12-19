@@ -307,6 +307,7 @@ views:                 # M2 step 6: multi-view image targets (target/views.py, D
   palette: {k: 8, erode_px: 2, merge: 0.08, iters: 10}
 
 model:                 # M2 step 7 (advisor review 15 Dec, change 1)
+  actions_v1: {table: docs/m2/actions_v1_fields.yaml, table_sha256: 61515c0be91bcfec38fff57aff32fa0664f57480b15ea2e5d6db6d9eb5e20292}
   canvas:              # the STOP C setting: 4 views, res 64, grid 4 (16 tokens), fp32 CPU inference
     views: [front, left, top, game]   # fixed list: D32 level front/left/top + the game camera (not rig[:4]: half an orbit)
     res: 64
