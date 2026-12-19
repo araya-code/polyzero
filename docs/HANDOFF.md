@@ -9,7 +9,16 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**20 Dec 00:25 (Opus, night work):** codec FROZEN (D59, 6fed2ef: W256, 10 angle classes, 47 roles + other; codec_freeze merged).
+**20 Dec 05:15 (Opus, night work):** merged + pushed: role_no_split 3db01ad (D59: role = argmax in topk_tokens, no role log-prob in
+ranking, R6 NLL excludes role; ruling: D58 val-A checkpoint selection / dtype parity keep full NLL as registered) and beam_test_fix 7e610ee
+(stale fixture: angle class 0 is 20 deg since D59). dataset_v0 + report_speed tests 269/269 PASS on 6fed2ef.
+**Running:** dataset candidates PID 46112 (cell ~50/303 at 05:00, ~20-25 cells/h -> done ~noon; then the D59 codec count check).
+**Test sweep after D59 (stopped at 05:10, load 56 on 32 threads):** 34 files PASS. Load-sensitive, to rerun ALONE after the build:
+test_discrete (4 fail: time-budgeted search out_of_time under load) and the 7 test_gen_{buildings,medieval,nature}_{a,b}, scifi_a
+(hit the 40 min cap); plus every file not yet run (list: files.txt minus SUMMARY.txt in the senior scratchpad, or rerun all).
+**Never put tests/test_h1.py / test_h2.py in an agent sweep** (they were started by mistake, killed, logs deleted unread).
+
+(superseded) **20 Dec 00:25 (Opus, night work):** codec FROZEN (D59, 6fed2ef: W256, 10 angle classes, 47 roles + other; codec_freeze merged).
 Running: `build_dataset_v0.py candidates --judge-raster native --judge-hidden native --workers 8` (out/dataset_v0, ~10-11 h; PID in
 out/ops/senior_jobs.txt) and tests/test_dataset_v0.py + test_report_speed.py. D59 rule: codec:{encode,decode,table,legality,build,gate}
 must total 0 in candidates, else stop before topup. Next: check the codec counts -> topup/rest of the stages -> `--refs seen` contamination
