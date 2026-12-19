@@ -16,7 +16,7 @@ from ..ir.schema import Op, Part, Program
 from ..ir.validator import analyse
 from ..kernel import build
 from ..kernel.ops import rotation
-from .normal_form import euler, normal_ops, part_order
+from .normal_form import euler, normal_program, part_order
 
 DEFAULTS = {
     "size_bins": 64, "size_range": [0.005, 1.0],        # log bins x D (prim size, linear-array offset magnitude)
@@ -140,6 +140,7 @@ def encode(program, cfg, c=None, d=None, order=None, *, op_prefix=None):
     q = Q(float(np.linalg.norm(v.max(0) - v.min(0))) if d is None else d, c)
     taper_max = cfg["limits"]["taper_factor_max"]
     by_name = {p.name: p for p in program.parts}
+    normal = normal_program(program, cfg, ref, op_prefix=op_prefix)
     if order is None:
         order = part_order(program, cfg, built=ref if op_prefix is not None else None)
     else:
@@ -149,9 +150,7 @@ def encode(program, cfg, c=None, d=None, order=None, *, op_prefix=None):
     tokens = [{"t": "BEGIN", "D": q.d, "palette": list(program.palette), "budget": program.budget}]
     for name in order:
         part = by_name[name]
-        status, ops = normal_ops(program, part, cfg, ref, op_prefix=op_prefix)
-        if ops is None:
-            raise ValueError(f"{name}: no normal form ({status})")
+        _, ops = normal[name]
         tokens.append({"t": "PART", "parent": index[part.parent] if part.parent else None, "colour": part.color,
                        "role": "other", "mirror": part.mirror})
         prim = ops[0].params

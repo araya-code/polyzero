@@ -88,3 +88,11 @@ Verdicts: **kept** (in the builder), **dropped** (tried, made things worse or di
 - Now: unchanged. Open for the dataset step: what budget label a medium program below its tier floor gets (also throne 78-86 %).
 
 - **D54 codec bake-off run 1 (16 Dec): blocked, no freeze.** 6 of 3,082 programs (all market_stall) rebuild up to 0.117 mm off (limit 0.1 mm) in all four variants, so the cause is shared code or that kind's program, not the frame or the size bins. Needs a fix and a new run (docs/m2/step6/codec_bakeoff_run1.json).
+- **Per-part normal-form checks can miss accumulated rounding (D54 follow-up, 19 Dec).** The parent `stripes_a`
+  and child `flaps` each pass when checked on their own. Merging their pre-array transforms rounds their local
+  pose translations, and both shifts move the child's vertices along the same world axis. On small/plain/3
+  the shifts are 0.0588 mm and 0.0584 mm along negative y, for a combined 0.1173 mm. The codec residuals recover
+  the already-rounded values. A strict-first parent-chain retry brings the direct round trip to 0.0751 mm.
+  Re-encoding the decoded program for expert tokens drops the child's preserved PRE, restoring the 0.1173 mm miss.
+  The same regression moves small/varied/5 from 0.0532 mm back to 0.1035 mm. Prefer relaxed spelling during the retry
+  so the authored pre-array transforms survive both encodes.
