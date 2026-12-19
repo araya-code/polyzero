@@ -1,0 +1,10 @@
+start 5a4f1c7 2026-12-19T16:33:33+05:30
+load 0.08 ok 2026-12-19T16:33:33+05:30
+python 3.14.4 torch 2.14.1+rocm7.2 threads 4 Linux-7.0.0-48-generic-x86_64-with-glibc2.43 load 0.08 run 8db993a9e979
+well nano5: old  795.2/s  v1  784.1/s  (features 0.173 ms, gru 0.088 ms, trunk v1 3.42 vs 3.04 ms/expansion, pose share 0.36)
+well nano10: old  655.2/s  v1  638.2/s  (features 0.173 ms, gru 0.102 ms, trunk v1 5.98 vs 5.59 ms/expansion, pose share 0.36)
+well nano15: old  558.3/s  v1  542.0/s  (features 0.173 ms, gru 0.120 ms, trunk v1 7.80 vs 7.41 ms/expansion, pose share 0.36)
+watchtower nano5: old  452.7/s  v1  413.2/s  (features 0.485 ms, gru 0.093 ms, trunk v1 3.49 vs 3.11 ms/expansion, pose share 0.25)
+watchtower nano10: old  401.8/s  v1  367.4/s  (features 0.485 ms, gru 0.108 ms, trunk v1 6.15 vs 5.72 ms/expansion, pose share 0.25)
+watchtower nano15: old  363.9/s  v1  333.9/s  (features 0.485 ms, gru 0.124 ms, trunk v1 7.92 vs 7.59 ms/expansion, pose share 0.25)
+rc=0 load after 0.79 done 2026-12-19T16:33:53+05:30

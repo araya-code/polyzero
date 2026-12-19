@@ -24,3 +24,7 @@ silently. The same-process old row is reported next to it (STOP C: 358.1).
 **Found before the run (smoke, not a measurement):** part_features as first written triangulated every face (fan, in
 Python): 84 ms (well) to 463 ms (watchtower) per part. Replaced by Newell area / volume / sum(n−2) triangles
 (vectorised by face size), equal to the triangulated reference to 1e-16 on the 7 (test kept): 0.25 / 0.63 ms.
+
+## Result (19 Dec 16:33 IST, one run, load 0.08 before, commit 5a4f1c7)
+Worse model nano15 v1: well 542.0/s, watchtower **333.9/s ≥ 328: no advisor trigger.** v1 is 2-9 % slower than old per row
+(features 0.17-0.49 ms, GRU ~0.1 ms, trunk +0.4 ms per expansion). Raw: docs/m2/step7/p48_regression_run.log and .jsonl.
