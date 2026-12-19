@@ -9,7 +9,13 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**20 Dec 00:15 (Opus, night work, Arjun asleep):** D54 run 3 PASS (exact 3082/3082) -> W256 (advisor FINAL, docs/m2/advice/20261220_0005_codec_freeze_roles.md).
+**20 Dec 00:25 (Opus, night work):** codec FROZEN (D59, 6fed2ef: W256, 10 angle classes, 47 roles + other; codec_freeze merged).
+Running: `build_dataset_v0.py candidates --judge-raster native --judge-hidden native --workers 8` (out/dataset_v0, ~10-11 h; PID in
+out/ops/senior_jobs.txt) and tests/test_dataset_v0.py + test_report_speed.py. D59 rule: codec:{encode,decode,table,legality,build,gate}
+must total 0 in candidates, else stop before topup. Next: check the codec counts -> topup/rest of the stages -> `--refs seen` contamination
+-> Arjun's held contamination run (command written here when ready) -> final + manifest freeze -> real_step7.
+
+(superseded) **20 Dec 00:15 (Opus, night work, Arjun asleep):** D54 run 3 PASS (exact 3082/3082) -> W256 (advisor FINAL, docs/m2/advice/20261220_0005_codec_freeze_roles.md).
 Running: Codex sol HIGH on docs/m2/tasks/codec_freeze.md (angle table blocker, roles option B, dataset codec checks, freeze shas, table run).
 Next: review + merge it -> senior writes the D59 freeze row (pre-registers codec:* = 0) -> `build_dataset_v0.py candidates --judge-raster native
 --judge-hidden native` on the whole PC -> `--refs seen` contamination -> morning: Arjun's held run (command in this block when ready).
