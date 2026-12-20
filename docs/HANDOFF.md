@@ -13,8 +13,8 @@ ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is 
 _verify_code_shas passes vs candidates_meta; native lib built there, sha 0883c33f... = the build's. **Waiting for Arjun's held run**
 (command in the 17:50 block; safe now). **Topup command (after held_drop.jsonl exists), from /home/arjun/polyzero-dsrun:**
 `CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= PYTHONHASHSEED=0 OMP_NUM_THREADS=1 nohup /home/arjun/polyzero/.venv/bin/python scripts/build_dataset_v0.py topup --out /home/arjun/polyzero-m2/out/dataset_v0 --judge-raster native --workers 8 --drop /home/arjun/polyzero-m2/out/contam_v0/seen_drop.jsonl --drop /home/arjun/polyzero-m2/out/contam_v0/held_drop.jsonl`
-(check `--help` first; topup's new rows are NOT re-checked for contamination by this command: ask the advisor whether topup rows need a
-seen/held pass before `final`, R7.) Then `final` (FINAL ruling before the manifest freeze).
+(check `--help` first.) By design topup writes topup_programs.jsonl: run seen (senior) + held (Arjun, 2nd short run) contamination on
+it with new drop files, then `final` with all four drop files. Then `final` (FINAL ruling before the manifest freeze).
 
 (superseded) **20 Dec 19:30 (Opus) — STOPPED for the day (Arjun uses the PC from 19:00). NOTHING IS RUNNING.**
 The seen contamination run was stopped by the senior at 1 h 47 min: the parent held 21.8 GB (RAM nearly full), no output.
