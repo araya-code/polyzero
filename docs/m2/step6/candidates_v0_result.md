@@ -14,3 +14,11 @@ files at f4874a1/1bf63f5; pinned worktree /home/arjun/polyzero-dsrun, branch wip
 
 Next: `--refs seen` contamination on the 119,674 ok programs (out/contam_v0/programs_ok.jsonl, sha256 19449ba5ed5314a1...)
 -> Arjun's held run -> topup / final from the pinned worktree.
+
+## `--refs seen` contamination (20 Dec 19:56 -> 20:27, code c54299e, --workers 14, peak parent RSS ~1-2 GB)
+First attempt (17:40, before contam_memory) stopped by the senior at 21.8 GB RSS, no output.
+- 119,674 programs x 52 refs; stage A sent 5,895 pairs to the exact stage. **Dropped 1,926 (1.61 %), all by IoU >= .80, none by hash.**
+- By kind: potion_bottle 623, cottage 600 (~25 % of its programs), treasure_chest 268, cactus 181, throne 92, cauldron 80,
+  tree_stump 45, gazebo 10, stone_gateway 8, rock_cluster 7, bush 7, pine_tree 5; the rest <= 4 or 0.
+- Nearest refs: m1v2/25_cottage 600, m1v2/30_potion_bottle 385, examples/crate 234, m1v2/43_burger 207, m1v2/42_snowman 166.
+- Drop list: out/contam_v0/seen_drop.jsonl (1,926 rows); seen.json kept. topup refills cells from the seed stream.

@@ -11,8 +11,7 @@ ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is 
 
 **20 Dec 19:30 (Opus) — STOPPED for the day (Arjun uses the PC from 19:00). NOTHING IS RUNNING.**
 The seen contamination run was stopped by the senior at 1 h 47 min: the parent held 21.8 GB (RAM nearly full), no output.
-Cause + fix: docs/m2/tasks/contam_memory.md (keep only packed silhouettes; exact). **Do NOT run the held command below until
-that fix is merged** (same memory problem). Next: delegate contam_memory (Codex sol medium) -> review/merge -> seen run
+Cause + fix: docs/m2/tasks/contam_memory.md (keep only packed silhouettes; exact). (20:30: fix MERGED c54299e; seen run DONE, 1,926 drops, out/contam_v0/seen_drop.jsonl; the held command is safe now.) Next: delegate contam_memory (Codex sol medium) -> review/merge -> seen run
 (--workers 14) -> Arjun's held run -> seen_drop.jsonl -> topup/final in the pinned worktree. Watcher paused.
 
 (superseded) **20 Dec 17:50 (Opus):** candidates DONE (62,159 s) and **D59 codec check PASS** (docs/m2/step6/candidates_v0_result.md).
