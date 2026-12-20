@@ -9,7 +9,16 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**20 Dec 23:10 (Opus, night work):** seen top-up loop CONVERGED (13 passes, 2,762 seen drops, 122,072 ok ids; short: cottage/medium/plain
+**21 Dec 05:05 (Opus, night work): ARJUN'S NEXT STEP.** Sealed driver (scripts/dataset_v0_sealed.py, merged f264747) rehearsed on scratch
+copies with fake held folders: rehearsal B ran S0-S7 with I1-I7 PASS and a clean allowlisted stdout; rehearsal A showed the multi-pass topup loop
+(results: docs/m2/step6/candidates_v0_result.md). **Before running: stop rehearsal A** if still alive (`kill 215240`; scratch only), and make
+sure nothing else heavy runs. Then, in /home/arjun/polyzero-m2 (takes ~1 h to several h; prints counts only):
+`CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= PYTHONHASHSEED=0 OMP_NUM_THREADS=1 setsid nohup /home/arjun/polyzero/.venv/bin/python scripts/dataset_v0_sealed.py --pinned /home/arjun/polyzero-dsrun --public out/dataset_v0 --seen-drops out/contam_v0 --state docs/m2/step6/pre_held_state.json --folders targets/h1 targets/h2 --sealed-dir out/sealed/dataset_v0 --release out/dataset_v0/final --contam-workers 14 --topup-workers 8 > out/ops/sealed_run.log 2>&1 < /dev/null &`
+Do NOT touch out/dataset_v0, out/contam_v0/seen_drop* or /home/arjun/polyzero-dsrun before it. After it: senior reads out/ops/sealed_run.log
+(counts only), runs check_programs_manifest on out/dataset_v0/final, asks the advisor for the manifest-freeze FINAL. No training before that.
+Note: real_step7 expects `<root>/dataset/` -> point it at out/dataset_v0/final/ (symlink) at that step.
+
+(superseded) **20 Dec 23:10 (Opus, night work):** seen top-up loop CONVERGED (13 passes, 2,762 seen drops, 122,072 ok ids; short: cottage/medium/plain
 126/185, crystal_cluster/small/varied 433/463). Advisor FINAL D60 (docs/m2/advice/20261220_2250_held_drops_leak.md): **ALL earlier held
 commands in this file are SUPERSEDED and must NOT be run** (they would skip 777 ok rows). Held contamination + held top-ups + `final` run only
 in `scripts/dataset_v0_sealed.py` (Arjun runs it once; command in the ruling). docs/m2/step6/pre_held_state.json committed. Next: Codex

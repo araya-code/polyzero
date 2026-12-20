@@ -22,3 +22,11 @@ First attempt (17:40, before contam_memory) stopped by the senior at 21.8 GB RSS
   tree_stump 45, gazebo 10, stone_gateway 8, rock_cluster 7, bush 7, pine_tree 5; the rest <= 4 or 0.
 - Nearest refs: m1v2/25_cottage 600, m1v2/30_potion_bottle 385, examples/crate 234, m1v2/43_burger 207, m1v2/42_snowman 166.
 - Drop list: out/contam_v0/seen_drop.jsonl (1,926 rows); seen.json kept. topup refills cells from the seed stream.
+
+## D60 sealed driver rehearsals (21 Dec, Opus; scratch copies, fake held folders, real targets never used)
+- **Rehearsal B** (light fake held: 2 programs): every stage PASS in 2,413 s (S3 held pass 1 = 2,403 s on 122,072 ids at 14 workers).
+  Fake drops 90; topup pass 1 had 0 new rows (the cells had surplus), loop stopped at pass 1. Checks I1-I7 PASS,
+  `final programs 92793 short_cells 2` (the 2 known short cells), release + sha lines printed. stdout: all 42 lines match the allowlist.
+- **Rehearsal A** (heavy fake held: whole cells of 4 kinds): S3 2,530 s; loop pass 1 new_ok 3,770 / held 2,801, pass 2 new_ok 2,850 /
+  held 2,276 (~1 h per pass). Shows the multi-pass loop works; it converges because topup stops at 5 x quota per cell.
+- Expected real run: ~45 min for S3, plus ~1 h per topup pass that has new rows (unknown count; at most 40 passes).
