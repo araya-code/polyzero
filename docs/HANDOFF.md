@@ -9,7 +9,13 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**20 Dec 17:50 (Opus):** candidates DONE (62,159 s) and **D59 codec check PASS** (docs/m2/step6/candidates_v0_result.md).
+**20 Dec 19:30 (Opus) — STOPPED for the day (Arjun uses the PC from 19:00). NOTHING IS RUNNING.**
+The seen contamination run was stopped by the senior at 1 h 47 min: the parent held 21.8 GB (RAM nearly full), no output.
+Cause + fix: docs/m2/tasks/contam_memory.md (keep only packed silhouettes; exact). **Do NOT run the held command below until
+that fix is merged** (same memory problem). Next: delegate contam_memory (Codex sol medium) -> review/merge -> seen run
+(--workers 14) -> Arjun's held run -> seen_drop.jsonl -> topup/final in the pinned worktree. Watcher paused.
+
+(superseded) **20 Dec 17:50 (Opus):** candidates DONE (62,159 s) and **D59 codec check PASS** (docs/m2/step6/candidates_v0_result.md).
 Merged + pushed: wip/dataset-resume, wip/contam-workers. Pinned worktree for topup/final: /home/arjun/polyzero-dsrun (wip/dataset-v0-run).
 Running: `gen_contamination.py --refs seen --programs out/contam_v0/programs_ok.jsonl --workers 14 --out out/contam_v0/seen.json`
 (PID in out/ops/senior_jobs.txt). After it: seen drop JSONL = rows with drop != null -> out/contam_v0/seen_drop.jsonl.
