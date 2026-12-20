@@ -9,7 +9,14 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**20 Dec 21:35 (Opus) — STOPPED for the day (Arjun on Windows). NOTHING IS RUNNING. Watcher paused** (scheduled task f8d69387).
+**20 Dec 21:40 (Opus, night work; Arjun: "work tonight").** Watcher ON. Running: topup PASS 1 with the seen drops only (pinned
+worktree, PID + log in out/ops/senior_jobs.txt). Why safe: topup is repeatable and `final` keeps, per cell, the first quota non-dropped
+rows in seed order, so pass 1 (seen drops) + pass 2 (after Arjun's held drops) selects the same programs as one pass with all drops.
+**After it: copy out/dataset_v0/topup_programs.jsonl -> out/contam_v0/topup1_programs.jsonl** (pass 2 overwrites it), seen
+contamination on it (senior). Morning, Arjun: held run on programs_ok.jsonl (17:50 block) AND on topup1_programs.jsonl
+(same command with `--programs out/contam_v0/topup1_programs.jsonl --drop out/contam_v0/held_drop_topup1.jsonl --sealed out/contam_v0/held_sealed_topup1.json`).
+
+(superseded) **20 Dec 21:35 (Opus) — STOPPED for the day (Arjun on Windows). NOTHING IS RUNNING. Watcher paused** (scheduled task f8d69387).
 Next session: Arjun's held run (17:50 block command) -> topup (20:45 block) -> seen + held contamination on topup_programs.jsonl -> final.
 
 (superseded) **20 Dec 20:45 (Opus):** seen contamination DONE (1,926 drops; docs/m2/step6/candidates_v0_result.md). Pinned worktree checked:
