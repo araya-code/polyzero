@@ -9,7 +9,15 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**20 Dec 05:15 (Opus, night work):** merged + pushed: role_no_split 3db01ad (D59: role = argmax in topk_tokens, no role log-prob in
+**20 Dec 17:50 (Opus):** candidates DONE (62,159 s) and **D59 codec check PASS** (docs/m2/step6/candidates_v0_result.md).
+Merged + pushed: wip/dataset-resume, wip/contam-workers. Pinned worktree for topup/final: /home/arjun/polyzero-dsrun (wip/dataset-v0-run).
+Running: `gen_contamination.py --refs seen --programs out/contam_v0/programs_ok.jsonl --workers 14 --out out/contam_v0/seen.json`
+(PID in out/ops/senior_jobs.txt). After it: seen drop JSONL = rows with drop != null -> out/contam_v0/seen_drop.jsonl.
+**Arjun's held run (he runs it; prints family counts only; ~30-40 min; start after the seen run ends), in /home/arjun/polyzero-m2:**
+`CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= PYTHONHASHSEED=0 OMP_NUM_THREADS=1 /home/arjun/polyzero/.venv/bin/python scripts/gen_contamination.py --refs held --folders targets/h1 targets/h2 --programs out/contam_v0/programs_ok.jsonl --workers 14 --drop out/contam_v0/held_drop.jsonl --sealed out/contam_v0/held_sealed.json`
+Then (pinned worktree, out symlink/--out to /home/arjun/polyzero-m2/out/dataset_v0): `topup --drop seen_drop.jsonl --drop held_drop.jsonl` -> `final` (FINAL ruling before the manifest freeze).
+
+(superseded) **20 Dec 05:15 (Opus, night work):** merged + pushed: role_no_split 3db01ad (D59: role = argmax in topk_tokens, no role log-prob in
 ranking, R6 NLL excludes role; ruling: D58 val-A checkpoint selection / dtype parity keep full NLL as registered) and beam_test_fix 7e610ee
 (stale fixture: angle class 0 is 20 deg since D59). dataset_v0 + report_speed tests 269/269 PASS on 6fed2ef.
 **Running:** dataset candidates PID 46112 (cell ~50/303 at 05:00, ~20-25 cells/h -> done ~noon; then the D59 codec count check).
