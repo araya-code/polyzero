@@ -670,6 +670,10 @@ def test_candidate_completion_is_removed_first_and_published_last(tmp_path, monk
     real_replace = B.os.replace
 
     def verify_last(src, dst):
+        if dst == out / "candidates.progress.json":
+            assert not record.exists()
+            real_replace(src, dst)
+            return
         assert dst == record and src != record
         assert not record.exists()
         meta = json.loads(src.read_text())

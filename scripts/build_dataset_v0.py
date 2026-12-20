@@ -8,7 +8,7 @@ cap, shortfall recorded). Held-out kinds: 1k each, seed stream offset 1,000,000 
 family up to 16 known-good (seed stream offset 2,000,000, passing) + 16 known-bad over at least four gate reasons,
 with at most half natural gate failures and the rest deterministic corruptions of passing canary jobs. Canaries are
 frozen with a sha and excluded from training.
-  -> OUT/candidates.jsonl, OUT/canaries.jsonl, OUT/candidates_meta.json
+  -> OUT/candidates.jsonl, OUT/canaries.jsonl, OUT/candidates_meta.json, OUT/candidates.progress.json
 
 Contamination (between the stages): scripts/gen_contamination.py on candidates.jsonl, --refs seen (Claude) and
 --refs held (Arjun) -> drop files of program ids; the drop lists are applied mechanically and never displayed.
@@ -23,11 +23,13 @@ presets plain 20 / varied 50 / hard 30 %, plain capped at the number of distinct
 (the rest goes to varied).
 """
 import argparse
+import fcntl
 import hashlib
 import json
 import math
 import multiprocessing as mp
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -50,6 +52,9 @@ SPLITS = [("train", range(0, 36)), ("val_a", range(36, 37)), ("val_b", range(37,
 SHELL_MAX = 0.90
 SHELL_FLAG_RATE = 0.05
 CANDIDATE_FILES = {"candidates.jsonl": "candidates_sha256", "canaries.jsonl": "canaries_sha256"}
+CANDIDATE_PROGRESS = "candidates.progress.json"
+BUILD_SCRIPT = "scripts/build_dataset_v0.py"
+CODE_PACKAGES = ("gen", "ir", "judge", "kernel", "render")
 
 
 def split_of(seed):
@@ -407,6 +412,135 @@ def family_canaries(pool, kinds, train, natural):
     return good, bad
 
 
+def _publish_json(path, record, dir_fd):
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, prefix=f".{path.name}.", delete=False) as fh:
+        tmp = Path(fh.name)
+        try:
+            json.dump(record, fh, indent=1, sort_keys=True)
+            fh.flush()
+            os.fsync(fh.fileno())
+            fh.close()
+            os.replace(tmp, path)
+            os.fsync(dir_fd)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+def _legacy_code_shas(base_commit, current):
+    def git(*args):
+        result = subprocess.run(["git", *args], cwd=ROOT, capture_output=True)
+        if result.returncode:
+            raise SystemExit(f"refusing: cannot verify resume base commit ({' '.join(args)})")
+        return result.stdout
+
+    commit = git("rev-parse", "--verify", "--end-of-options", f"{base_commit}^{{commit}}").decode().strip()
+    packages = [f"polyzero/{p}/" for p in CODE_PACKAGES]
+    paths = git("ls-tree", "-r", "-z", "--name-only", commit, "--", *packages).decode().split("\0")
+    removed = sorted(p for p in paths if p.endswith(".py") and p not in current)
+    if removed:
+        raise SystemExit(f"refusing: code sha256 differs for {removed[:5]}")
+    baseline = {}
+    for path, digest in current.items():
+        baseline[path] = hashlib.sha256(git("show", f"{commit}:{path}")).hexdigest()
+        if path != BUILD_SCRIPT and baseline[path] != digest:
+            raise SystemExit(f"refusing: code sha256 differs for {path}")
+    return {"base_commit": commit, "code_sha256": baseline}
+
+
+def _resume_progress(path, base_commit, args, code, native):
+    empty_prefix = [0, hashlib.sha256().hexdigest()]
+    try:
+        progress = json.loads(path.read_bytes())
+    except FileNotFoundError:
+        if not base_commit:
+            raise SystemExit("refusing: no candidate progress record (legacy runs need --resume-base-commit)") from None
+        return _legacy_code_shas(base_commit, code)
+    except (UnicodeError, ValueError):
+        raise SystemExit("refusing: invalid candidate progress record") from None
+    try:
+        prefixes = progress["prefixes"]
+        plan = progress["plan"]
+        if (progress["version"] != 1 or prefixes[0] != empty_prefix
+                or len(prefixes) > (1 if plan is None else len(plan["cells"]) + 1)
+                or any(type(size) is not int or size < 0 or not isinstance(digest, str) or len(digest) != 64
+                       for size, digest in prefixes)
+                or any(left[0] > right[0] for left, right in zip(prefixes, prefixes[1:]))
+                or not progress["code_sha256"][BUILD_SCRIPT]):
+            raise ValueError
+        old_code = progress["code_sha256"]
+        if progress["args"] != args:
+            raise SystemExit("refusing: candidate arguments differ from progress record")
+        if progress["native"] != native:
+            raise SystemExit("refusing: native Judge provenance differs from progress record")
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+        raise SystemExit("refusing: invalid candidate progress record") from None
+    diff = sorted(p for p in (old_code.keys() | code.keys()) - {BUILD_SCRIPT} if old_code.get(p) != code.get(p))
+    if diff:
+        raise SystemExit(f"refusing: code sha256 differs for {diff[:5]}")
+    return progress
+
+
+def _candidate_lines(fh, end):
+    while fh.tell() < end:
+        line = fh.readline(end - fh.tell())
+        if not line.endswith(b"\n"):
+            break  # legacy output can end inside a row
+        try:
+            row = json.loads(line)
+            cell = tuple(row[k] for k in ("kind", "budget", "preset"))
+            if type(row["seed"]) is not int or type(row["ok"]) is not bool:
+                raise ValueError
+        except (KeyError, TypeError, ValueError):
+            raise SystemExit("refusing: invalid candidate row") from None
+        yield line, row, cell
+
+
+def _recover_candidate_cells(fh, cells, saved):
+    """Return the complete prefix, its per-cell byte offsets and its running digest."""
+    end = os.fstat(fh.fileno()).st_size
+    if saved is not None:
+        # The newest checkpoint may extend past EOF after a truncation. Only authenticated prefixes survive.
+        saved = [prefix for prefix in saved if prefix[0] <= end]
+        end = saved[-1][0]
+        cells = cells[:len(saved) - 1]
+    lines = _candidate_lines(fh, end)
+    pending = next(lines, None)
+    digest = hashlib.sha256()
+    prefixes, kept = [[0, digest.hexdigest()]], []
+    for cell, off, want, cap, role in cells:
+        if saved is None and pending is None:
+            break
+        rows, count, size = [], 0, prefixes[-1][0]
+        cell_digest = digest.copy()
+        while pending is not None and pending[2] == cell:
+            line, row, _ = pending
+            if (row.get("role") != role or row["seed"] != off + len(rows)
+                    or len(rows) >= cap or count >= want):
+                raise SystemExit(f"refusing: candidate rows disagree with quota or cell order for {'/'.join(cell)}")
+            rows.append(row)
+            count += row["ok"]
+            size += len(line)
+            cell_digest.update(line)
+            pending = next(lines, None)
+        if saved is None and rows and pending is None:
+            break  # a legacy cell without a following cell has no completion witness
+        if want > 0 and not (count == want and rows[-1]["ok"] or len(rows) == cap):
+            raise SystemExit(f"refusing: candidate rows disagree with quota or cell order for {'/'.join(cell)}")
+        kept.append(rows)
+        digest = cell_digest
+        prefixes.append([size, digest.hexdigest()])
+    if pending is not None:
+        raise SystemExit("refusing: unexpected candidate cell after the planned cells")
+    if saved is not None and prefixes != saved:
+        raise SystemExit("refusing: candidate prefix sha256 or cell boundaries differ from progress record")
+    return kept, prefixes, digest
+
+
+def _invalidate_candidates(out):
+    for name in ("candidates_meta.json", "topup.jsonl", "topup_programs.jsonl"):
+        (out / name).unlink(missing_ok=True)
+
+
 def candidates(a):
     if a.judge_hidden == "native":
         if a.judge_raster != "native":
@@ -414,10 +548,33 @@ def candidates(a):
         if not candidates_caller():
             raise SystemExit("native hidden geometry requires scripts/build_dataset_v0.py as the main script")
     out = Path(a.out)
+    from polyzero.model.inputs import refuse_held_out
+    try:
+        refuse_held_out(out, *(out / name for name in (*CANDIDATE_FILES, CANDIDATE_PROGRESS)))
+    except ValueError as e:
+        raise SystemExit(str(e)) from None
     out.mkdir(parents=True, exist_ok=True)
-    (out / "candidates_meta.json").unlink(missing_ok=True)
-    for name in ("topup.jsonl", "topup_programs.jsonl"):
-        (out / name).unlink(missing_ok=True)
+    dir_fd = os.open(out, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        try:
+            fcntl.flock(dir_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit(f"refusing: another candidates writer is using {out}") from None
+        _build_candidates(a, out, dir_fd)
+    finally:
+        os.close(dir_fd)
+
+
+def _build_candidates(a, out, dir_fd):
+    resume = getattr(a, "resume", False)
+    path = out / "candidates.jsonl"
+    progress_path = out / CANDIDATE_PROGRESS
+    if not resume:
+        _invalidate_candidates(out)
+        progress_path.unlink(missing_ok=True)
+    args = {key: getattr(a, key) for key in ("train", "held", "over", "workers", "judge_raster", "judge_hidden",
+                                            "plain_probe", "kinds", "allow_missing")}
+    code = _code_shas()
     from polyzero.gen import registry
     train, held = kinds_v1()
     reg = registry()
@@ -442,8 +599,18 @@ def candidates(a):
         if native.lib() is None:
             raise SystemExit(f"native Judge unavailable: {native.why_not()}")
         meta["native"] = native.provenance()
+    if resume:
+        progress = _resume_progress(progress_path, getattr(a, "resume_base_commit", None), args, code, meta.get("native"))
+        if not path.is_file():
+            raise SystemExit("refusing: candidates.jsonl is missing")
+    else:
+        progress = {"code_sha256": code, "plan": None, "prefixes": [[0, hashlib.sha256().hexdigest()]]}
+    progress.update(version=1, args=args, native=meta.get("native"))
     with ctx.Pool(a.workers, initializer=_init, initargs=(a.judge_raster, a.judge_hidden)) as pool, \
-            open(out / "candidates.jsonl", "w") as fh:
+            path.open("r+b" if resume else "w+b") as fh:
+        if not resume:
+            os.fsync(fh.fileno())
+            _publish_json(progress_path, progress, dir_fd)
         plain_cap, probe = {}, {}
         for k, (_, budgets) in sorted(train.items()):
             for b in budgets:
@@ -457,23 +624,51 @@ def candidates(a):
         cells = [(c, 0, n, "train") for c, n in sorted(q.items())]
         cells += [((k, b, p), HELD_OFFSET, round(a.held / len(bs) * PRESET_SHARE[p]), "held_out")
                   for k, (_, bs) in sorted(held.items()) for b in bs for p in PRESET_SHARE]
+        cells = [(c, off, n if role == "held_out" else int(n * a.over + 0.999), 5 * max(n, 1), role)
+                 for c, off, n, role in cells]
+        plan = {"cells": [["/".join(c), off, want, cap, role] for c, off, want, cap, role in cells],
+                "quota": meta["quota"], "plain_cap": meta["plain_cap"]}
+        if progress.get("plan") is not None and progress["plan"] != plan:
+            raise SystemExit("refusing: candidate quota or cell list differs from progress record")
+        kept, prefixes, digest = _recover_candidate_cells(fh, cells, progress.get("prefixes"))
+        if resume:
+            script_shas = {"start": progress["code_sha256"][BUILD_SCRIPT], "resume": code[BUILD_SCRIPT]}
+            source = ({"base_commit": progress["base_commit"]} if "base_commit" in progress
+                      else {"progress": progress_path.name})
+            meta["resumed"] = {"cells_kept": len(kept), "partial_sha256": sha(path), **source,
+                               "build_script_sha256": script_shas}
+            progress["build_script_sha256"] = script_shas
+            _invalidate_candidates(out)
+        progress.update(plan=plan, prefixes=prefixes)
+        _publish_json(progress_path, progress, dir_fd)
+        fh.seek(prefixes[-1][0])
+        fh.truncate()
         all_rows = []
-        for i, (cell, off, n, role) in enumerate(cells):
-            want = n if role == "held_out" else int(n * a.over + 0.999)
-            rows, short = stream(pool, cell, off, want, 5 * max(n, 1), print,
-                                 cache=probe.get(cell) if role == "train" else None, workers=a.workers)
-            if short:
-                meta["shortfall"]["/".join(cell)] = {"want": want, "got": sum(r["ok"] for r in rows)}
+        for i, (cell, off, want, cap, role) in enumerate(cells):
+            if i < len(kept):
+                rows = kept[i]
+            else:
+                rows, _ = stream(pool, cell, off, want, cap, print, cache=probe.get(cell), workers=a.workers)
+                for r in rows:
+                    r["role"] = role
+                    line = (json.dumps(r, sort_keys=True) + "\n").encode()
+                    fh.write(line)
+                    digest.update(line)
+                # Commit the progress record only after the JSONL prefix it describes is durable.
+                fh.flush()
+                os.fsync(fh.fileno())
+                prefixes.append([fh.tell(), digest.hexdigest()])
+                _publish_json(progress_path, progress, dir_fd)
+                print(f"cells {i + 1}/{len(cells)} {time.time() - t0:.0f}s {'/'.join(cell)}", flush=True)
+            got = sum(r["ok"] for r in rows)
+            if got < want:
+                meta["shortfall"]["/".join(cell)] = {"want": want, "got": got}
             for r in rows:
-                r["role"] = role
                 all_rows.append(r)
-                fh.write(json.dumps(r, sort_keys=True) + "\n")
                 if not r["ok"] and r["reason"].startswith("gate:"):
                     fam = (train.get(r["kind"]) or held[r["kind"]])[0]
                     if sum(x["reason"] == r["reason"] for x in bad[fam]) < 16:
                         bad[fam].append(r)
-            fh.flush()  # a killed / timed-out run keeps every finished cell (the 15 Dec smoke lost 17 min of rows)
-            print(f"cells {i + 1}/{len(cells)} {time.time() - t0:.0f}s {'/'.join(cell)}", flush=True)
         canaries = []
         meta["canaries"] = {}
         for fam in sorted({f for f, _ in train.values()}):
@@ -495,18 +690,13 @@ def candidates(a):
     meta["shell_filter_flagged"] = shell_flagged
     meta["fields_sha256"] = sha(ROOT / "docs/m2/actions_v1_fields.yaml")
     meta["code_sha256"] = _code_shas()
+    if meta["code_sha256"] != code:
+        raise SystemExit("refusing: code sha256 changed during candidates build")
     if a.judge_raster != "torch":
         rows_x = Counter(json.loads(x).get("xcheck", "none") for x in (out / "candidates.jsonl").read_text().splitlines())
         meta["xcheck_counts"] = dict(sorted(rows_x.items()))
     meta["wall_s"] = time.time() - t0
-    with tempfile.NamedTemporaryFile(mode="w", dir=out, prefix=".candidates_meta.", delete=False) as fh:
-        tmp = Path(fh.name)
-        try:
-            json.dump(meta, fh, indent=1, sort_keys=True)
-            fh.close()
-            os.replace(tmp, out / "candidates_meta.json")
-        finally:
-            tmp.unlink(missing_ok=True)
+    _publish_json(out / "candidates_meta.json", meta, dir_fd)
     print("candidates done", f"{meta['wall_s']:.0f}s", "shortfall cells:", len(meta["shortfall"]),
           "shell_flagged:", len(shell_flagged))
 
@@ -516,8 +706,7 @@ def sha(p):
 
 
 def _code_shas():
-    packages = ("gen", "ir", "judge", "kernel", "render")
-    files = [p for package in packages for p in sorted((ROOT / "polyzero" / package).rglob("*.py"))]
+    files = [p for package in CODE_PACKAGES for p in sorted((ROOT / "polyzero" / package).rglob("*.py"))]
     files += [
         ROOT / "docs/m2/kinds_v1.yaml",
         ROOT / "docs/m2/actions_v1_fields.yaml",
@@ -532,7 +721,7 @@ def _code_shas():
         ROOT / "polyzero/config.py",
         ROOT / "polyzero/native.py",
         ROOT / "polyzero/data/corrupt.py",
-        ROOT / "scripts/build_dataset_v0.py",
+        ROOT / BUILD_SCRIPT,
         ROOT / "scripts/gen_contamination.py",
     ]
     return {str(p.relative_to(ROOT)): sha(p) for p in files}
@@ -741,7 +930,14 @@ def main(argv=None):
     ap.add_argument("--plain-probe", type=int, default=200)
     ap.add_argument("--kinds", nargs="+", help="test runs only (with --allow-missing): these train kinds only")
     ap.add_argument("--allow-missing", action="store_true", help="test runs only: kinds not yet written are skipped")
+    ap.add_argument("--resume", action="store_true", help="candidates only: continue an interrupted build in --out")
+    ap.add_argument("--resume-base-commit", metavar="SHA",
+                    help="with --resume and no progress record: original commit (reuse the original arguments)")
     a = ap.parse_args(argv)
+    if a.resume and a.stage != "candidates":
+        ap.error("--resume is only allowed for candidates")
+    if a.resume_base_commit and not a.resume:
+        ap.error("--resume-base-commit requires --resume")
     if a.judge_hidden == "native":
         if a.stage != "candidates":
             ap.error("--judge-hidden native is only allowed for candidates")
