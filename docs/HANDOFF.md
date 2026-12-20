@@ -16,6 +16,8 @@ ranking, R6 NLL excludes role; ruling: D58 val-A checkpoint selection / dtype pa
 **Test sweep after D59 (stopped at 05:10, load 56 on 32 threads):** 34 files PASS. Load-sensitive, to rerun ALONE after the build:
 test_discrete (4 fail: time-budgeted search out_of_time under load) and the 7 test_gen_{buildings,medieval,nature}_{a,b}, scifi_a
 (hit the 40 min cap); plus every file not yet run (list: files.txt minus SUMMARY.txt in the senior scratchpad, or rerun all).
+**Test sweep DONE 10:05 (7e610ee): every test file PASS** (101 files; test_discrete 9/9 when not overloaded; the slow gen files
+need ~40-80 min each, run with a 7000 s cap; test_h1/h2 not run). Dataset candidates: cell 135/303 at 09:37, done ~18:00.
 **Never put tests/test_h1.py / test_h2.py in an agent sweep** (they were started by mistake, killed, logs deleted unread).
 
 (superseded) **20 Dec 00:25 (Opus, night work):** codec FROZEN (D59, 6fed2ef: W256, 10 angle classes, 47 roles + other; codec_freeze merged).
