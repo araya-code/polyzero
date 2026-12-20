@@ -12,6 +12,7 @@ exact batched path (rasterise_many, native raster; = heldout.cross both ways, by
 else run exact-only).
 
 Programs: --programs FILE.jsonl (rows with kind, budget, preset, seed) or --gen KIND:BUDGET:PRESET:SEED0:N (repeatable).
+Filtering: --workers N renders generated programs in parallel when N > 1 (default 1).
 References:
   --refs seen        the 45 (targets/m1v2) + the 7 examples. Writes per-program rows (best IoU + ref name) and per-kind
                      counts: these sets are seen (D40) and may be read.
@@ -25,10 +26,13 @@ References:
 import argparse
 import hashlib
 import json
+import multiprocessing as mp
+import os
 import random
 import sys
 import time
 from collections import defaultdict
+from contextlib import closing
 from pathlib import Path
 
 import numpy as np
@@ -139,16 +143,45 @@ def program_ids(a):
     return ids
 
 
-def run(ctx, ids, refs, delta, log=print):
+_worker_ctx = None
+
+
+def _init_render_worker(cfg):
+    global _worker_ctx
+    _worker_ctx = Ctx(cfg)
+
+
+def _render_program(program_id):
+    return _worker_ctx.item(generate(*program_id, _worker_ctx.cfg))
+
+
+def _render_parallel(cfg, ids, workers):
+    # Spawned children must inherit the limit before importing torch.
+    previous = os.environ.get("OMP_NUM_THREADS")
+    os.environ["OMP_NUM_THREADS"] = "1"
+    try:
+        with mp.get_context("spawn").Pool(workers, initializer=_init_render_worker, initargs=(cfg,)) as pool:
+            yield from pool.imap(_render_program, ids, chunksize=8)
+    finally:
+        if previous is None:
+            del os.environ["OMP_NUM_THREADS"]
+        else:
+            os.environ["OMP_NUM_THREADS"] = previous
+
+
+def run(ctx, ids, refs, delta, log=print, *, workers=1):
     """-> per program: (best IoU, ref index or None, by) with by in {"hash", "iou", None}; plus stage counts."""
-    reg = registry()
-    progs, keep = [], []
+    progs = []
     t0 = time.time()
-    for n, (k, b, p, s) in enumerate(ids):
-        progs.append(ctx.item(generate(k, b, p, s, ctx.cfg)))
-        keep.append(n)
-        if (n + 1) % 2000 == 0:
-            log(f"rendered {n + 1}/{len(ids)} {time.time() - t0:.0f}s")
+    if workers == 1:
+        items = (ctx.item(generate(k, b, p, s, ctx.cfg)) for k, b, p, s in ids)
+    else:
+        items = _render_parallel(ctx.cfg, ids, workers)
+    with closing(items):
+        for n, item in enumerate(items, 1):
+            progs.append(item)
+            if n % 2000 == 0:
+                log(f"rendered {n}/{len(ids)} {time.time() - t0:.0f}s")
     P = np.stack([p["packed"] for p in progs])
     R = [r[2] for r in refs]
     best = np.zeros(len(progs))
@@ -171,7 +204,6 @@ def run(ctx, ids, refs, delta, log=print):
             if p["hash"] == r["hash"]:
                 by[i], arg[i] = "hash", j
     log(f"stage B: {len(ex)} exact pairs, {time.time() - t0:.0f}s")
-    del reg
     return progs, best, arg, by, len(pairs)
 
 
@@ -205,6 +237,7 @@ def main():
     ap.add_argument("--folders", nargs="*", default=[])
     ap.add_argument("--programs")
     ap.add_argument("--gen", action="append")
+    ap.add_argument("--workers", type=int, default=1, help="generated-program rendering processes for filtering (default: 1)")
     ap.add_argument("--delta", type=float, default=0.03)
     ap.add_argument("--calibrate", action="store_true")
     ap.add_argument("--random-pairs", type=int, default=20000)
@@ -212,6 +245,8 @@ def main():
     ap.add_argument("--drop", help="held: program ids to drop (never printed)")
     ap.add_argument("--sealed", help="held: per-kind counts + nearest-IoU histograms (never printed)")
     a = ap.parse_args()
+    if a.workers < 1:
+        ap.error("--workers must be at least 1")
     ctx = Ctx(load_config())
     if a.calibrate:
         return calibrate(ctx, a)
@@ -219,7 +254,7 @@ def main():
     fam_of = {k: m.FAMILY for k, m in registry().items()}
     if a.refs == "seen":
         refs = load_refs(ctx, "seen", [])
-        progs, best, arg, by, npairs = run(ctx, ids, refs, a.delta)
+        progs, best, arg, by, npairs = run(ctx, ids, refs, a.delta, workers=a.workers)
         rows = [{"kind": k, "budget": b, "preset": p, "seed": s, "best": round(float(best[i]), 4),
                  "ref": refs[arg[i]][0] if arg[i] >= 0 else None, "drop": by[i]} for i, (k, b, p, s) in enumerate(ids)]
         per = defaultdict(lambda: [0, 0])
@@ -238,7 +273,7 @@ def main():
     if not (a.folders and a.drop and a.sealed):
         sys.exit("--refs held needs --folders, --drop and --sealed")
     refs = load_refs(ctx, "held", a.folders)
-    progs, best, arg, by, npairs = run(ctx, ids, refs, a.delta, log=lambda m: None)
+    progs, best, arg, by, npairs = run(ctx, ids, refs, a.delta, log=lambda m: None, workers=a.workers)
     fam = defaultdict(lambda: [0, 0])
     kind = defaultdict(lambda: [0, 0])
     drop = []
