@@ -96,3 +96,12 @@ Verdicts: **kept** (in the builder), **dropped** (tried, made things worse or di
   Re-encoding the decoded program for expert tokens drops the child's preserved PRE, restoring the 0.1173 mm miss.
   The same regression moves small/varied/5 from 0.0532 mm back to 0.1035 mm. Prefer relaxed spelling during the retry
   so the authored pre-array transforms survive both encodes.
+
+### Step-6 contamination: regenerate matching programs from seed IDs (dropped, 20 Dec)
+
+Keeping the packed silhouette and hash reduced peak RSS on 2,000 seen-filter inputs
+(1,000 small/varied seeds each for treasure_chest and market_stall). Re-running the
+generator for Stage B geometry made the 510 exact pairs expensive. Wall time rose
+from 139.76 s to 181.87 s with one worker and from 32.61 s to 72.75 s with eight.
+The compact payload now carries compressed original PolyIR so Stage B can build
+geometry directly.

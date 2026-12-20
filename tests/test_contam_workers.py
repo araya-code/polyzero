@@ -5,9 +5,13 @@ import re
 import shutil
 import sys
 from argparse import Namespace
+from functools import partial
+from io import StringIO
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
 
-import pytest
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -32,30 +36,65 @@ def _without_timings(stdout):
 
 def test_seen_cli_is_byte_identical(monkeypatch, capfd, tmp_path):
     out = tmp_path / "seen.json"
+    with monkeypatch.context() as legacy:
+        legacy.setattr(C, "run", partial(C.run, compact=False))
+        legacy_stdout = _run_cli(monkeypatch, capfd, 1, "--refs", "seen", "--out", str(out))
+        legacy_bytes = out.read_bytes()
+
     serial_stdout = _run_cli(monkeypatch, capfd, 1, "--refs", "seen", "--out", str(out))
-    serial = out.read_bytes()
-    assert len(json.loads(serial)["rows"]) == 40
+    assert out.read_bytes() == legacy_bytes
+    assert len(json.loads(legacy_bytes)["rows"]) == 40
 
     parallel_stdout = _run_cli(monkeypatch, capfd, 3, "--refs", "seen", "--out", str(out))
-    assert out.read_bytes() == serial
-    assert _without_timings(parallel_stdout) == _without_timings(serial_stdout)
+    assert out.read_bytes() == legacy_bytes
+    assert _without_timings(parallel_stdout) == _without_timings(serial_stdout) == _without_timings(legacy_stdout)
 
 
 def test_run_is_byte_identical(capfd):
     ctx = C.Ctx(C.load_config())
     refs = C.load_refs(ctx, "seen", [])
     ids = C.program_ids(Namespace(programs=None, gen=GEN[1::2]))
+    legacy_progs, *legacy_result = C.run(ctx, ids, refs, 0.03, compact=False)
+    legacy_stdout = capfd.readouterr().out
+
     serial_progs, *serial_result = C.run(ctx, ids, refs, 0.03)
     serial_stdout = capfd.readouterr().out
-    assert serial_result[-1] > 0
+    assert legacy_result[-1] > 0
 
     parallel_progs, *parallel_result = C.run(ctx, ids, refs, 0.03, workers=3)
-    assert pickle.dumps(parallel_result, protocol=5) == pickle.dumps(serial_result, protocol=5)
-    assert len(parallel_progs) == len(serial_progs) == 40
-    # Serialize each item independently so references shared across items do not affect the comparison.
-    for serial, parallel in zip(serial_progs, parallel_progs):
+    expected = pickle.dumps(legacy_result, protocol=5)
+    assert pickle.dumps(parallel_result, protocol=5) == pickle.dumps(serial_result, protocol=5) == expected
+    assert len(parallel_progs) == len(serial_progs) == len(legacy_progs) == 40
+    for serial, parallel, legacy in zip(serial_progs, parallel_progs, legacy_progs):
+        assert serial.keys() == parallel.keys() == {"packed", "hash", "program"}
+        assert serial["hash"] == legacy["hash"]
+        assert serial["packed"].tobytes() == legacy["packed"].tobytes()
+        assert isinstance(serial["program"], bytes)
+        assert len(serial["program"]) < serial["packed"].nbytes
         assert pickle.dumps(parallel, protocol=5) == pickle.dumps(serial, protocol=5)
-    assert _without_timings(capfd.readouterr().out) == _without_timings(serial_stdout)
+    assert _without_timings(capfd.readouterr().out) == _without_timings(serial_stdout) == _without_timings(legacy_stdout)
+
+
+def test_unpack_matches_original_render():
+    ctx = C.Ctx(C.load_config())
+    program = C.generate("treasure_chest", "small", "varied", 0, ctx.cfg)
+    full = ctx.item(program)
+    restored = C.unpack(full["packed"], ctx.res)
+    assert restored.shape == full["sil"].shape == (ctx.orbit, ctx.res, ctx.res)
+    assert restored.dtype == full["sil"].dtype == np.bool_
+    assert restored.tobytes() == full["sil"].tobytes()
+
+
+def test_seen_progress_is_flushed(monkeypatch):
+    stdout = StringIO()
+    stdout.flush = Mock()
+    monkeypatch.setattr(sys, "stdout", stdout)
+    monkeypatch.setattr(C, "generate", lambda *args: None)
+    item = {"packed": np.zeros((1, 1), dtype=np.uint64), "hash": ""}
+    ctx = SimpleNamespace(cfg=None, item=lambda *args, **kwargs: item)
+    C.run(ctx, [("kind", "budget", "preset", 0)] * 2000, [], 0.03)
+    assert [line.split()[0] for line in stdout.getvalue().splitlines()] == ["rendered", "stage", "stage"]
+    assert stdout.flush.call_count == 3
 
 
 def test_held_cli_is_byte_identical_and_prints_only_aggregates(monkeypatch, capfd, tmp_path):
@@ -68,15 +107,20 @@ def test_held_cli_is_byte_identical_and_prints_only_aggregates(monkeypatch, capf
     (folder / "families.yaml").write_text("".join(f"{p.stem}: fixture\n" for p in examples))
     drop, sealed = tmp_path / "drop.jsonl", tmp_path / "sealed.json"
     args = ("--refs", "held", "--folders", str(folder), "--drop", str(drop), "--sealed", str(sealed))
+    with monkeypatch.context() as legacy:
+        legacy.setattr(C, "run", partial(C.run, compact=False))
+        legacy_stdout = _run_cli(monkeypatch, capfd, 1, *args)
+        legacy_drop, legacy_sealed = drop.read_bytes(), sealed.read_bytes()
+    assert legacy_drop
 
     serial_stdout = _run_cli(monkeypatch, capfd, 1, *args)
-    serial_drop, serial_sealed = drop.read_bytes(), sealed.read_bytes()
-    assert serial_drop
+    assert drop.read_bytes() == legacy_drop
+    assert sealed.read_bytes() == legacy_sealed
 
     parallel_stdout = _run_cli(monkeypatch, capfd, 3, *args)
-    assert drop.read_bytes() == serial_drop
-    assert sealed.read_bytes() == serial_sealed
-    assert parallel_stdout == serial_stdout
+    assert drop.read_bytes() == legacy_drop
+    assert sealed.read_bytes() == legacy_sealed
+    assert parallel_stdout == serial_stdout == legacy_stdout
     header, *families, drop_line, sealed_line = parallel_stdout.splitlines()
     assert header == "held refs: 7 programs: 40"
     assert len(families) == 2

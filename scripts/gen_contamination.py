@@ -28,11 +28,14 @@ import hashlib
 import json
 import multiprocessing as mp
 import os
+import pickle
 import random
 import sys
 import time
+import zlib
 from collections import defaultdict
 from contextlib import closing
+from functools import lru_cache, partial
 from pathlib import Path
 
 import numpy as np
@@ -53,6 +56,7 @@ from polyzero.bench.m1_targets import normalised  # noqa: E402
 
 BAR = 0.80
 SET_META = ("difficulty", "families")
+EXACT_BATCH = 32
 
 
 def spike():
@@ -68,25 +72,39 @@ class Ctx:
     def sils(self, soups, views):
         """Silhouettes (orbit views) of soups in ONE rig, batched by 32."""
         out = []
-        for i in range(0, len(soups), 32):
-            out += [(t >= 0).numpy() for _, t in self.S.rasterise_many(soups[i:i + 32], views[:self.orbit], self.res,
-                                                                         self.cfg, native=True)]
+        for i in range(0, len(soups), EXACT_BATCH):
+            out += [(t >= 0).numpy() for _, t in self.S.rasterise_many(
+                soups[i:i + EXACT_BATCH], views[:self.orbit], self.res, self.cfg, native=True)]
         return out
 
-    def item(self, program):
-        """-> {soup, views, sil, packed, hash}: the program in its own rig + its width-NF canonical hash."""
+    def geometry(self, program):
         soup = triangle_soup(build(program, self.cfg))
         views = camera_rig(self.cfg, *frame(soup["verts"].reshape(-1, 3)))
+        return soup, views
+
+    def item(self, program, *, compact=False):
+        """Store the packed own-rig silhouettes and width-NF hash, with geometry for full items."""
+        soup, views = self.geometry(program)
         sil = self.sils([soup], views)[0]
         nf = width_nf.normalise(program, self.cfg, check=False)[0]
-        return {"soup": soup, "views": views, "sil": sil, "packed": pack(sil),
-                "hash": ir.canonical_hash(nf, self.cfg)}
+        item = {"packed": pack(sil), "hash": ir.canonical_hash(nf, self.cfg)}
+        if compact:
+            # Keep the original IR in memory so Stage B can skip the generator's sampling and checks.
+            item["program"] = zlib.compress(pickle.dumps(program, protocol=5), level=1)
+            return item
+        return {"soup": soup, "views": views, "sil": sil, **item}
 
 
 def pack(sil):
     """(V, res, res) bool -> (V, res*res/64) uint64."""
     b = np.packbits(sil.reshape(sil.shape[0], -1), axis=1)
     return b.view(np.uint64)
+
+
+def unpack(packed, res):
+    """Invert pack with the same bit order, returning (V, res, res) bool."""
+    bits = np.unpackbits(packed.view(np.uint8), axis=1, count=res * res)
+    return bits.view(np.bool_).reshape(packed.shape[0], res, res)
 
 
 def iou_a(P, r):
@@ -96,8 +114,19 @@ def iou_a(P, r):
     return (inter / np.maximum(union, 1)).mean(-1)
 
 
-def exact(ctx, progs, refs, pairs):
+def exact(ctx, progs, refs, pairs, *, compact=False):
     """Stage B: {(i, j): max(cross(ref_j, prog_i), cross(prog_i, ref_j))} for the given pairs, batched both ways."""
+    def geometry(i):
+        p = progs[i]
+        return p["soup"], p["views"]
+
+    if compact:
+        # Rebuild geometry only for Stage B candidates and bound the cache even for dense matches.
+        @lru_cache(maxsize=EXACT_BATCH)
+        def geometry(i):
+            # These bytes come only from Ctx.item in this run.
+            return ctx.geometry(pickle.loads(zlib.decompress(progs[i]["program"])))
+
     by_ref, by_prog = defaultdict(list), defaultdict(list)
     for i, j in pairs:
         by_ref[j].append(i)
@@ -105,12 +134,16 @@ def exact(ctx, progs, refs, pairs):
     a, b = {}, {}
     for j, ii in by_ref.items():  # program seen in the ref's rig
         r = refs[j]
-        for i, s in zip(ii, ctx.sils([normalised(progs[i]["soup"], r["soup"]) for i in ii], r["views"])):
-            a[(i, j)] = mean_iou(r["sil"], s, ctx.orbit)
+        for start in range(0, len(ii), EXACT_BATCH):
+            batch = ii[start:start + EXACT_BATCH]
+            soups = [normalised(geometry(i)[0], r["soup"]) for i in batch]
+            for i, s in zip(batch, ctx.sils(soups, r["views"])):
+                a[(i, j)] = mean_iou(r["sil"], s, ctx.orbit)
     for i, jj in by_prog.items():  # ref seen in the program's rig
-        p = progs[i]
-        for j, s in zip(jj, ctx.sils([normalised(refs[j]["soup"], p["soup"]) for j in jj], p["views"])):
-            b[(i, j)] = mean_iou(p["sil"], s, ctx.orbit)
+        soup, views = geometry(i)
+        sil = unpack(progs[i]["packed"], ctx.res) if compact else progs[i]["sil"]
+        for j, s in zip(jj, ctx.sils([normalised(refs[j]["soup"], soup) for j in jj], views)):
+            b[(i, j)] = mean_iou(sil, s, ctx.orbit)
     return {k: max(a[k], b[k]) for k in a}
 
 
@@ -151,17 +184,17 @@ def _init_render_worker(cfg):
     _worker_ctx = Ctx(cfg)
 
 
-def _render_program(program_id):
-    return _worker_ctx.item(generate(*program_id, _worker_ctx.cfg))
+def _render_program(program_id, *, compact=True):
+    return _worker_ctx.item(generate(*program_id, _worker_ctx.cfg), compact=compact)
 
 
-def _render_parallel(cfg, ids, workers):
+def _render_parallel(cfg, ids, workers, *, compact=True):
     # Spawned children must inherit the limit before importing torch.
     previous = os.environ.get("OMP_NUM_THREADS")
     os.environ["OMP_NUM_THREADS"] = "1"
     try:
         with mp.get_context("spawn").Pool(workers, initializer=_init_render_worker, initargs=(cfg,)) as pool:
-            yield from pool.imap(_render_program, ids, chunksize=8)
+            yield from pool.imap(partial(_render_program, compact=compact), ids, chunksize=8)
     finally:
         if previous is None:
             del os.environ["OMP_NUM_THREADS"]
@@ -169,14 +202,14 @@ def _render_parallel(cfg, ids, workers):
             os.environ["OMP_NUM_THREADS"] = previous
 
 
-def run(ctx, ids, refs, delta, log=print, *, workers=1):
+def run(ctx, ids, refs, delta, log=partial(print, flush=True), *, workers=1, compact=True):
     """-> per program: (best IoU, ref index or None, by) with by in {"hash", "iou", None}; plus stage counts."""
     progs = []
     t0 = time.time()
     if workers == 1:
-        items = (ctx.item(generate(k, b, p, s, ctx.cfg)) for k, b, p, s in ids)
+        items = (ctx.item(generate(*program_id, ctx.cfg), compact=compact) for program_id in ids)
     else:
-        items = _render_parallel(ctx.cfg, ids, workers)
+        items = _render_parallel(ctx.cfg, ids, workers, compact=compact)
     with closing(items):
         for n, item in enumerate(items, 1):
             progs.append(item)
@@ -192,8 +225,9 @@ def run(ctx, ids, refs, delta, log=print, *, workers=1):
         a = np.concatenate([iou_a(P[c:c + 4096], r["packed"]) for c in range(0, len(P), 4096)])
         for i in np.where(a >= BAR - delta)[0]:
             pairs.append((int(i), j))
+    del P
     log(f"stage A: {len(progs)} x {len(R)} pairs, {len(pairs)} to the exact stage, {time.time() - t0:.0f}s")
-    ex = exact(ctx, progs, R, pairs)
+    ex = exact(ctx, progs, R, pairs, compact=compact)
     for (i, j), v in ex.items():
         if v > best[i]:
             best[i], arg[i] = v, j
