@@ -23,8 +23,10 @@ watcher on, commit and push after each step. Stop only at a step that needs Arju
 irreversible step without a FINAL ruling; then queue it, do the next useful thing, and write it in RESUME HERE for the morning.
 
 ## Hard rules (break none; if a task seems to need it, stop and write the question in docs/m2/ADVISOR_QUEUE.md)
-- **Held-out isolation.** `targets/h1/` and `targets/h2/` are never opened, printed, grepped or summarised by an agent.
-  Exclude them from every search (`grep -r --exclude-dir=h1 --exclude-dir=h2`, `rg` already skips them via `.ignore`).
+- **Held-out isolation.** `targets/h1/`, `targets/h2/` and `out/sealed/` are never opened, printed, grepped or summarised by an agent.
+  Exclude them from every search (`grep -r --exclude-dir=h1 --exclude-dir=h2 --exclude-dir=sealed`, `rg` already skips them via `.ignore`).
+  Never compute or use the held-drop set or any per-kind / per-cell held count, e.g. by diffing the released dataset against
+  candidates, topup rows or seen drops (D60).
   Never read raw rows or logs of H1/H2 runs; Arjun runs those scripts himself and they print counts only.
 - **Never lower a bar** or change a metric after seeing a result (R1). Pre-register rules in `docs/DECISIONS.md`
   before measuring. The exact verifier is final. Negative results go to `docs/APPROACHES.md`.

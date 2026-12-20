@@ -9,7 +9,14 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**20 Dec 21:40 (Opus, night work; Arjun: "work tonight").** Watcher ON. Running: topup PASS 1 with the seen drops only (pinned
+**20 Dec 23:10 (Opus, night work):** seen top-up loop CONVERGED (13 passes, 2,762 seen drops, 122,072 ok ids; short: cottage/medium/plain
+126/185, crystal_cluster/small/varied 433/463). Advisor FINAL D60 (docs/m2/advice/20261220_2250_held_drops_leak.md): **ALL earlier held
+commands in this file are SUPERSEDED and must NOT be run** (they would skip 777 ok rows). Held contamination + held top-ups + `final` run only
+in `scripts/dataset_v0_sealed.py` (Arjun runs it once; command in the ruling). docs/m2/step6/pre_held_state.json committed. Next: Codex
+worker writes the driver + tests (task docs/m2/tasks/dataset_v0_sealed.md) -> Opus reads it in full -> senior rehearsal on a scratch copy
+with fake held folders -> hand Arjun the command. Agents never open out/sealed/.
+
+(superseded) **20 Dec 21:40 (Opus, night work; Arjun: "work tonight").** Watcher ON. Running: topup PASS 1 with the seen drops only (pinned
 worktree, PID + log in out/ops/senior_jobs.txt). Why safe: topup is repeatable and `final` keeps, per cell, the first quota non-dropped
 rows in seed order, so pass 1 (seen drops) + pass 2 (after Arjun's held drops) selects the same programs as one pass with all drops.
 **After it: copy out/dataset_v0/topup_programs.jsonl -> out/contam_v0/topup1_programs.jsonl** (pass 2 overwrites it), seen

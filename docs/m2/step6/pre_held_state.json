@@ -1,0 +1,32 @@
+{
+ "contamination_code": {
+  "commit": "c54299e18b24480d717252d1f01094c997bfa578",
+  "path": "scripts/gen_contamination.py",
+  "sha256": "4fc5033816734c8cdda6a22734b5dc91a3e5d11c397d64e97790e878ce77a061"
+ },
+ "ok_ids": 122072,
+ "pinned_commit": "1bf63f5c23c2b419ff5d37884f392498a65aff7a",
+ "pinned_worktree": "/home/arjun/polyzero-dsrun",
+ "seen_drop_files": 14,
+ "sha256": {
+  "out/contam_v0/seen_drop.jsonl": "77eb4fb7df2887cfea2b68b70d5f14608def128033a870ca3959d0ab4fa5f0eb",
+  "out/contam_v0/seen_drop_topup1.jsonl": "2e933145a2873ff915230b7ed25c85de0d376773a7f571001606223842f09791",
+  "out/contam_v0/seen_drop_topup10.jsonl": "bf0a424b18becdf3739d68aa9583f5c8c19cea1800ab69683860a6cddd95b70d",
+  "out/contam_v0/seen_drop_topup11.jsonl": "0be65905ca599f0155d189304f814405b976fb97047ec347cc31275fe7866579",
+  "out/contam_v0/seen_drop_topup12.jsonl": "586f7a886a830e4e17a4eeac110f520f07ff4c23182c92e3a14d4ccbcbe36942",
+  "out/contam_v0/seen_drop_topup13.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "out/contam_v0/seen_drop_topup2.jsonl": "ce12fefc68fc1d6da44563bda7b9e18f9320f68d5fecaa1f2b12b150d36365fe",
+  "out/contam_v0/seen_drop_topup3.jsonl": "ee120b384da406a2dc337585f88eef9496b13c92231ebd9e974c83862ec0c634",
+  "out/contam_v0/seen_drop_topup4.jsonl": "e82e2a6b81a71cbe213d4006f90f415f2a2a142dc2fc6a16460fb813e45681ba",
+  "out/contam_v0/seen_drop_topup5.jsonl": "4a91f4adf14ffd8c2acce6a8fab6197a1070a395d997cbab0c55186e69a62557",
+  "out/contam_v0/seen_drop_topup6.jsonl": "760efa5426edec55d14a1af342f0be33378c317e67f5233917fdb063a8cc965a",
+  "out/contam_v0/seen_drop_topup7.jsonl": "006c202c7f17ae82f541305f597217c84bff4e0ff953e06eb572c55c8d8263a6",
+  "out/contam_v0/seen_drop_topup8.jsonl": "33736122d674cb7b5405d4a4290f63c645525cdf9599ef6366c88b0d8530297f",
+  "out/contam_v0/seen_drop_topup9.jsonl": "6cfbf8e53fa96b6fe6dabb4d1d21d8174510f56634d6f2a34c974f71a92401b7",
+  "out/dataset_v0/canaries.jsonl": "ac32cdf83bec90c862fe89009cca0b9bbc30845c70ab856bd2e5da9a25f5d844",
+  "out/dataset_v0/candidates.jsonl": "167107e0e2db871ace9b84c0052a7ace4bc1b284bd38be1d146821fc5f4c992e",
+  "out/dataset_v0/candidates_meta.json": "3a1d830d64d93e897537931062c4eb0d7a07be3acef7ab71c5e023b37bd505e4",
+  "out/dataset_v0/topup.jsonl": "cd9f9393f8072f5d0b97d7a74c17195ff8a4b9fcd5535794adb36bcd4db99ce8"
+ },
+ "written": "2026-12-20 23:05 IST by the senior (advisor FINAL docs/m2/advice/20261220_2250_held_drops_leak.md)"
+}
