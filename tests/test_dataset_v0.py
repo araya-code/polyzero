@@ -705,3 +705,46 @@ def test_candidate_provenance_covers_width_and_judge_dependencies():
                  "polyzero/kernel/width_fit.py", "polyzero/kernel/build.py",
                  "polyzero/ir/validator.py", "polyzero/judge/checks.py", "polyzero/config.py", "polyzero/native.py"):
         assert shas[path] == B.sha(ROOT / path)
+
+
+def test_two_pass_topup_matches_long_stream_and_evaluates_each_seed_once(monkeypatch):
+    from collections import Counter
+
+    def fake(job):
+        kind, _, preset, seed = job
+        # The repeated hashes belong to dropped rows, but still count as seen in the seed stream.
+        return _row(kind, seed, p=preset, ok=kind == "a", h={3: "a0", 5: "a4"}.get(seed))
+
+    monkeypatch.setattr(B, "evaluate", fake)
+    stream = B.stream
+    monkeypatch.setattr(B, "stream", lambda *args, **kwargs: stream(
+        *args, **kwargs, chunk=lambda *_: 1))  # No speculative jobs past the end of a segment.
+    a, b = ("a", "tiny", "varied"), ("b", "tiny", "varied")
+    quota = {a: 3, b: 1}
+
+    def build(pool, to_cap=False):
+        rows = []
+        for cell, n in quota.items():
+            segment, _ = B.stream(pool, cell, 0, 5 * n if to_cap else n, 5 * n, print)
+            rows.extend(dict(r, role="train") for r in segment)
+        return rows
+
+    pool = _Pool()
+    short = build(pool)
+    d1 = {a + (0,)}
+    first = B.topup_rows(pool, short, quota, d1, [])
+    assert {r["seed"] for r in first if r["ok"]} == {4}
+    d2 = {a + (1,), a + (4,)}  # One candidate and one pass-one survivor.
+    second = B.topup_rows(pool, short + first, quota, d1 | d2, [])
+    rows = short + first + second
+    long_rows = build(_Pool(), to_cap=True)
+    got, taken, _ = B.select(rows, quota, d1 | d2, [])
+    expected, expected_taken, _ = B.select(long_rows, quota, d1 | d2, [])
+    assert got == expected and taken == expected_taken
+    assert [r["seed"] for r in got] == [2, 6, 7]
+    long_by_id = {(r["kind"], r["seed"]): r for r in long_rows}
+    assert all(long_by_id[(r["kind"], r["seed"])] == r for r in rows)
+    for kind, _, _ in quota:
+        seeds = [r["seed"] for r in rows if r["kind"] == kind]
+        assert seeds == list(range(len(seeds)))
+    assert Counter(pool.jobs) == Counter((r["kind"], r["budget"], r["preset"], r["seed"]) for r in rows)
