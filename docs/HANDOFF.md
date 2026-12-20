@@ -21,6 +21,11 @@ need ~40-80 min each, run with a 7000 s cap; test_h1/h2 not run). Dataset candid
 **dataset_resume reviewed, committed on branch wip/dataset-resume (NOT merged): merge into wip/m2 only after the running
 candidates build ends** (merging earlier changes build_dataset_v0.py under a live run; its code sha record is read at the end).
 Arjun waits for the build (~18:00) before shifting to Windows. Later restarts: `candidates --resume ...same args...`.
+**Plan to 19:00 (Arjun stops the PC at 19:00, 20 Dec):** build ends ~17:00 -> D59 codec count check -> merge wip/dataset-resume
+and contam_workers (Codex sol, docs/m2/tasks/contam_workers.md) -> `--refs seen` contamination with --workers 14 (~30 min; pilot
+0.2 s/program serial) -> Arjun's held run, his command written here, ~30-40 min with --workers. **Provenance:** both merges change
+files in _code_shas (build_dataset_v0.py, gen_contamination.py), so topup / final must run from a worktree PINNED to the build's
+code (git worktree at f4874a1 = same code files as 6fed2ef, branch wip/dataset-v0-run, never edited); _verify_code_shas then passes.
 **Never put tests/test_h1.py / test_h2.py in an agent sweep** (they were started by mistake, killed, logs deleted unread).
 
 (superseded) **20 Dec 00:25 (Opus, night work):** codec FROZEN (D59, 6fed2ef: W256, 10 angle classes, 47 roles + other; codec_freeze merged).
