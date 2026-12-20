@@ -9,7 +9,10 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**20 Dec 20:45 (Opus):** seen contamination DONE (1,926 drops; docs/m2/step6/candidates_v0_result.md). Pinned worktree checked:
+**20 Dec 21:35 (Opus) — STOPPED for the day (Arjun on Windows). NOTHING IS RUNNING. Watcher paused** (scheduled task f8d69387).
+Next session: Arjun's held run (17:50 block command) -> topup (20:45 block) -> seen + held contamination on topup_programs.jsonl -> final.
+
+(superseded) **20 Dec 20:45 (Opus):** seen contamination DONE (1,926 drops; docs/m2/step6/candidates_v0_result.md). Pinned worktree checked:
 _verify_code_shas passes vs candidates_meta; native lib built there, sha 0883c33f... = the build's. **Waiting for Arjun's held run**
 (command in the 17:50 block; safe now). **Topup command (after held_drop.jsonl exists), from /home/arjun/polyzero-dsrun:**
 `CUDA_VISIBLE_DEVICES= HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= PYTHONHASHSEED=0 OMP_NUM_THREADS=1 nohup /home/arjun/polyzero/.venv/bin/python scripts/build_dataset_v0.py topup --out /home/arjun/polyzero-m2/out/dataset_v0 --judge-raster native --workers 8 --drop /home/arjun/polyzero-m2/out/contam_v0/seen_drop.jsonl --drop /home/arjun/polyzero-m2/out/contam_v0/held_drop.jsonl`
