@@ -9,7 +9,11 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**21 Dec 10:40 (Opus): DO NOT RUN THE SEALED COMMAND YET.** Rehearsal A (heavy fake held) showed the topup loop can stall at ~2 rows/pass and
+**21 Dec 21:40 (Opus, night work):** D60a fix merged (a8864f3 + guard 6ca3272). Rehearsal B2 PASS (same programs sha as B, `loop stop converged`).
+PC rebooted 21:32 (scratch lost). Rehearsal A' restarted in out/rehearsal_d60 (`--max-passes 2`, PID in out/ops/senior_jobs.txt, ~3 h). When it shows
+`loop stop max_passes` + I1-I7 PASS: delete out/rehearsal_d60, and the sealed command below is valid. Until then DO NOT RUN IT.
+
+(superseded) **21 Dec 10:40 (Opus): DO NOT RUN THE SEALED COMMAND YET.** Rehearsal A (heavy fake held) showed the topup loop can stall at ~2 rows/pass and
 would FAIL at pass 40 (I5) with nothing published. FINAL ruling D60a (docs/m2/advice/20261221_1030_sealed_loop_stall.md): max-pass stop + I4 shadow
 check. Worker Codex sol high on task docs/m2/tasks/sealed_loop_stall.md (branch wip/sealed-loop-stall) -> Opus full review -> rehearsal A'
 (--max-passes 3, scratch) + rehearsal B again -> then the command below becomes valid (unchanged; default --max-passes 40).
