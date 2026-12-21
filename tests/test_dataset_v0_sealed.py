@@ -24,12 +24,13 @@ RELEASE_KEYS = set("""
     candidate_shortfall plain_cap excluded_per_family shell_filter_per_family
     seen_contamination_per_kind sealed_manifest_sha256 sealed_files_sha256 pre_held_state_sha256
     driver_sha256 contamination_code_sha256 pinned_commit contamination_passes
-    seen_drop_total held_drop_total
+    contamination_loop_stop contamination_max_passes seen_drop_total held_drop_total
 """.split())
 SAFE_LINE = re.compile(
     r"(?:stage S[0-7] (?:start|done \d+s)|heartbeat S[0-7] \d+s|"
     r"generator family (?:buildings_structures|medieval_fantasy|nature|scifi_vehicles) checked \d+ dropped \d+|"
     r"pass \d+ new_rows \d+ new_ok \d+ seen_drops \d+ held_drops \d+|"
+    r"loop stop (?:converged|max_passes)|"
     r"held kinds over 10%: \d+|check I[1-7] (?:PASS|FAIL)|final programs \d+ short_cells \d+|"
     r"sha256 (?:release/(?:programs.jsonl|canaries.jsonl|manifest.json)|sealed/work/manifest.json) [0-9a-f]{64}|"
     r"FAILED at S[0-7]: [A-Za-z][A-Za-z0-9_]*)"
@@ -126,18 +127,26 @@ if a.stage == "topup":
     write(out / "topup_programs.jsonl", [row for row in new if row["ok"]][1 if mode == "skip_batch" else 0:])
     raise SystemExit(0)
 
+if out.name == "i4_shadow":
+    print("private shadow output: building/tiny/varied", flush=True)
+    time.sleep(0.08)
 eligible = [row for row in candidates + topup if row["ok"] and key(row) not in drops]
-train = [row for row in eligible if row["role"] == "train"]
+quotas = json.loads((out / "candidates_meta.json").read_text())["quota"]
+train, taken = [], Counter()
+for row in eligible:
+    if row["role"] == "train":
+        cell = "/".join(key(row)[:3])
+        if taken[cell] < quotas[cell]:
+            train.append(row)
+            taken[cell] += 1
 held = [row for row in eligible if row["role"] == "held_out"]
-selected = train[:2] + held
+selected = train + held
 if mode == "select_drop":
     selected[0] = candidates[0]
 if mode == "select_canary":
     selected[0] = dict(canaries[0], hash="different")
 if mode == "select_hash":
     selected[0] = dict(selected[0], hash=canaries[0]["raw_hash"])
-if mode == "short":
-    selected.pop(0)
 if mode == "unchecked":
     write(out / "topup.jsonl", topup + [dict(topup[0], seed=topup[-1]["seed"] + 1)])
 if mode == "gap":
@@ -158,13 +167,12 @@ manifest = dict(dataset="v0", built="fixed", pythonhashseed="0", splits={}, prog
     candidates_sha256=sha(out / "candidates.jsonl"), topup_sha256=sha(out / "topup.jsonl"),
     judge_raster="native", judge_hidden="numpy", native=None, xcheck_counts={},
     drop_files_sha256={p.name: sha(p) for p in a.drop}, fields_sha256="", code_sha256={},
-    per_kind=counts, nf_repairs_per_kind={}, shortfall={}, candidate_shortfall={}, plain_cap={},
+    per_kind=counts, nf_repairs_per_kind={}, candidate_shortfall={}, plain_cap={},
+    shortfall={cell: {"quota": quota, "got": taken[cell]} for cell, quota in quotas.items() if taken[cell] < quota},
     excluded_per_kind={"building": {"contamination": len(drops)}},
     shell_filter={"building/tiny/varied": {"rejected": 0, "total": len(candidates) + len(topup), "rate": 0.},
                   "building/tiny/plain": {"rejected": 1, "total": 2, "rate": 0.5}},
     shell_filter_flagged=["building/tiny/plain"])
-if mode == "cap":
-    manifest["shortfall"] = {"building/tiny/varied": {"quota": 2, "got": 1}}
 if mode == "unsafe_manifest":
     manifest["private_counts"] = {"building": 12}
 if mode == "bad_manifest":
@@ -187,7 +195,7 @@ def sha(path):
 
 
 @pytest.fixture
-def case(tmp_path, monkeypatch):
+def case(tmp_path, monkeypatch, request):
     root, pinned, public, seen, sealed, bin_dir = (
         tmp_path / name for name in ("m2", "pinned", "public", "seen", "private", "bin")
     )
@@ -216,10 +224,18 @@ def case(tmp_path, monkeypatch):
     monkeypatch.setattr(driver, "ROOT", root)
     monkeypatch.setattr(sys, "path", sys.path.copy())
 
-    write_rows(public / "candidates.jsonl",
-               [fixture_row("building", seed) for seed in range(2)] +
-               [fixture_row(kind, 1_000_000, "held_out") for kind in ("medieval", "tree", "vehicle")])
-    (public / "candidates_meta.json").write_text(json.dumps({"quota": {"building/tiny/varied": 2}}))
+    candidates = ([fixture_row("building", seed) for seed in range(2)] +
+                  [fixture_row(kind, 1_000_000, "held_out") for kind in ("medieval", "tree", "vehicle")])
+    quota = {"building/tiny/varied": 2}
+    extra_stream_rows = getattr(request, "param", 0)
+    if extra_stream_rows:
+        candidates.append(dict(fixture_row("tree", 0), preset="plain"))
+        candidates.extend({"kind": "tree", "budget": "tiny", "preset": "plain", "seed": seed,
+                           "role": "train", "ok": False, "reason": "shell_filter"}
+                          for seed in range(1, extra_stream_rows))
+        quota["tree/tiny/plain"] = 2
+    write_rows(public / "candidates.jsonl", candidates)
+    (public / "candidates_meta.json").write_text(json.dumps({"quota": quota}))
     write_rows(public / "topup.jsonl", [fixture_row("building", 2)])
     write_rows(public / "canaries.jsonl", [dict(fixture_row("building", 2_000_000), raw_hash="canary_raw")])
     write_rows(seen / "seen_drop.jsonl", [fixture_row("building", 0)])
@@ -227,7 +243,8 @@ def case(tmp_path, monkeypatch):
     inputs = {f"out/dataset_v0/{path.name}": sha(path) for path in public.iterdir()}
     inputs["out/contam_v0/seen_drop.jsonl"] = sha(seen / "seen_drop.jsonl")
     state.write_text(json.dumps({
-        "pinned_commit": COMMIT, "pinned_worktree": str(pinned), "ok_ids": 6, "seen_drop_files": 1,
+        "pinned_commit": COMMIT, "pinned_worktree": str(pinned), "seen_drop_files": 1,
+        "ok_ids": sum(row["ok"] for row in candidates) + 1,
         "contamination_code": {"sha256": sha(contam), "path": "scripts/gen_contamination.py", "commit": COMMIT},
         "sha256": inputs,
     }))
@@ -250,11 +267,13 @@ def output(capsys):
 def test_sealed_converges_and_only_prints_allowlisted_lines(case, capsys):
     assert driver.main(case.args) == 0
     lines = output(capsys)
-    assert [line for line in lines if line.startswith("pass ")] == [
+    passes = [line for line in lines if line.startswith("pass ")]
+    assert passes == [
         "pass 1 new_rows 2 new_ok 2 seen_drops 1 held_drops 0",
         "pass 2 new_rows 2 new_ok 2 seen_drops 0 held_drops 1",
         "pass 3 new_rows 2 new_ok 2 seen_drops 0 held_drops 0",
     ]
+    assert lines[lines.index(passes[-1]) + 1] == "loop stop converged"
     assert "generator family buildings_structures checked 3 dropped 1" in lines
     assert len([line for line in lines if line.startswith("generator family")]) == 4
     assert "held kinds over 10%: 1" in lines
@@ -280,6 +299,8 @@ def test_sealed_release_manifest_allowlist_and_digests(case, capsys):
         "buildings_structures": {"rejected": 1, "total": count, "rate": 1 / count}}
     assert manifest["seen_contamination_per_kind"] == {"building": 1}
     assert (manifest["seen_drop_total"], manifest["held_drop_total"], manifest["contamination_passes"]) == (2, 2, 3)
+    assert manifest["contamination_loop_stop"] == "converged"
+    assert manifest["contamination_max_passes"] == 40
     assert manifest["pinned_commit"] == COMMIT
     assert manifest["pre_held_state_sha256"] == sha(case.state)
     assert manifest["driver_sha256"] == sha(Path(driver.__file__))
@@ -345,7 +366,7 @@ def test_sealed_checks_copied_input_sha(case, capsys, monkeypatch):
 @pytest.mark.parametrize(("mode", "check"), [
     ("skip_seen", "I1"), ("skip_held", "I1"), ("skip_batch", "I1"), ("unchecked", "I1"),
     ("select_drop", "I2"), ("select_canary", "I2"), ("select_hash", "I2"),
-    ("gap", "I3"), ("repeat", "I3"), ("short", "I4"),
+    ("gap", "I3"), ("repeat", "I3"),
     ("unsafe_manifest", "I6"), ("bad_manifest", "I6"), ("change_state", "I7"),
 ])
 def test_sealed_failed_checks_prevent_release(case, capsys, monkeypatch, mode, check):
@@ -361,16 +382,86 @@ def test_sealed_failed_checks_prevent_release(case, capsys, monkeypatch, mode, c
     assert not case.release.exists()
 
 
-def test_sealed_fails_after_40_nonconverging_passes(case, capsys, monkeypatch):
+@pytest.mark.parametrize("case", [pytest.param(10, id="capped_cell")], indirect=True)
+def test_sealed_releases_after_max_passes(case, capsys, monkeypatch):
     monkeypatch.setenv("STUB_MODE", "cycle")
-    assert driver.main(case.args) == 2
+    monkeypatch.setattr(driver, "HEARTBEAT_SECONDS", 0.03)
+    assert driver.main([*case.args, "--max-passes", "3"]) == 0
     lines = output(capsys)
     passes = [line for line in lines if line.startswith("pass ")]
-    assert len(passes) == 40
-    assert passes[-1].startswith("pass 40 ")
-    assert lines[-2:] == ["check I5 FAIL", "FAILED at S4: CheckFailed"]
+    assert len(passes) == 3
+    assert passes[-1] == "pass 3 new_rows 2 new_ok 2 seen_drops 2 held_drops 0"
+    assert lines[lines.index(passes[-1]) + 1] == "loop stop max_passes"
+    assert {f"check I{i} PASS" for i in range(1, 8)} <= set(lines)
+    assert not any(line.startswith("heartbeat S6 ") for line in lines)
+    assert "private shadow output" in (case.sealed / "logs/i4_shadow.log").read_text()
+    manifest = json.loads((case.release / "manifest.json").read_text())
+    assert manifest["contamination_passes"] == manifest["contamination_max_passes"] == 3
+    assert manifest["contamination_loop_stop"] == "max_passes"
+    assert manifest["shortfall"] == {
+        "building/tiny/varied": {"quota": 2, "got": 1},
+        "tree/tiny/plain": {"quota": 2, "got": 1},
+    }
+    stop = json.loads((case.sealed / "loop_stop.json").read_text())
+    assert stop["shortfall_reasons"] == {"building/tiny/varied": "loop_max", "tree/tiny/plain": "cap"}
+
+    shadow = case.sealed / "i4_shadow"
+    for name in driver.DATASET_FILES:
+        assert sha(shadow / name) == sha(case.sealed / "work" / name)
+    shadow_manifest = json.loads((shadow / "manifest.json").read_text())
+    assert shadow_manifest["shortfall"] == {"tree/tiny/plain": {"quota": 2, "got": 1}}
+    expected_drops = set(manifest["drop_files_sha256"]) - {"sealed_seen_drop_3.jsonl", "sealed_held_drop_4.jsonl"}
+    assert shadow_manifest["drop_files_sha256"] == {
+        name: manifest["drop_files_sha256"][name] for name in expected_drops
+    }
+    assert {"loop_stop.json", "i4_shadow/manifest.json"} <= manifest["sealed_files_sha256"].keys()
+
+
+@pytest.mark.parametrize("case", [pytest.param(1, id="short_cell")], indirect=True)
+def test_sealed_max_passes_rejects_pre_cap_shadow_shortfall(case, capsys, monkeypatch):
+    # Only the building cell has last-pass drops. The top-up stub leaves tree short.
+    monkeypatch.setenv("STUB_MODE", "cycle")
+    assert driver.main([*case.args, "--max-passes", "3"]) == 2
+    lines = output(capsys)
+    assert "loop stop max_passes" in lines
+    assert lines[-2:] == ["check I4 FAIL", "FAILED at S6: ValueError"]
     assert not case.release.exists()
-    assert not (case.sealed / "logs/final.log").exists()
+    shadow = json.loads((case.sealed / "i4_shadow/manifest.json").read_text())
+    assert shadow["shortfall"] == {"tree/tiny/plain": {"quota": 2, "got": 1}}
+
+
+@pytest.mark.parametrize("case", [pytest.param(1, id="short_cell")], indirect=True)
+def test_sealed_converged_rejects_pre_cap_shortfall(case, capsys):
+    # Zero drops on the last allowed pass still means convergence.
+    assert driver.main([*case.args, "--max-passes", "3"]) == 2
+    lines = output(capsys)
+    assert "loop stop converged" in lines
+    assert lines[-2:] == ["check I4 FAIL", "FAILED at S6: ValueError"]
+    assert not case.release.exists()
+    assert not (case.sealed / "i4_shadow").exists()
+
+
+def test_sealed_max_passes_stops_topup_on_last_checked_pass(case, capsys, monkeypatch):
+    monkeypatch.setenv("STUB_MODE", "cycle")
+    calls = []
+    build = driver.Driver.build
+
+    def record_build(self, stage, *args, **kwargs):
+        if stage == "topup":
+            calls.append(stage)
+        return build(self, stage, *args, **kwargs)
+
+    monkeypatch.setattr(driver.Driver, "build", record_build)
+    result = driver.main([*case.args, "--max-passes", "3"])
+    lines = output(capsys)
+    assert [line for line in lines if line.startswith("check I1 ")] == ["check I1 PASS"]
+    assert result == 0
+    assert len(calls) == sum(line.startswith("pass ") for line in lines) == 3
+
+
+def test_sealed_loop_stop_allowlist_rejects_trailing_details():
+    assert SAFE_LINE.fullmatch("loop stop max_passes")
+    assert not SAFE_LINE.fullmatch("loop stop max_passes cells 3")
 
 
 def test_sealed_child_error_only_prints_exception_class(case, capsys, monkeypatch):
@@ -418,12 +509,21 @@ def test_sealed_argument_errors_are_sanitized(capsys):
     assert output(capsys) == ["stage S0 start", "FAILED at S0: ValueError"]
 
 
+def test_sealed_zero_max_passes_is_a_sanitized_argument_error(case, capsys):
+    assert driver.main([*case.args, "--max-passes", "0"]) == 2
+    assert output(capsys) == ["stage S0 start", "FAILED at S0: ValueError"]
+    assert not case.sealed.exists()
+    assert not case.release.exists()
+
+
 def test_sealed_accepts_a_short_train_cell_at_the_seed_cap(case, capsys, monkeypatch):
     monkeypatch.setenv("STUB_MODE", "cap")
     assert driver.main(case.args) == 0
     lines = output(capsys)
     assert "check I4 PASS" in lines
     assert "final programs 4 short_cells 1" in lines
+    stop = json.loads((case.sealed / "loop_stop.json").read_text())
+    assert stop["shortfall_reasons"] == {"building/tiny/varied": "cap"}
 
 
 def test_sealed_stages_privately_and_copies_manifest_last_across_filesystems(case, capsys, monkeypatch):
