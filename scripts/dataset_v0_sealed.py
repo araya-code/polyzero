@@ -357,6 +357,9 @@ class Driver:
         for name in DATASET_FILES:
             shutil.copyfile(self.work / name, shadow / name)
         # The last checked pass appended its seen and held drop files in that order.
+        last = [path.name for path in self.drop_files[-2:]]
+        require(last == [f"sealed_seen_drop_{self.passes}.jsonl", f"sealed_held_drop_{self.passes + 1}.jsonl"],
+                "last drop files are not the last pass's")
         self.build("final", "i4_shadow", shadow, self.drop_files[:-2], heartbeat=False)
         return json.loads((shadow / "manifest.json").read_text())["shortfall"]
 
