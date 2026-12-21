@@ -9,7 +9,11 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**21 Dec 21:40 (Opus, night work):** D60a fix merged (a8864f3 + guard 6ca3272). Rehearsal B2 PASS (same programs sha as B, `loop stop converged`).
+**22 Dec 01:45 (Opus): THE SEALED COMMAND IS CLEARED. Arjun: run it (command in the 05:05 block below, unchanged; nothing else heavy running).**
+Rehearsal A' PASS: 2 passes, `loop stop max_passes`, I4 shadow PASS, I1-I7 PASS, release published (docs/m2/step6/candidates_v0_result.md).
+After it: senior reads out/ops/sealed_run.log, check_programs_manifest on out/dataset_v0/final, advisor FINAL for the manifest freeze, then real_step7.
+
+(superseded) **21 Dec 21:40 (Opus, night work):** D60a fix merged (a8864f3 + guard 6ca3272). Rehearsal B2 PASS (same programs sha as B, `loop stop converged`).
 PC rebooted 21:32 (scratch lost). Rehearsal A' restarted in out/rehearsal_d60 (`--max-passes 2`, PID in out/ops/senior_jobs.txt, ~3 h). When it shows
 `loop stop max_passes` + I1-I7 PASS: delete out/rehearsal_d60, and the sealed command below is valid. Until then DO NOT RUN IT.
 

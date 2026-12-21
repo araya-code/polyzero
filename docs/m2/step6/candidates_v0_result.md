@@ -30,3 +30,6 @@ First attempt (17:40, before contam_memory) stopped by the senior at 21.8 GB RSS
 - **Rehearsal A** (heavy fake held: whole cells of 4 kinds): S3 2,530 s; loop pass 1 new_ok 3,770 / held 2,801, pass 2 new_ok 2,850 /
   held 2,276 (~1 h per pass). Shows the multi-pass loop works; it converges because topup stops at 5 x quota per cell.
 - Expected real run: ~45 min for S3, plus ~1 h per topup pass that has new rows (unknown count; at most 40 passes).
+- **D60a (21-22 Dec):** after the max-pass fix, rehearsal B2 PASS (`loop stop converged`, programs sha identical to B). Rehearsal A'
+  (heavy fake held, `--max-passes 2`, out/rehearsal_d60 after a reboot wiped /tmp): S3 2,298 s, 2 passes, `loop stop max_passes`, I4 shadow
+  check PASS, I1-I7 PASS, `final programs 90356 short_cells 24`, release published, stdout all allowlisted. Scratch deleted. Driver cleared for Arjun's run.
