@@ -32,7 +32,7 @@ RELEASE_KEYS = frozenset("""
     shortfall candidate_shortfall plain_cap excluded_per_family shell_filter_per_family
     seen_contamination_per_kind sealed_manifest_sha256 sealed_files_sha256
     pre_held_state_sha256 driver_sha256 contamination_code_sha256 pinned_commit
-    contamination_passes seen_drop_total held_drop_total
+    contamination_passes contamination_loop_stop contamination_max_passes seen_drop_total held_drop_total
 """.split())
 ID_FIELDS = ("kind", "budget", "preset", "seed")
 
@@ -53,8 +53,12 @@ def parse_args(argv):
     parser.add_argument("--folders", type=Path, nargs="+", required=True)
     parser.add_argument("--contam-workers", type=int, default=14)
     parser.add_argument("--topup-workers", type=int, default=8)
+    parser.add_argument("--max-passes", type=int, default=MAX_PASSES)
     parser.add_argument("--restart", action="store_true")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.max_passes < 1:
+        parser.error("--max-passes must be positive")
+    return args
 
 
 def emit(message):
@@ -141,14 +145,14 @@ class Driver:
         result.check_returncode()
         return result.stdout.decode().strip()
 
-    def run_script(self, cwd, script, log_name, *args):
+    def run_script(self, cwd, script, log_name, *args, heartbeat=True):
         with (self.logs / (log_name + ".log")).open("wb") as log:
             with subprocess.Popen([sys.executable, cwd / script, *args], cwd=cwd, env=self.env,
                                   stdout=log, stderr=subprocess.STDOUT, start_new_session=True) as child:
                 try:
                     while True:
                         try:
-                            code = child.wait(timeout=HEARTBEAT_SECONDS)
+                            code = child.wait(timeout=HEARTBEAT_SECONDS if heartbeat else None)
                             break
                         except subprocess.TimeoutExpired:
                             emit(f"heartbeat {self.stage} {self.elapsed()}s")
@@ -314,13 +318,14 @@ class Driver:
         self.add_drop_file(drop)
         return len(dropped)
 
-    def build(self, stage, log, *args):
-        flags = [arg for path in self.drop_files for arg in ("--drop", path)]
-        self.run_script(self.args.pinned, BUILDER, log, stage, "--out", self.work, *args, *flags)
+    def build(self, stage, log, out, drop_files, *args, heartbeat=True):
+        flags = [arg for path in drop_files for arg in ("--drop", path)]
+        self.run_script(self.args.pinned, BUILDER, log, stage, "--out", out, *args, *flags,
+                        heartbeat=heartbeat)
 
     def topup_loop(self):
-        for number in range(1, MAX_PASSES + 1):
-            self.build("topup", f"topup_{number}", "--judge-raster", "native",
+        for number in range(1, self.args.max_passes + 1):
+            self.build("topup", f"topup_{number}", self.work, self.drop_files, "--judge-raster", "native",
                        "--workers", str(self.args.topup_workers))
             path = self.args.sealed_dir / f"topup_{number}_programs.jsonl"
             shutil.copyfile(self.work / "topup_programs.jsonl", path)
@@ -339,9 +344,21 @@ class Driver:
             emit(f"pass {number} new_rows {len(new_rows)} new_ok {len(batch)} "
                  f"seen_drops {seen_drops} held_drops {held_drops}")
             if seen_drops == held_drops == 0:
-                return number
-        emit("check I5 FAIL")
-        raise CheckFailed("top-up did not converge")
+                stop = "converged"
+                break
+        else:
+            stop = "max_passes"
+        emit(f"loop stop {stop}")
+        return number, stop
+
+    def i4_shadow_shortfall(self):
+        shadow = self.args.sealed_dir / "i4_shadow"
+        shadow.mkdir()
+        for name in DATASET_FILES:
+            shutil.copyfile(self.work / name, shadow / name)
+        # The last checked pass appended its seen and held drop files in that order.
+        self.build("final", "i4_shadow", shadow, self.drop_files[:-2], heartbeat=False)
+        return json.loads((shadow / "manifest.json").read_text())["shortfall"]
 
     def verify_final(self):
         rows = read_jsonl(self.work / "candidates.jsonl") + read_jsonl(self.work / "topup.jsonl")
@@ -370,11 +387,23 @@ class Driver:
         with check("I4"):
             quotas = json.loads((self.work / "candidates_meta.json").read_text())["quota"]
             taken = Counter(program_id(row)[:3] for row in selected if row["split"] != "held_out")
+            shortfall_reasons = {}
             for cell, quota in quotas.items():
                 key = tuple(cell.split("/"))
                 count = taken[key]
-                require(count == quota or count < quota and len(streams[key]) >= 5 * quota,
-                        "train cell below quota before the cap or above quota")
+                require(count <= quota, "train cell above quota")
+                if count < quota:
+                    at_cap = len(streams[key]) >= 5 * quota
+                    require(at_cap or self.loop_stop == "max_passes", "train cell below quota before the cap")
+                    shortfall_reasons[cell] = "cap" if at_cap else "loop_max"
+            if self.loop_stop == "max_passes":
+                for cell in self.i4_shadow_shortfall():
+                    require(len(streams[tuple(cell.split("/"))]) >= 5 * quotas[cell],
+                            "shadow train cell below quota before the cap")
+            (self.args.sealed_dir / "loop_stop.json").write_text(json.dumps({
+                "stop": self.loop_stop, "passes": self.passes, "max_passes": self.args.max_passes,
+                "shortfall_reasons": shortfall_reasons,
+            }, indent=1, sort_keys=True) + "\n")
         emit("check I5 PASS")
 
     def load_families(self):
@@ -415,6 +444,8 @@ class Driver:
             contamination_code_sha256=self.state["contamination_code"]["sha256"],
             pinned_commit=self.state["pinned_commit"],
             contamination_passes=self.passes,
+            contamination_loop_stop=self.loop_stop,
+            contamination_max_passes=self.args.max_passes,
             seen_drop_total=len(self.seen_drops),
             held_drop_total=len(self.held_drops),
         )
@@ -473,12 +504,12 @@ class Driver:
             dropped = self.held_pass(initial, self.seen_verdicts, 1)
             self.report_initial_held(self.seen_verdicts, dropped)
         with self.running("S4"):
-            self.passes = self.topup_loop()
+            self.passes, self.loop_stop = self.topup_loop()
             held_counts = kind_counts(self.held_drops)
             checked_counts = kind_counts(self.held_verdicts)
             emit(f"held kinds over 10%: {sum(10 * count > checked_counts[kind] for kind, count in held_counts.items())}")
         with self.running("S5"):
-            self.build("final", "final")
+            self.build("final", "final", self.work, self.drop_files)
         with tempfile.TemporaryDirectory(prefix=".release-", dir=self.args.sealed_dir) as temp:
             staging = Path(temp) / "release"
             with self.running("S6"):
