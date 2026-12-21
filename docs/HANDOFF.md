@@ -9,7 +9,12 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**21 Dec 05:05 (Opus, night work): ARJUN'S NEXT STEP.** Sealed driver (scripts/dataset_v0_sealed.py, merged f264747) rehearsed on scratch
+**21 Dec 10:40 (Opus): DO NOT RUN THE SEALED COMMAND YET.** Rehearsal A (heavy fake held) showed the topup loop can stall at ~2 rows/pass and
+would FAIL at pass 40 (I5) with nothing published. FINAL ruling D60a (docs/m2/advice/20261221_1030_sealed_loop_stall.md): max-pass stop + I4 shadow
+check. Worker Codex sol high on task docs/m2/tasks/sealed_loop_stall.md (branch wip/sealed-loop-stall) -> Opus full review -> rehearsal A'
+(--max-passes 3, scratch) + rehearsal B again -> then the command below becomes valid (unchanged; default --max-passes 40).
+
+(superseded) **21 Dec 05:05 (Opus, night work): ARJUN'S NEXT STEP.** Sealed driver (scripts/dataset_v0_sealed.py, merged f264747) rehearsed on scratch
 copies with fake held folders: rehearsal B ran S0-S7 with I1-I7 PASS and a clean allowlisted stdout; rehearsal A showed the multi-pass topup loop
 (results: docs/m2/step6/candidates_v0_result.md). **Before running: stop rehearsal A** if still alive (`kill 215240`; scratch only), and make
 sure nothing else heavy runs. Then, in /home/arjun/polyzero-m2 (takes ~1 h to several h; prints counts only):
