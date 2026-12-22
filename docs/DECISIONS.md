@@ -75,3 +75,8 @@ Every decision and change request from Arjun, newest last. Format: ID · date ·
 **D60a (21 Dec 2026, FINAL, advisor):** sealed driver topup loop: stop `converged` (0 drops) or `max_passes` (40, after a checked pass, exit 0);
 I5 = loop ended on a checked pass; I4 below-quota-before-cap exception only at max_passes and only if an I4 shadow `final` without the last pass's drop files
 leaves every short cell at its cap. Release shortfall unchanged (no per-cell reason). Ruling: docs/m2/advice/20261221_1030_sealed_loop_stall.md.
+
+**D58a (22 Dec 2026, FINAL, advisor):** step-7 rehearsal on a fake release OOM-killed nano15 parity (trainer ~30.5 GiB RAM+swap; 4 canary
+workers +4.2 GiB). Loader rewrite (exact, old path behind `--loader dicts`): compact per-program arrays, per-batch decode, train canvases read per
+batch from the npz shards, prefetch thread, uint32 epoch permutation. Target: trainer peak <= 8 GiB, with canary tree <= 12 GiB. Registration
+point 4 amended: S = min(20P, 0.95 x (43,200 - 51e) x r); point-3 runs only after the loader merge. Ruling: docs/m2/advice/20261222_0620_step7_ram.md.

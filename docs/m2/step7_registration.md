@@ -10,9 +10,11 @@ SHAs are filled into the table at the end before the first run, and nothing else
    Evaluation always in fp32 on the training device (bughunt ruling, replaces "CPU-4"; STOP D itself stays fp32 CPU-4).
 3. **bf16 or fp32.** After the manifest freeze: 2,000 steps of nano15 in each (its own run, S = 512,000), same seed, weights deleted. bf16 only if val-A NLL is within
    1 % (relative) and there is no NaN; else fp32. One dtype for all runs.
-4. **Policy budget S** (samples, the same for every preset and subset) = min(20 × P, 0.9 × 43,200 s × r), rounded down to a multiple of
-   256,000. P = train positions of the full store; r = samples/s of the nano15 run of point 3 in the chosen dtype, evaluations not
-   counted (the 0.9 pays for them). Box 12 h, hard stop at 13.2 h with the best checkpoint so far, recorded as an overrun.
+4. **Policy budget S** (samples, the same for every preset and subset) = min(20 × P, 0.95 × (43,200 s − 51 × e) × r), rounded down to a
+   multiple of 256,000. P = train positions of the full store; r = training-only samples/s and e = mean (wall_s − train_s) per evaluation,
+   both from the nano15 run of point 3 in the chosen dtype with the final loader (point-3 runs happen only after the D58a loader merge).
+   (Amended D58a, 22 Dec, FINAL, before the manifest freeze and before any real-data result: the rehearsal showed ~140 s per evaluation,
+   so the old 0.9 did not pay for 51 evaluations.) Box 12 h, hard stop at 13.2 h with the best checkpoint so far, recorded as an overrun.
 5. **Selection.** Evaluate every max(1, steps // 50) steps and at the end; stop when there is no improvement for max(1, int(0.15 × steps))
    steps. The checkpoint is the one with the lowest full val-A policy NLL per token; an exact tie keeps the earlier one. Val-A Fast IoU and
    the 7 are reported only. Val-B, test, the 45, H1 and H2 never choose anything.
