@@ -9,7 +9,12 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**22 Dec 06:30 (Opus):** Sealed command still CLEARED (nothing heavy running now). Step-7 rehearsal on a fake release (out/rehearsal_step7, keep it:
+**22 Dec 07:55 (Opus):** D58a loader MERGED (6f48a42; Opus read the diff, 122 related tests pass, 3 own mutations caught). Rehearsal parity rerun
+with the new loader (systemd unit pz-step7-parity2, MemoryMax 24G, PID in out/ops/senior_jobs.txt): trainer 3.8 GB at start (was 25.7 GB). Old OOM
+run kept as out/rehearsal_step7/parity_old_oom*. Sealed command still CLEARED (stop this unit first: `systemctl --user stop pz-step7-parity2`).
+Arjun's rule: heavy jobs under `systemd-run --user -p MemoryMax=24G`.
+
+(superseded) **22 Dec 06:30 (Opus):** Sealed command still CLEARED (nothing heavy running now). Step-7 rehearsal on a fake release (out/rehearsal_step7, keep it:
 its store is the test bed): check PASS (0 errors), stores PASS (78 min, 82,568 programs), parity fp32 OOM-KILLED at step 880 (trainer ~30.5 GiB
 RAM+swap). FINAL D58a (docs/m2/advice/20261222_0620_step7_ram.md): exact low-RAM loader + registration point 4 amended (eval cost e in S).
 Worker Codex sol high: task docs/m2/tasks/step7_loader_ram.md, branch wip/step7-loader-ram -> Opus full review -> parity rerun on the rehearsal store
