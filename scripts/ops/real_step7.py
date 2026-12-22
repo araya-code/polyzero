@@ -46,6 +46,12 @@ def budget(positions, rate, seconds, quantum, *, epochs=20):
     return int(min(epochs * positions, 0.9 * seconds * rate) // quantum) * quantum
 
 
+def policy_budget(positions, rate, eval_s):
+    if positions <= 0 or not math.isfinite(rate) or rate <= 0 or not math.isfinite(eval_s) or eval_s < 0:
+        raise ValueError('invalid policy budget inputs')
+    return int(min(20 * positions, 0.95 * (43200 - 51 * eval_s) * rate) // 256000) * 256000
+
+
 def digest(path):
     with Path(path).open('rb') as f:
         return hashlib.file_digest(f, 'sha256').hexdigest()
@@ -111,13 +117,15 @@ def label_siblings(wall, rows, total):
 def probe_result(path, steps):
     events = rehearsal._read_jsonl(path / 'log.jsonl')
     end = next((r for r in reversed(events) if r['event'] == 'end'), {})
-    final_eval = next((r for r in reversed(events) if r['event'] == 'eval'), {})
+    # A resumed probe can repeat an evaluation logged before its checkpoint was published.
+    evaluations = list({r['step']: r for r in events if r['event'] == 'eval'}.values())
+    final_eval = evaluations[-1] if evaluations else {}
     if end.get('step') != steps or final_eval.get('step') != steps or end.get('samples') != steps * BATCH:
         raise ValueError('probe did not finish its fixed budget')
     seconds = end['train_s']
     if not math.isfinite(seconds) or seconds <= 0:
         raise ValueError('missing or invalid training-only timing')
-    return end, final_eval, end['samples'] / seconds
+    return evaluations, end['samples'] / seconds
 
 
 @dataclass(frozen=True)
@@ -217,14 +225,18 @@ class Run:
             if rc:
                 events = rehearsal._read_jsonl(out / 'log.jsonl')
                 if dtype == 'bf16' and rc == 3 and events and events[-1]['event'] == 'nan':
-                    results[dtype] = {'nll': None, 'r': None}
+                    results[dtype] = {'nll': None, 'r': None, 'e': None}
                     continue
                 return rc
-            _, final, rate = probe_result(out, 2000)
-            results[dtype] = {'nll': final['exact_val_nll'], 'r': rate}
+            evaluations, rate = probe_result(out, 2000)
+            final = evaluations[-1]
+            # The clocks are cumulative, so their final difference sums all evaluation intervals.
+            eval_s = (final['wall_s'] - final['train_s']) / len(evaluations)
+            results[dtype] = {'nll': final['exact_val_nll'], 'r': rate, 'e': eval_s}
         if not self.dry_run:
             d = parity_dtype(results['fp32']['nll'], results['bf16']['nll'] or math.nan)
-            write_json(self.root / 'parity/result.json', {'dtype': d, 'r': results[d]['r'], 'runs': results})
+            write_json(self.root / 'parity/result.json', {'dtype': d, 'r': results[d]['r'], 'e': results[d]['e'],
+                                                         'runs': results})
             self.clear_probe_weights('parity/fp32', 'parity/bf16')
         return 0
 
@@ -246,14 +258,15 @@ class Run:
                 'codec_fields': digest(rehearsal.ROOT / FIELDS),
                 'store': tree_sha(snapshot(self.root / 'precompute'))}
         counts = {name: n // divisor for name, divisor in SUBSETS.items()}
-        s = budget(p, parity['r'], 43200, 256000)
+        s = policy_budget(p, parity['r'], parity['e'])
         write_json(self.root / 'plan.json',
-                   {'N': n, 'P': p, 'N_val_a': n_val, 'dtype': parity['dtype'], 'r': parity['r'], 'S': s,
+                   {'N': n, 'P': p, 'N_val_a': n_val, 'dtype': parity['dtype'], 'r': parity['r'], 'e': parity['e'], 'S': s,
                     'subsets': counts, 'sha256': shas})
         table = ('| To fill before run 1 | value |\n|---|---|\n'
                  f"| manifest, canaries, codec fields, step-7 store SHA | {', '.join(shas.values())} |\n"
                  f"| N train programs, P positions, N val-A | {n}, {p}, {n_val} |\n"
                  f"| dtype, r, S | {parity['dtype']}, {parity['r']}, {s} |\n"
+                 f"| seconds per evaluation | {parity['e']} |\n"
                  f"| half, quarter, eighth | {', '.join(map(str, counts.values()))} |\n"
                  f"\nplan sha256: {digest(self.root / 'plan.json')}\n")
         atomic_write(self.root / 'registration_table.md', table)
@@ -344,7 +357,7 @@ class Run:
             rows = rehearsal._read_jsonl(out / 'log.jsonl')
             require_finished(out, rows)
             if probe:
-                _, _, rate = probe_result(out, 1000)
+                _, rate = probe_result(out, 1000)
                 children = next(r['train_children'] for r in rows if r['event'] == 'start')
                 write_json(self.root / 'value_plan.json', {'train_children': children, 'r': rate,
                            'S': budget(children, rate, 21600, 25600, epochs=10)})

@@ -19,15 +19,17 @@ from .inputs import check_store_manifest, refuse_held_out, sha256
 class SampleStream:
     """A seeded permutation per epoch, with a full batch spanning the seam if needed."""
 
-    def __init__(self, samples, seed):
-        if not samples:
+    def __init__(self, samples, seed, *, compact=False):
+        if not len(samples):
             raise ValueError("training split has no samples")
         self.samples, self.seed = samples, seed
+        self.compact = compact
         self.epoch, self.cursor = 0, 0
         self._shuffle()
 
     def _shuffle(self):
-        self.order = list(range(len(self.samples)))
+        self.order = (np.arange(len(self.samples), dtype=np.uint32) if self.compact
+                      else list(range(len(self.samples))))
         random.Random(self.seed + self.epoch).shuffle(self.order)
 
     def state_dict(self):
@@ -138,7 +140,8 @@ def validate_inputs(a, policy_store, value_store=None):
 
 def resume_identity(args, prov, train_info, root, **inputs):
     return {
-        "args": {k: v for k, v in vars(args).items() if k not in ("resume", "out")},
+        # The policy loaders use the same batch and checkpoint state in either mode.
+        "args": {k: v for k, v in vars(args).items() if k not in ("resume", "out", "loader")},
         "provenance": prov,
         "code_sha": source_hash(root / "polyzero", root / "scripts"),
         "train": train_info,

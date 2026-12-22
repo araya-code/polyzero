@@ -112,15 +112,24 @@ class Store:
 
     def arrays(self, rec):
         """The record's arrays, loaded without pickle; the shard's sha256 is checked on first open."""
+        z = self._shard(rec)
+        pre = rec["id"] + SEP
+        return {k[len(pre):]: z[k] for k in z.files if k.startswith(pre)}
+
+    def named_arrays(self, rec, names):
+        """Load only the requested members of a record's verified shard."""
+        z = self._shard(rec)
+        pre = rec["id"] + SEP
+        return {name: z[pre + name] for name in names}
+
+    def _shard(self, rec):
         name = rec["shard"]
         if name not in self._npz:
             path = self.root / "shards" / name
             if _sha256(path) != rec["shard_sha256"]:
                 raise StoreError(f"{name}: sha256 differs from the index")
             self._npz[name] = np.load(path, allow_pickle=False)
-        z = self._npz[name]
-        pre = rec["id"] + SEP
-        return {k[len(pre):]: z[k] for k in z.files if k.startswith(pre)}
+        return self._npz[name]
 
     def measure(self, program_id, vers):
         """The latest measure of program_id taken under exactly these versions; refuses (StoreError) if none, so

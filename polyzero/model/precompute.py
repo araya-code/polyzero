@@ -14,9 +14,12 @@ import numpy as np
 
 from . import fields as F
 
-FIELDS = [("*", "token")] + [(ty, k) for ty, k, _, _, _ in F.head_specs()]
+_HEADS = F.head_specs()
+FIELDS = [("*", "token")] + [(ty, k) for ty, k, _, _, _ in _HEADS]
+MASK_WIDTHS = [len(F.TYPES)] + [n for _, _, n, _, _ in _HEADS]
 FID = {x: i for i, x in enumerate(FIELDS)}
 WIDTH = 64
+_ROW_DTYPE = np.dtype([("field", np.uint16), ("class", np.uint16), ("residual", np.float64)])
 
 
 def _fid(typ, f):
@@ -91,3 +94,68 @@ def unpack(rec, arrays):
             "first": i == 1, "n_parts": rec["n_parts"]})
         assert typ == F.TYPES[out[-1]["y"][0][1]]
     return out
+
+
+def index_positions(arrays):
+    """Index a program and compact its resident arrays without changing the store format."""
+    rows = arrays["rows"]
+    starts = np.flatnonzero(rows[:, 1] == FID[("*", "token")])
+    types = rows[starts, 2]
+    is_part = types == F.TYPES.index("PART")
+    is_pose = types == F.TYPES.index("POSE")
+    n_posed = np.zeros(len(starts), dtype=np.int32)
+    np.cumsum(is_pose[:-1], dtype=np.int32, out=n_posed[1:])
+    # The last PART or POSE in the prefix tells whether an open part remains.
+    positions = np.arange(len(starts), dtype=np.int32)
+    last_boundary = np.full(len(starts), -1, dtype=np.int32)
+    np.maximum.accumulate(np.where(is_part[:-1] | is_pose[:-1], positions[:-1], -1), out=last_boundary[1:])
+    part_start = np.where((last_boundary >= 0) & is_part[last_boundary], last_boundary, -1).astype(np.int32)
+    mask_positions = np.arange(1, len(starts) + 2, dtype=np.int32)
+    # Position offsets replace the repeated position column. Residuals retain their full precision.
+    compact_rows = np.empty(len(rows), dtype=_ROW_DTYPE)
+    compact_rows["field"], compact_rows["class"], compact_rows["residual"] = rows[:, 1:].T
+    # Multiple positions share open features. Compare bytes so even signed zeros are preserved.
+    features = np.ascontiguousarray(arrays["open"])
+    feature_bytes = features.view(np.dtype((np.void, features.dtype.itemsize * features.shape[1]))).ravel()
+    _, unique, inverse = np.unique(feature_bytes, return_index=True, return_inverse=True)
+    compact = {**arrays, "n_posed": n_posed, "part_start": part_start,
+               "open": features[unique], "open_index": inverse.astype(np.int32),
+               "rows": compact_rows, "row_offsets": np.append(starts, len(rows)).astype(np.int32),
+               "mask_ids": arrays["mask_at"][:, 1].astype(np.int16),
+               "mask_bits": np.packbits(arrays["mask_bits"], axis=1),
+               "mask_offsets": np.searchsorted(arrays["mask_at"][:, 0], mask_positions).astype(np.int32)}
+    del compact["mask_at"]
+    return compact
+
+
+def _rows_at(arrays, j):
+    offsets = arrays["row_offsets"]
+    return [(FIELDS[fid][1], k, None if math.isnan(r) else r)
+            for fid, k, r in arrays["rows"][offsets[j]:offsets[j + 1]].tolist()]
+
+
+def unpack_one(rec, arrays, j, *, canvases=None):
+    """Rebuild position j as in unpack; canvases may be supplied separately from the resident arrays."""
+    if not 0 <= j < rec["n_positions"]:
+        raise IndexError(j)
+    if canvases is None:
+        canvases = arrays
+    if "n_posed" not in arrays:
+        arrays = index_positions(arrays)
+    n_posed = int(arrays["n_posed"][j])
+    part_start = arrays["part_start"][j]
+    start, end = arrays["mask_offsets"][j:j + 2]
+    masks = {}
+    mask_bits = np.unpackbits(arrays["mask_bits"][start:end], axis=1).view(np.bool_)
+    for fid, bits in zip(arrays["mask_ids"][start:end], mask_bits):
+        key = "token" if fid == -1 else FIELDS[fid]
+        width = len(F.TYPES) if fid == -1 else MASK_WIDTHS[fid]
+        masks[key] = bits[:width]
+    return {
+        "i": j + 1, "parts": arrays["parts"][:n_posed], "parents": arrays["parents"][:n_posed],
+        "open": arrays["open"][arrays["open_index"][j]],
+        "open_rows": [] if part_start < 0 else [_rows_at(arrays, k) for k in range(part_start, j)],
+        "state": canvases["states"][rec["state_parts"].index(n_posed)], "target": canvases["target"],
+        "palette": arrays["palette"], "pal_n": rec["pal_n"], "budget": rec["budget"], "logd": rec["logd"],
+        "y": _rows_at(arrays, j), "masks": masks, "first": j == 0, "n_parts": rec["n_parts"],
+    }

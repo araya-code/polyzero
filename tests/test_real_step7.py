@@ -50,7 +50,8 @@ def test_driver_leaves_trainer_time_to_certify(tmp_path, monkeypatch):
 
 
 def test_budget_both_limits_and_rounding():
-    assert driver.budget(100000, 10000, 43200, 256000) == 1792000
+    assert driver.policy_budget(100000, 10000, 150) == 1792000
+    assert driver.policy_budget(10000000, 100, 150) == 3328000
     assert driver.budget(10000000, 10, 43200, 256000) == 256000
 
 
@@ -112,9 +113,15 @@ def test_complete_pipeline_and_resume(tmp_path, monkeypatch, wall, siblings):
                 (out / 'best.pt').touch()
                 samples = int(arg('--samples'))
                 steps = samples // 256
+                overhead = 30 if out.name == 'bf16' else 5
                 rows = [{'event': 'start', 'train_programs': int(arg('--train-limit')) if
                          '--train-limit' in cmd else 999, 'train_ids_sha256': 'f' * 64, 'train_children': 200000},
-                        {'event': 'eval', 'step': steps, 'exact_val_nll': 1.0},
+                        {'event': 'eval', 'step': steps // 2, 'exact_val_nll': 2.0,
+                         'wall_s': 50 + overhead, 'train_s': 50},
+                        {'event': 'eval', 'step': steps // 2, 'exact_val_nll': 2.0,
+                         'wall_s': 50 + overhead, 'train_s': 50},
+                        {'event': 'eval', 'step': steps, 'exact_val_nll': 1.0,
+                         'wall_s': 100 + 2 * overhead, 'train_s': 100},
                         {'event': 'canary', 'tag': 'end', 'ok': True},
                         {'event': 'end', 'step': steps, 'samples': samples, 'train_s': 100, 'best': 1.0}]
                 (out / 'log.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in rows))
@@ -132,6 +139,7 @@ def test_complete_pipeline_and_resume(tmp_path, monkeypatch, wall, siblings):
         assert driver.run(stage, root) == 0
     plan = json.loads((root / 'plan.json').read_text())
     assert (plan['N'], plan['P'], plan['N_val_a'], plan['dtype']) == (999, 999000, 1, 'bf16')
+    assert (plan['r'], plan['e'], plan['S']) == (5120, 30, 19968000)
     assert plan['subsets'] == {'policy_half': 499, 'policy_quarter': 249, 'policy_eighth': 124}
     assert not list((root / 'parity').rglob('*.pt'))
     with pytest.raises(ValueError, match='plan sha256'):
