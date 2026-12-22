@@ -9,7 +9,12 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**22 Dec 07:55 (Opus):** D58a loader MERGED (6f48a42; Opus read the diff, 122 related tests pass, 3 own mutations caught). Rehearsal parity rerun
+**22 Dec 09:15 (Opus):** D58a memory targets MET on the rehearsal store: trainer VmHWM 4.94 GiB (<= 8), trainer + 4 canary workers 9.77 GiB
+(<= 12), swap 0, canaries ok at launch/440/880, eval speed unchanged (docs/m2/step7/rehearsal_d58a.md). Run 2 was lost at step 1040 to an ops
+mistake (killing its `timeout` wrapper also kills the child). Run 3 (parity + plan, no wrapper timeout) runs as unit pz-step7-parity3 (~5 h, PID in
+out/ops/senior_jobs.txt). Next: check parity/result.json + plan.json. Sealed command still CLEARED; first `systemctl --user stop pz-step7-parity3`.
+
+(superseded) **22 Dec 07:55 (Opus):** D58a loader MERGED (6f48a42; Opus read the diff, 122 related tests pass, 3 own mutations caught). Rehearsal parity rerun
 with the new loader (systemd unit pz-step7-parity2, MemoryMax 24G, PID in out/ops/senior_jobs.txt): trainer 3.8 GB at start (was 25.7 GB). Old OOM
 run kept as out/rehearsal_step7/parity_old_oom*. Sealed command still CLEARED (stop this unit first: `systemctl --user stop pz-step7-parity2`).
 Arjun's rule: heavy jobs under `systemd-run --user -p MemoryMax=24G`.
