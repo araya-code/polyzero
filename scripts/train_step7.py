@@ -20,9 +20,11 @@ import signal
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from pathlib import Path
 
+import numpy as np
 import torch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +35,7 @@ from polyzero.model.brain_v1 import make  # noqa: E402
 from polyzero.model.ckpt import (Checkpoints, SampleStream, add_input_args, checked_store, program_subset,
                                resume_identity, seed_rng, split_records, train_summary, validate_inputs)  # noqa: E402
 from polyzero.model.inputs import refuse_held_out  # noqa: E402
-from polyzero.model.precompute import unpack  # noqa: E402
+from polyzero.model.precompute import index_positions, unpack, unpack_one  # noqa: E402
 from polyzero.model.provenance import provenance, require_clean  # noqa: E402
 from polyzero.model.samples import collate  # noqa: E402
 
@@ -41,6 +43,92 @@ from polyzero.model.samples import collate  # noqa: E402
 def load(store, split, limit=0):
     recs = program_subset(split_records(store, "program", split), limit)
     return [unpack(r["step7"], store.arrays(r)) for r in recs], [r["id"] for r in recs]
+
+
+class PackedSplit:
+    """Keep packed features resident and decompress each requested program's canvases at most once per batch."""
+    FEATURES = ("parts", "parents", "open", "palette", "rows", "mask_at", "mask_bits")
+    CANVASES = ("states", "target")
+
+    def __init__(self, store, records, executor, *, cache_canvases):
+        self.store, self.records, self.executor = store, records, executor
+        self.offsets = np.cumsum([0, *(rec["step7"]["n_positions"] for rec in records)], dtype=np.int64)
+        names = self.FEATURES + self.CANVASES if cache_canvases else self.FEATURES
+        self.arrays = [index_positions(store.named_arrays(rec, names)) for rec in records]
+        self.cache_canvases = cache_canvases
+
+    def __len__(self):
+        return int(self.offsets[-1])
+
+    def collate(self, positions):
+        positions = np.asarray(positions)
+        programs = np.searchsorted(self.offsets, positions, side="right") - 1
+        local_positions = positions - self.offsets[programs]
+        samples, canvases = [], {}
+        for p, j in zip(programs, local_positions):
+            rec, arrays = self.records[p], self.arrays[p]
+            if self.cache_canvases:
+                canvas = arrays
+            else:
+                if p not in canvases:
+                    canvases[p] = self.store.named_arrays(rec, self.CANVASES)
+                canvas = canvases[p]
+            samples.append(unpack_one(rec["step7"], arrays, j, canvases=canvas))
+        return collate(samples)
+
+    def batches(self, batch):
+        future = None
+        for k in range(0, len(self), batch):
+            positions = range(k, min(k + batch, len(self)))
+            next_batch = self.executor.submit(self.collate, positions)
+            if future is not None:
+                yield future.result()
+            future = next_batch
+        if future is not None:
+            yield future.result()
+
+
+class PrefetchedStream:
+    """Checkpoint the last delivered batch, even with another batch in flight."""
+
+    def __init__(self, split, seed, batch):
+        self.split, self.batch = split, batch
+        self.stream = SampleStream(range(len(split)), seed, compact=True)
+        self.consumed = self.stream.state_dict()
+        self.pending = None
+
+    def state_dict(self):
+        return self.consumed.copy()
+
+    def load_state_dict(self, state):
+        self.stream.load_state_dict(state)
+        self.consumed = self.stream.state_dict()
+        self.pending = None
+
+    def _submit(self):
+        return self.split.executor.submit(self.split.collate, self.stream.take(self.batch))
+
+    def take(self, *, prefetch):
+        if self.pending is None:
+            self.pending = self._submit()
+        tensors = self.pending.result()
+        self.consumed = self.stream.state_dict()
+        self.pending = self._submit() if prefetch else None
+        return tensors
+
+
+def load_packed(store, split, train_limit, val_limit, executor):
+    train = program_subset(split_records(store, "program", "train"), train_limit)
+    val = program_subset(split_records(store, "program", split), val_limit)
+    if not val or any(not r["step7"]["n_positions"] for r in val):
+        raise ValueError("validation split is empty or has programs without positions")
+    return (PackedSplit(store, train, executor, cache_canvases=False),
+            PackedSplit(store, val, executor, cache_canvases=True), [r["id"] for r in train])
+
+
+def vmhwm_kib():
+    with open("/proc/self/status") as status:
+        return next(int(line.split()[1]) for line in status if line.startswith("VmHWM:"))
 
 
 def param_groups(model, wd):
@@ -87,8 +175,9 @@ def evaluate(model, val, dev, batch, bf16, *, exclude_role_from_nll=False):
     model.eval()
     tot, n = 0.0, 0
     loss_kwargs = {"exclude_role_from_nll": True} if exclude_role_from_nll else {}
-    for k in range(0, len(val), batch):
-        b, y, m = collate(val[k:k + batch])
+    evaluation_batches = (val.batches(batch) if isinstance(val, PackedSplit)
+                          else (collate(val[k:k + batch]) for k in range(0, len(val), batch)))
+    for b, y, m in evaluation_batches:
         b, y, m = to(b, dev), to(y, dev), to(m, dev)
         with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=bf16):
             out = model.loss(b, y, m, **loss_kwargs)
@@ -214,6 +303,7 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--train-limit", type=int, default=0)
     ap.add_argument("--val-limit", type=int, default=0)
+    ap.add_argument("--loader", choices=["packed", "dicts"], default="packed")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--bf16", action="store_true")
     ap.add_argument("--batch", type=int, default=256)
@@ -253,12 +343,19 @@ def train_run(a, ckpt, log, stack):
     meta_path = store.root / "precompute_meta.json"
     prov = dict(provenance(store_meta=meta_path, canaries=a.canaries), seed=a.seed,
                 device=a.device, dtype="bf16" if a.bf16 else "fp32")
-    train, train_ids = load(store, "train", a.train_limit)
-    val_progs, _ = load(store, a.val_split, a.val_limit)
-    if not val_progs or any(not prog for prog in val_progs):
-        raise ValueError("validation split is empty or has programs without positions")
-    val = [sample for prog in val_progs for sample in prog]
-    stream = SampleStream([sample for prog in train for sample in prog], a.seed * 1000)
+    if a.loader == "packed":
+        executor = stack.enter_context(ThreadPoolExecutor(max_workers=1))
+        train, val, train_ids = load_packed(store, a.val_split, a.train_limit, a.val_limit, executor)
+        stream = PrefetchedStream(train, a.seed * 1000, a.batch)
+        train_positions = len(train)
+    else:
+        train, train_ids = load(store, "train", a.train_limit)
+        val_progs, _ = load(store, a.val_split, a.val_limit)
+        if not val_progs or any(not prog for prog in val_progs):
+            raise ValueError("validation split is empty or has programs without positions")
+        val = [sample for prog in val_progs for sample in prog]
+        stream = SampleStream([sample for prog in train for sample in prog], a.seed * 1000)
+        train_positions = len(stream.samples)
     train_info = train_summary(train_ids)
     identity = resume_identity(a, prov, train_info, ROOT, store_index=store.root / "index.jsonl")
     canary = stack.enter_context(Canaries(a, ckpt.path, emit))
@@ -275,11 +372,12 @@ def train_run(a, ckpt, log, stack):
     if state is None:
         state = {"step": 0, "best": None, "best_step": 0, "wall": 0.0, "done": False}
         emit(event="start", preset=a.preset, samples=a.samples, batch=a.batch, lr=a.lr, wd=a.wd, bf16=a.bf16,
-             device=str(dev), train_positions=len(stream.samples), val_positions=len(val), **train_info,
+             device=str(dev), loader=a.loader, train_positions=train_positions, val_positions=len(val), **train_info,
              store_meta=json.loads(meta_path.read_text()), params=sum(p.numel() for p in model.parameters()),
              argv=sys.argv, provenance=prov)
     else:
-        emit(event="resume", provenance=prov, samples=state["step"] * a.batch, **state, **stream.state_dict())
+        emit(event="resume", provenance=prov, loader=a.loader, samples=state["step"] * a.batch,
+             **state, **stream.state_dict())
     every, patience = max(1, steps // 50), max(1, int(0.15 * steps))
     box = a.box_h * 3600 * 1.1
     t0, last_ck = time.monotonic() - state["wall"], time.monotonic()
@@ -290,7 +388,12 @@ def train_run(a, ckpt, log, stack):
             state["done"] = True
             break
         step_start = time.monotonic()
-        b, y, m = collate(stream.take(a.batch))
+        st = state["step"] + 1
+        evaluating = st % every == 0 or st == steps
+        if a.loader == "packed":
+            b, y, m = stream.take(prefetch=not evaluating)
+        else:
+            b, y, m = collate(stream.take(a.batch))
         b, y, m = to(b, dev), to(y, dev), to(m, dev)
         with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=a.bf16):
             o = model.loss(b, y, m)
@@ -302,11 +405,9 @@ def train_run(a, ckpt, log, stack):
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
         sched.step()
-        state["step"] += 1
-        st = state["step"]
+        state["step"] = st
         best = None
         state["done"] = st == steps
-        evaluating = st % every == 0 or state["done"]
         if evaluating and dev.type == "cuda":
             torch.cuda.synchronize(dev)
         state["train_s"] += time.monotonic() - step_start
@@ -325,7 +426,7 @@ def train_run(a, ckpt, log, stack):
                 best = {"val_nll": v, "preset": a.preset, "provenance": prov}
             emit(event="eval", step=st, samples=st * a.batch, val_nll_per_token=round(v, 5), best=better,
                  exact_val_nll=v, train_s=state["train_s"], train_total=round(float(o["total"].detach()), 5), lr=sched.get_last_lr()[0],
-                 wall_s=round(time.monotonic() - t0, 1))
+                 wall_s=round(time.monotonic() - t0, 1), vmhwm_kib=vmhwm_kib())
             if not a.fixed_steps and st - state["best_step"] >= patience:
                 emit(event="early_stop", step=st, best_step=state["best_step"])
                 state["done"] = True

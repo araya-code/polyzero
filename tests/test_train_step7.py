@@ -125,7 +125,7 @@ def setup(tmp_path, monkeypatch, request):
         real_killpg(pid, sig) if pid != CanaryResult.pid else None))
 
     def launch(trainer, out, *extra, samples="204", batch="2", interval="0", sha_arg=sha):
-        tail = ["--preset", "tiny"] if trainer is policy else [
+        tail = ["--preset", "tiny", "--loader", "dicts"] if trainer is policy else [
             "--policy", str(paths["policy.pt"]), "--value-store", str(vstore.root)]
         argv = ["trainer", "--device", "cpu", "--store", str(store.root), "--out", str(out),
                 "--batch", batch, "--samples", samples, "--ck-every-s", interval,
