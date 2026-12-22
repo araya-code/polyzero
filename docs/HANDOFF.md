@@ -9,7 +9,13 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**22 Dec 01:45 (Opus): THE SEALED COMMAND IS CLEARED. Arjun: run it (command in the 05:05 block below, unchanged).** First stop the senior's step-7 rehearsal chain if alive (PID in out/ops/senior_jobs.txt; scratch only: out/rehearsal_d60b, out/rehearsal_step7).
+**22 Dec 06:30 (Opus):** Sealed command still CLEARED (nothing heavy running now). Step-7 rehearsal on a fake release (out/rehearsal_step7, keep it:
+its store is the test bed): check PASS (0 errors), stores PASS (78 min, 82,568 programs), parity fp32 OOM-KILLED at step 880 (trainer ~30.5 GiB
+RAM+swap). FINAL D58a (docs/m2/advice/20261222_0620_step7_ram.md): exact low-RAM loader + registration point 4 amended (eval cost e in S).
+Worker Codex sol high: task docs/m2/tasks/step7_loader_ram.md, branch wip/step7-loader-ram -> Opus full review -> parity rerun on the rehearsal store
+(target trainer <= 8 GiB, + canaries <= 12 GiB) AFTER Arjun's sealed run. No real step-7 stage before that merge.
+
+(superseded) **22 Dec 01:45 (Opus): THE SEALED COMMAND IS CLEARED. Arjun: run it (command in the 05:05 block below, unchanged).** First stop the senior's step-7 rehearsal chain if alive (PID in out/ops/senior_jobs.txt; scratch only: out/rehearsal_d60b, out/rehearsal_step7).
 Rehearsal A' PASS: 2 passes, `loop stop max_passes`, I4 shadow PASS, I1-I7 PASS, release published (docs/m2/step6/candidates_v0_result.md).
 After it: senior reads out/ops/sealed_run.log, check_programs_manifest on out/dataset_v0/final, advisor FINAL for the manifest freeze, then real_step7.
 
