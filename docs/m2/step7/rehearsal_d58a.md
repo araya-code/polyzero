@@ -24,3 +24,11 @@ Still open: the bf16 run, parity/result.json (dtype, r, e) and plan.json with S 
 To resume: drop the 'parity' key from out/rehearsal_step7/state.json (rehearsal only) and start
 `systemd-run --user --unit=pz-step7-parity4 --collect -p MemoryMax=24G /home/arjun/polyzero-m2/out/rehearsal_step7/chain3.sh` (~5 h).
 Optional: skip it; the memory targets are already proven and the real run checks parity/plan anyway.
+
+## Run 4 (parity + plan, 22 Dec 23:15 - 23 Dec 03:59, unit pz-step7-parity4): PASS
+- parity rc 0: fp32 val NLL 7.28196 (r 287.1 samples/s, e 139.08 s); bf16 val NLL 7.26571 (r 1024.0 samples/s, e 138.99 s).
+  bf16 is within 1 % of fp32, so dtype = bf16. fp32 NLLs repeat run 3 exactly (deterministic).
+- plan rc 0: S = 35,072,000 = floor256k(min(20P = 88.1M, 0.95 x (43,200 - 51 x 138.99) x 1024.02 = 35.13M)); checked by hand.
+  Eval cost takes 7,089 s of the 43,200 s. subsets half/quarter/eighth 40215/20107/10053. plan sha 7ff296ea...
+- Memory: trainer VmHWM fp32 4.93 GiB, bf16 5.40 GiB (<= 8). Unit MemoryPeak 12.4 GB = 11.6 GiB counted with file cache
+  (about 3.1 GB of the unit's memory was reclaimable page cache of the store); anonymous memory ~4.8 GiB at the check; swap 0.
