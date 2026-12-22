@@ -17,5 +17,10 @@ so there is no exact (same-bytes) speedup to take; e enters S via the amended po
 Ops lesson: this coreutils `timeout` kills its child when `timeout` itself dies. Never kill a `timeout` wrapper to extend
 a run; start long stages without a short wrapper timeout (run 3 has none).
 
-## Run 3 (parity + plan, started 09:10, unit pz-step7-parity3)
-Pending: parity/result.json (dtype, r, e) and plan.json / registration_table.md with S from the new formula.
+## Run 3 (parity + plan, 09:08-~12:00, unit pz-step7-parity3) - STOPPED on Arjun's request
+fp32 run COMPLETE: 2000 steps, wall 8,779 s, train 1,790 s, exact val NLL 7.28196, canaries ok at launch/440/880/1320/1760/end.
+bf16 run was mid-way when stopped; plan not reached. Kept in out/rehearsal_step7/parity_run3_stopped(.log).
+Still open: the bf16 run, parity/result.json (dtype, r, e) and plan.json with S from the new formula.
+To resume: drop the 'parity' key from out/rehearsal_step7/state.json (rehearsal only) and start
+`systemd-run --user --unit=pz-step7-parity4 --collect -p MemoryMax=24G /home/arjun/polyzero-m2/out/rehearsal_step7/chain3.sh` (~5 h).
+Optional: skip it; the memory targets are already proven and the real run checks parity/plan anyway.

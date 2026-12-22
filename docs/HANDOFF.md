@@ -9,7 +9,12 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**22 Dec 09:15 (Opus):** D58a memory targets MET on the rehearsal store: trainer VmHWM 4.94 GiB (<= 8), trainer + 4 canary workers 9.77 GiB
+**22 Dec 12:00 (Opus): PAUSED on Arjun's request. Nothing is running.** D58a loader merged; memory targets met (trainer 4.94 GiB, +canaries
+9.77 GiB, docs/m2/step7/rehearsal_d58a.md). Rehearsal run 3: fp32 parity complete (8,779 s), stopped during bf16; plan not reached. Resume command
+in that note (~5 h, optional). NEXT REAL STEP: Arjun runs the sealed command (05:05 block below), then the senior reads out/ops/sealed_run.log
+(counts only), runs check_programs_manifest on out/dataset_v0/final, asks the advisor for the manifest-freeze FINAL, then real_step7 from a pinned worktree.
+
+(superseded) **22 Dec 09:15 (Opus):** D58a memory targets MET on the rehearsal store: trainer VmHWM 4.94 GiB (<= 8), trainer + 4 canary workers 9.77 GiB
 (<= 12), swap 0, canaries ok at launch/440/880, eval speed unchanged (docs/m2/step7/rehearsal_d58a.md). Run 2 was lost at step 1040 to an ops
 mistake (killing its `timeout` wrapper also kills the child). Run 3 (parity + plan, no wrapper timeout) runs as unit pz-step7-parity3 (~5 h, PID in
 out/ops/senior_jobs.txt). Next: check parity/result.json + plan.json. Sealed command still CLEARED; first `systemctl --user stop pz-step7-parity3`.
