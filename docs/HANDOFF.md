@@ -9,7 +9,14 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**22 Dec 23:15 (Opus, night work):** Rehearsal run 4 (parity + plan, unit pz-step7-parity4, ~5 h, PID in out/ops/senior_jobs.txt) started to
+**23 Dec 04:05 (Opus, night work):** Rehearsal run 4 PASS: parity (bf16 chosen, r 1024/s, e 139 s) + plan (S = 35,072,000 by the
+D58a formula, hand-checked); docs/m2/step7/rehearsal_d58a.md. Now rehearsing policy_full (the 12 h budget run; expected ~11.5 h,
+ends ~15:35) as unit pz-step7-full from a scratch worktree /home/arjun/polyzero-rehearse7 on branch wip/rehearse-step7, whose only
+commit adds a FAKE plan sha to the registration doc: NEVER MERGE IT; delete branch + worktree after. Push to origin is DENIED (403:
+the saved GitHub login is now account arjunsinghmehrsort-cell); commits wait locally until Arjun fixes access. Sealed command still
+CLEARED (first `systemctl --user stop pz-step7-full`).
+
+(superseded) **22 Dec 23:15 (Opus, night work):** Rehearsal run 4 (parity + plan, unit pz-step7-parity4, ~5 h, PID in out/ops/senior_jobs.txt) started to
 finish the plan-stage check. Sealed command NOT yet run; it is still CLEARED (first `systemctl --user stop pz-step7-parity4`).
 
 (superseded) **22 Dec 12:00 (Opus): PAUSED on Arjun's request.** D58a loader merged; memory targets met (trainer 4.94 GiB, +canaries
