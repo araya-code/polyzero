@@ -9,7 +9,10 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**22 Dec 12:00 (Opus): PAUSED on Arjun's request. Nothing is running.** D58a loader merged; memory targets met (trainer 4.94 GiB, +canaries
+**22 Dec 23:15 (Opus, night work):** Rehearsal run 4 (parity + plan, unit pz-step7-parity4, ~5 h, PID in out/ops/senior_jobs.txt) started to
+finish the plan-stage check. Sealed command NOT yet run; it is still CLEARED (first `systemctl --user stop pz-step7-parity4`).
+
+(superseded) **22 Dec 12:00 (Opus): PAUSED on Arjun's request.** D58a loader merged; memory targets met (trainer 4.94 GiB, +canaries
 9.77 GiB, docs/m2/step7/rehearsal_d58a.md). Rehearsal run 3: fp32 parity complete (8,779 s), stopped during bf16; plan not reached. Resume command
 in that note (~5 h, optional). NEXT REAL STEP: Arjun runs the sealed command (05:05 block below), then the senior reads out/ops/sealed_run.log
 (counts only), runs check_programs_manifest on out/dataset_v0/final, asks the advisor for the manifest-freeze FINAL, then real_step7 from a pinned worktree.
