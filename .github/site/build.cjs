@@ -98,7 +98,10 @@ for (const extra of cfg.fullText || []) {
   if (md !== null) full += `\n\n<!-- source: ${repoUrl}/blob/${branch}/${extra} -->\n\n${md.trim()}\n`;
 }
 const llms = read('llms.txt') || `# ${cfg.name}\n\n> ${cfg.description}\n`;
-const absolutize = (t) => t.replace(/\]\((?!https?:|#|mailto:)([^)]+)\)/g, (m, u) => `](${repoUrl}/blob/${branch}/${u.replace(/^\.\//, '')})`);
+const absolutize = (t) => t.replace(/\]\((?!https?:|#|mailto:)([^)]+)\)/g, (m, u) => {
+  const rel = u.replace(/^\.\//, '');
+  return pageBySrc.has(rel) ? `](${siteUrl}${pageBySrc.get(rel) === 'index.html' ? '' : pageBySrc.get(rel)})` : `](${repoUrl}/blob/${branch}/${rel})`;
+});
 fs.writeFileSync(path.join(out, 'llms.txt'), absolutize(llms) + `\n\nWebsite: ${siteUrl}\nSource code: ${repoUrl}\nFull documentation in one file: ${siteUrl}llms-full.txt\n`);
 fs.writeFileSync(path.join(out, 'llms-full.txt'), `# ${cfg.name}: full documentation\n\n> ${cfg.description}\n\nWebsite: ${siteUrl}\nSource code: ${repoUrl}\n${absolutize(full)}`);
 fs.writeFileSync(path.join(out, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}sitemap.xml\n`);
