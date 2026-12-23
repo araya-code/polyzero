@@ -9,7 +9,19 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**23 Dec 22:40 (Opus):** policy_full rehearsal PASS (trainer clock 40,584 s of 43,200; crash-resume after the power cut worked; 24 canaries ok;
+**23 Dec 23:15 (Opus): ARJUN — SEALED RERUN IS CLEARED.** The first attempt (22:28) failed at S3 before any held prop was read:
+targets/h1 has no families.yaml by design (not a look; FINAL docs/m2/advice/20261223_2240_h1_families.md, D60b). Fixed in e9b9642
+(tests mutation-checked), state re-pinned in 86604e2, rehearsal B3 PASS (same programs sha as B). In /home/arjun/polyzero-m2 run:
+  git status --short                     # must print nothing
+  git log -1 --oneline                   # must be the HEAD named in the line below this block (the HANDOFF commit itself)
+  mv out/sealed/dataset_v0 out/sealed/failed_20261223_s3
+  test ! -e out/sealed/dataset_v0 && test ! -e out/dataset_v0/final && echo READY
+  then the unchanged sealed command (21 Dec 05:05 block below). From then until it ends: NO commit or merge into this checkout
+  (the driver re-checks shas at I7). The D59a worker (legality) may finish meanwhile: its merge waits for the run's end.
+After the run: senior reads out/ops/sealed_run.log (counts only), check_programs_manifest, D59a merge + scripts/check_d59a_gate.py on
+final + canaries, manifest-freeze FINAL, stores at/after D59a. Push still DENIED (403): Arjun fixes the GitHub login.
+
+(superseded) **23 Dec 22:40 (Opus):** policy_full rehearsal PASS (trainer clock 40,584 s of 43,200; crash-resume after the power cut worked; 24 canaries ok;
 docs/m2/step7/rehearsal_d58a.md). Its greedy eval found a legality gap (33/512 IR-invalid outputs). FINAL D59a (docs/m2/advice/20261223_2215_legality_gap.md,
 row in DECISIONS): legality amendment + gate on final before the manifest freeze. Worker Codex sol high on docs/m2/tasks/legality_d59a.md (branch
 wip/legality-d59a, T3 delegate) -> Opus reads the full diff -> merge ONLY when no sealed run is alive. Arjun's sealed run does NOT wait (pinned 1bf63f5);

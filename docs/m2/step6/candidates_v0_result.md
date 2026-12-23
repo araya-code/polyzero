@@ -33,3 +33,7 @@ First attempt (17:40, before contam_memory) stopped by the senior at 21.8 GB RSS
 - **D60a (21-22 Dec):** after the max-pass fix, rehearsal B2 PASS (`loop stop converged`, programs sha identical to B). Rehearsal A'
   (heavy fake held, `--max-passes 2`, out/rehearsal_d60 after a reboot wiped /tmp): S3 2,298 s, 2 passes, `loop stop max_passes`, I4 shadow
   check PASS, I1-I7 PASS, `final programs 90356 short_cells 24`, release published, stdout all allowlisted. Scratch deleted. Driver cleared for Arjun's run.
+
+- **D60b (23 Dec 23:07): rehearsal B3 PASS** after the h1 families.yaml fix (e9b9642; state re-pinned 86604e2). Fake h1 = 1 prop +
+  difficulty.yaml + features.json, NO families.yaml; fake h2 as in B; real updated pre_held_state.json. S3 1,800 s, `loop stop converged`,
+  I1-I7 PASS, `final programs 92793 short_cells 2`, programs sha e3743ac6... = B/B2. Stdout allowlisted. Scratch deleted.
