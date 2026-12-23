@@ -9,7 +9,11 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**23 Dec 04:05 (Opus, night work):** Rehearsal run 4 PASS: parity (bf16 chosen, r 1024/s, e 139 s) + plan (S = 35,072,000 by the
+**23 Dec 13:20 (Opus):** The PC lost power at ~07:14 (journal ends abruptly; boot 13:11). policy_full rehearsal had reached step 38,360
+(9.82M of 35.07M samples, canaries ok, trainer 5.4 GiB). RESUMED from last.pt as unit pz-step7-full2 (PID in out/ops/senior_jobs.txt), which
+also rehearses crash-resume; expected end ~21:30. Everything else as in the 04:05 block below.
+
+(superseded) **23 Dec 04:05 (Opus, night work):** Rehearsal run 4 PASS: parity (bf16 chosen, r 1024/s, e 139 s) + plan (S = 35,072,000 by the
 D58a formula, hand-checked); docs/m2/step7/rehearsal_d58a.md. Now rehearsing policy_full (the 12 h budget run; expected ~11.5 h,
 ends ~15:35) as unit pz-step7-full from a scratch worktree /home/arjun/polyzero-rehearse7 on branch wip/rehearse-step7, whose only
 commit adds a FAKE plan sha to the registration doc: NEVER MERGE IT; delete branch + worktree after. Push to origin is DENIED (403:
