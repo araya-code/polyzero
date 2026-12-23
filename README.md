@@ -12,6 +12,14 @@ PolyZero writes small *programs* that build a model in Blender, checks every res
 
 *Renders of example model programs.*
 
+**Website:** https://araya-code.github.io/polyzero/ · **FAQ:** [docs/FAQ.md](docs/FAQ.md) · **For AI assistants:** [llms.txt](llms.txt)
+
+## Who it is for
+
+- Game developers and researchers who want **editable, game-ready low-poly props** instead of messy AI-generated meshes.
+- People interested in **procedural 3D modeling with Blender Python** and **program synthesis** for 3D shapes.
+- Anyone looking for an **open-source, CPU-friendly** approach to AI 3D model generation. (Early research: see the status below.)
+
 ## Current status
 
 - **Works:** the builder reconstructs a prop from rendered views of that prop.

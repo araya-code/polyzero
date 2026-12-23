@@ -1,0 +1,19 @@
+{
+  "repo": "araya-code/polyzero",
+  "name": "PolyZero",
+  "title": "PolyZero: open-source low-poly 3D model maker that writes editable Blender programs",
+  "description": "Open-source research project (Apache-2.0) that builds clean, flat-coloured low-poly 3D models as small editable programs for Blender, checks every result with a strict Judge, and searches for better versions. Runs on ordinary CPUs.",
+  "keywords": ["low-poly 3D model generator", "procedural 3D modeling", "Blender Python", "program synthesis 3D", "AI 3D model generation", "image to 3D low poly", "game assets", "flat-shaded models", "open source", "Meshy alternative", "Tripo alternative"],
+  "category": "DesignApplication",
+  "schemaType": "SoftwareSourceCode",
+  "os": "Windows, Linux",
+  "license": "Apache-2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "image": "https://raw.githubusercontent.com/araya-code/polyzero/main/docs/previews/watchtower.png",
+  "pages": [
+    { "src": "docs/FAQ.md", "out": "faq.html", "title": "FAQ", "nav": "FAQ" },
+    { "src": "docs/ARCHITECTURE_V2.md", "out": "architecture.html", "title": "Architecture", "nav": "Architecture" },
+    { "src": "docs/APPROACHES.md", "out": "approaches.html", "title": "Approach log", "nav": "Approaches" }
+  ],
+  "fullText": ["docs/ENV.md"]
+}
