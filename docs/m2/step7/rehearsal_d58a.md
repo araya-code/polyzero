@@ -44,3 +44,11 @@ Scratch worktree /home/arjun/polyzero-rehearse7 (branch wip/rehearse-step7: only
   **IR-invalid 33: `ir:parts.ops(array).offset: must not be zero` 32, `too many ops` 1**; max_tokens 2.
   The IR-invalid outputs show a gap in polyzero/model/legality.py (zero linear-array offset and the per-part op cap are not
   masked). Question to the advisor: docs/m2/advice/q_legality_gap.md. Greedy numbers are a rehearsal observation, not a gate.
+
+## D59a review (24 Dec 02:40, Opus)
+Worker branch wip/legality-d59a (21f166a, Codex sol high). Opus read legality.py, samples.py, decode_v1.py, codec_freeze_v1.json and
+scripts/check_d59a_gate.py in full; 20 new tests + test_codec_freeze pass; own extra mutation (drop the POSE slot in R-b's n) caught.
+Greedy val_a512 with the new decoder on the rehearsal best.pt: `ir:` 0 (was 33). Rule C reverted (4 + 4 diffs outside the allowed move).
+Senior recount on the FINAL code (C reverted), rehearsal release: programs 92,793, canaries 128, tokens_illegal 0, dec_tokens_illegal 0,
+token_moves 0, unexpected diffs 0, canonical_diffs 0, canary_consumer_misses 0, bad_codec_out_of_scope 8 (oversize_model), rc 0.
+APPROVED; merge waits until Arjun's sealed run has ended (FINAL 20261223_2240 item 8).

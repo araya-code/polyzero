@@ -9,6 +9,10 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
+**24 Dec 02:45 (Opus, night):** D59a legality worker APPROVED by Opus (review + clean senior recount: docs/m2/step7/rehearsal_d58a.md);
+branch wip/legality-d59a (21f166a) waits, unmerged, until the sealed run ends. Night job: step-7 rehearsal labels (unit pz-step7-labels).
+The sealed rerun steps below are unchanged; `git log -1` must show THIS commit (message starts with "HANDOFF").
+
 **23 Dec 23:15 (Opus): ARJUN — SEALED RERUN IS CLEARED.** The first attempt (22:28) failed at S3 before any held prop was read:
 targets/h1 has no families.yaml by design (not a look; FINAL docs/m2/advice/20261223_2240_h1_families.md, D60b). Fixed in e9b9642
 (tests mutation-checked), state re-pinned in 86604e2, rehearsal B3 PASS (same programs sha as B). In /home/arjun/polyzero-m2 run:
