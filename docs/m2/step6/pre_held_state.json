@@ -1,8 +1,8 @@
 {
  "contamination_code": {
-  "commit": "c54299e18b24480d717252d1f01094c997bfa578",
+  "commit": "e9b9642b7544a25c36d6e0a42197bc677a652b85",
   "path": "scripts/gen_contamination.py",
-  "sha256": "4fc5033816734c8cdda6a22734b5dc91a3e5d11c397d64e97790e878ce77a061"
+  "sha256": "da1d253fcb4dc7d5ff345e353826fa461bd113d677d1885966208fc3fda73c28"
  },
  "ok_ids": 122072,
  "pinned_commit": "1bf63f5c23c2b419ff5d37884f392498a65aff7a",
