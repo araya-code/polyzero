@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import numpy as np
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -128,3 +129,46 @@ def test_held_cli_is_byte_identical_and_prints_only_aggregates(monkeypatch, capf
         assert re.fullmatch(r"  generator family (buildings_structures|medieval_fantasy) +checked +20  dropped +\d+", line)
     assert drop_line == f"drop list: {drop} (not printed)"
     assert re.fullmatch(rf"sealed: {re.escape(str(sealed))} sha256 [a-f0-9]{{64}}", sealed_line)
+
+
+def _h1_layout(tmp_path):
+    folder = tmp_path / "refs"
+    folder.mkdir()
+    examples = sorted((ROOT / "examples").glob("*.yaml"))
+    for example in examples:
+        shutil.copyfile(example, folder / example.name)
+    (folder / "difficulty.yaml").write_text("".join(f"{p.stem}: easy\n" for p in examples))
+    (folder / "features.json").write_text("{}\n")
+    return folder, examples
+
+
+def test_held_folder_without_families_yaml_matches_labelled_run(monkeypatch, capfd, tmp_path):
+    # D60b: targets/h1 has no families.yaml by design; drops and per_kind must not depend on it.
+    folder, examples = _h1_layout(tmp_path)
+    drop, sealed = tmp_path / "drop.jsonl", tmp_path / "sealed.json"
+    args = ("--refs", "held", "--folders", str(folder), "--drop", str(drop), "--sealed", str(sealed))
+    bare_stdout = _run_cli(monkeypatch, capfd, 1, *args)
+    bare_drop, bare_sealed = drop.read_bytes(), json.loads(sealed.read_text())
+    (folder / "families.yaml").write_text("".join(f"{p.stem}: fixture\n" for p in examples))
+    labelled_stdout = _run_cli(monkeypatch, capfd, 1, *args)
+    labelled_sealed = json.loads(sealed.read_text())
+    assert drop.read_bytes() == bare_drop
+    assert bare_sealed["per_kind"] == labelled_sealed["per_kind"]
+    assert set(bare_sealed["nearest_hist_by_held_family"]) == {"refs:None"}
+    assert set(labelled_sealed["nearest_hist_by_held_family"]) == {"refs:fixture"}
+    assert bare_sealed["nearest_hist_by_held_family"]["refs:None"] == labelled_sealed["nearest_hist_by_held_family"]["refs:fixture"]
+    assert bare_stdout.splitlines()[:-1] == labelled_stdout.splitlines()[:-1]
+
+
+def test_held_folder_missing_or_without_props_exits(monkeypatch, capfd, tmp_path):
+    drop, sealed = tmp_path / "drop.jsonl", tmp_path / "sealed.json"
+    meta_only = tmp_path / "meta_only"
+    meta_only.mkdir()
+    (meta_only / "difficulty.yaml").write_text("x: easy\n")
+    (meta_only / "families.yaml").write_text("x: fixture\n")
+    for folder in (tmp_path / "missing", meta_only):
+        args = ("--refs", "held", "--folders", str(folder), "--drop", str(drop), "--sealed", str(sealed))
+        monkeypatch.setattr(sys, "argv", ["gen_contamination.py", *GEN, *args])
+        with pytest.raises(SystemExit, match="held folder missing or empty"):
+            C.main()
+        assert not drop.exists()

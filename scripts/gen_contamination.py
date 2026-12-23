@@ -155,11 +155,15 @@ def load_refs(ctx, which, folders):
     else:
         sources = [(Path(f), Path(f) / "families.yaml") for f in folders]
     for folder, fam_file in sources:
-        fams = yaml.safe_load(fam_file.read_text()) if fam_file is not None else {}
+        # A held folder may lack families.yaml (targets/h1 has none): its props get family None (sealed histogram label only).
+        fams = yaml.safe_load(fam_file.read_text()) if fam_file is not None and fam_file.exists() else {}
+        before = len(out)
         for path in sorted(folder.glob("[0-9a-z]*.yaml")):
             if path.stem in SET_META:
                 continue
             out.append((f"{folder.name}/{path.stem}", fams.get(path.stem), ctx.item(ir.load(path))))
+        if which != "seen" and (not folder.is_dir() or len(out) == before):
+            sys.exit(f"held folder missing or empty: {folder}")
     return out
 
 
