@@ -12,8 +12,9 @@ ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is 
 **23 Dec 23:15 (Opus): ARJUN — SEALED RERUN IS CLEARED.** The first attempt (22:28) failed at S3 before any held prop was read:
 targets/h1 has no families.yaml by design (not a look; FINAL docs/m2/advice/20261223_2240_h1_families.md, D60b). Fixed in e9b9642
 (tests mutation-checked), state re-pinned in 86604e2, rehearsal B3 PASS (same programs sha as B). In /home/arjun/polyzero-m2 run:
+  systemctl --user stop pz-step7-labels   # senior's night rehearsal job, if still running
   git status --short                     # must print nothing
-  git log -1 --oneline                   # must be the HEAD named in the line below this block (the HANDOFF commit itself)
+  git log -1 --oneline                   # must be the newest commit whose message starts with "HANDOFF"
   mv out/sealed/dataset_v0 out/sealed/failed_20261223_s3
   test ! -e out/sealed/dataset_v0 && test ! -e out/dataset_v0/final && echo READY
   then the unchanged sealed command (21 Dec 05:05 block below). From then until it ends: NO commit or merge into this checkout
