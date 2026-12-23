@@ -32,3 +32,15 @@ Optional: skip it; the memory targets are already proven and the real run checks
   Eval cost takes 7,089 s of the 43,200 s. subsets half/quarter/eighth 40215/20107/10053. plan sha 7ff296ea...
 - Memory: trainer VmHWM fp32 4.93 GiB, bf16 5.40 GiB (<= 8). Unit MemoryPeak 12.4 GB = 11.6 GiB counted with file cache
   (about 3.1 GB of the unit's memory was reclaimable page cache of the store); anonymous memory ~4.8 GiB at the check; swap 0.
+
+## policy_full (the 12 h run), 23 Dec 04:01 -> 21:58 with a power cut: PASS
+Scratch worktree /home/arjun/polyzero-rehearse7 (branch wip/rehearse-step7: only a FAKE plan sha line; never merge).
+- Power cut ~07:14 at step 38,360 (9.82M samples); resumed 13:13 from last.pt (canary tag "resume"), driver rc 0.
+- Trainer clock: wall 40,584 s (limit 43,200; margin 2,616 s = 6 %), train_s 33,615, 35,072,000 samples, 7 epochs + 4.23M.
+  Best exact val NLL 3.56158 at step 120,560 (of 137,000). Trainer VmHWM 5.45 GiB; unit peak 12.1 GB incl. page cache; swap 0.
+  24 canaries ok (128/128 each), launch to end.
+- After training the stage ran eval_step7 greedy (~32 min): seven: 0/7 non-zero; val_a512: mean fast IoU 0.0812, 464/512 zero.
+  Zero reasons (val_a512): floating_part in ~290, coincident_faces 42, over_tri_budget alone 27,
+  **IR-invalid 33: `ir:parts.ops(array).offset: must not be zero` 32, `too many ops` 1**; max_tokens 2.
+  The IR-invalid outputs show a gap in polyzero/model/legality.py (zero linear-array offset and the per-part op cap are not
+  masked). Question to the advisor: docs/m2/advice/q_legality_gap.md. Greedy numbers are a rehearsal observation, not a gate.
