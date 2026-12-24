@@ -9,7 +9,12 @@ Start prompt: docs/START_PROMPT.md. Senior loop: docs/DELEGATION.md; its **Token
 model to run out; Codex and Gemini do the work and the first review; Sonnet only when both cannot, one at a time. PC fully
 ours until Arjun says he is using it: up to 6 workers / 5 CPU-4 jobs. wip/m2 is pushed to origin after every merge.
 
-**24 Dec 11:10 (Opus): ARJUN — SEALED RERUN AFTER THE POWER CUT IS CLEARED.** The 09:10 run died in the ~10:50 power cut at S4
+**24 Dec 11:30 (Opus): ARJUN — SEALED RERUN CLEARED AGAIN (after your 11:22 stop).** FINAL docs/m2/advice/20261224_1125_sealed_user_kill.md
+(D60d). The orphan held child was killed (GONE). Start only with >= 3 h of free PC and load < 2. Exact commands: that file (move the partial
+dir to out/sealed/failed_20261224_kill), then the unchanged start command from docs/m2/advice/20261224_1110_sealed_power_cut.md. To stop on
+purpose: kill -INT <driver PID>, then the ps session check. No commit/merge into this checkout while it runs; D59a merges after the release.
+
+(superseded) **24 Dec 11:10 (Opus): ARJUN — SEALED RERUN AFTER THE POWER CUT IS CLEARED.** The 09:10 run died in the ~10:50 power cut at S4
 pass 17; nothing was published. FINAL docs/m2/advice/20261224_1110_sealed_power_cut.md (D60c): rerun the identical command; keep the
 partial dir; the rerun's S3 family + pass 1-16 lines must match the killed log (else quarantine and ask). Arjun's exact commands are in
 that file. From the start of the run to its end: NO commit or merge into this checkout. The 24 Dec 02:45 block's after-run steps hold.
