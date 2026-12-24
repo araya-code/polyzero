@@ -76,6 +76,8 @@ Every decision and change request from Arjun, newest last. Format: ID · date ·
 **D60a (21 Dec 2026, FINAL, advisor):** sealed driver topup loop: stop `converged` (0 drops) or `max_passes` (40, after a checked pass, exit 0);
 
 **D60b (23 Dec 2026, record, not a rule change; FINAL docs/m2/advice/20261223_2240_h1_families.md):** first sealed attempt failed at S3 before any held prop was read (targets/h1 has no families.yaml by design). gen_contamination held mode: missing families.yaml -> family None (sealed histogram label only); a held folder must exist and hold >= 1 prop, else exit. contamination_code in docs/m2/step6/pre_held_state.json re-pinned to e9b9642. Drops, per_kind and printed lines unchanged. Not a look.
+
+**D60c (24 Dec 2026, record, not a rule change; FINAL docs/m2/advice/20261224_1110_sealed_power_cut.md):** a power cut (~10:50) killed the D60b sealed rerun in S4 pass 17; nothing was published. It was not a completed held evaluation. Rerun the identical pipeline (ROOT code = b57d7d3, state pins unchanged); the partial dir is kept as out/sealed/failed_20261224_power. Pre-registered: the rerun's result is the only result. Its S3 family lines and pass 1-16 lines must match the killed run's (sha256 c181fd36...5d367636); otherwise the release is quarantined (no freeze, no training) until a FINAL ruling. Up to 2 more power kills: same procedure, no new question.
 I5 = loop ended on a checked pass; I4 below-quota-before-cap exception only at max_passes and only if an I4 shadow `final` without the last pass's drop files
 leaves every short cell at its cap. Release shortfall unchanged (no per-cell reason). Ruling: docs/m2/advice/20261221_1030_sealed_loop_stall.md.
 
