@@ -52,3 +52,9 @@ Greedy val_a512 with the new decoder on the rehearsal best.pt: `ir:` 0 (was 33).
 Senior recount on the FINAL code (C reverted), rehearsal release: programs 92,793, canaries 128, tokens_illegal 0, dec_tokens_illegal 0,
 token_moves 0, unexpected diffs 0, canonical_diffs 0, canary_consumer_misses 0, bad_codec_out_of_scope 8 (oversize_model), rc 0.
 APPROVED; merge waits until Arjun's sealed run has ended (FINAL 20261223_2240 item 8).
+
+## labels (23 Dec 23:07 -> 24 Dec 08:48, 8 workers, unit pz-step7-labels): PASS
+Forecast (500 rows, 2 siblings): 371 s -> predicted 61,265 s > 36,000 -> same_siblings 1 (rule label_siblings). Full run rc 0:
+82,568 programs, 1,029,784 labels (ok 927,182; illegal 93,770 = 9.1 %; ValueError 6,851; KernelError 1,304; unshowable 677),
+wall 34,446 s (stage limit 10 h x 3960 = 39,600 s; margin 13 %), cpu 273,379 s. Real run: 14 workers; check the margin again at the real forecast.
+value_pre started 08:48.
